@@ -36,7 +36,7 @@
 //
 // Sinni may record exact stellar classifications in her personal chart.
 // Brown dwarf is no longer tracked. Giant and massive stars share one
-// category, while their authored scenes remain subtype variants.
+// category and, since November 30, 2026, one scene (sinni_giant_star).
 //
 // SINNI VOICE:
 //
@@ -81,6 +81,14 @@ VAR system_name = "Unknown"
 // red_supergiant
 VAR system_subtype = "yellow_star"
 
+// Giant or massive star scene: star color from the subtype, and whether
+// Sinni sent the messenger for hot water.
+VAR color = "red"
+VAR sinni_tea_requested = false
+
+// Trinary scene: snack choices taken (three unlocks "You're full").
+VAR trinary_snacks = 0
+
 // Archived values for the retired final request.
 VAR missing_type = "Massive Star"
 VAR missing_system = "Unknown"
@@ -102,8 +110,7 @@ SINNI - SYSTEM VIGNETTES
 * [Neutron Star.] -> sinni_neutron_star
 * [White Dwarf.] -> sinni_white_dwarf
 * [Main-Sequence Star.] -> sinni_main_sequence
-* [Giant or Massive Star - Giant Variant.] -> sinni_giant_star
-* [Giant or Massive Star - Massive Variant.] -> sinni_massive_star
+* [Giant or Massive Star.] -> sinni_giant_star
 * [Trinary Star System.] -> sinni_trinary
 * [Completion.] -> sinni_all_types_complete
 * [End preview.] -> END
@@ -325,7 +332,7 @@ Your nav flees.
 You look again at the nebula. The colors are still slowly shifting as Sinni makes minute corrections to her work.
 
 Somewhere in the immense darkness outside, the real clouds continue their almost imperceptible motion.
-[skill gained: nebula plotting: -1% sensor profile.]
+[skill gained: nebula plotting: -10% sensor profile.]
 
 * [Leave.] -> sinni_system_menu
 * [Set Sinni's drawing as your screensaver.] -> sinni_system_menu
@@ -334,11 +341,43 @@ Somewhere in the immense darkness outside, the real clouds continue their almost
 
 === sinni_black_hole ===
 
+You awaken to a faint scraping noise.
+
+For a while, you lie still and listen in the darkness of your quarters. There are any number of things aboard a starship that might scrape, rattle, or otherwise disturb your sleep, and most of them are someone else's problem. It's why you became a fleet captain after all. You decide that this one can wait until later.
+
+The noise comes again.
+
+You half open your eyes. On the narrow shelf above your bunk sits a metal cup, one of several small possessions that have survived your travels across the Sector. You can faintly see the edge of the cup peeking out from under the shelf. As you watch, it begins to slide, almost imperceptibly, toward the edge of the shelf.
+
+Over the next several minutes, it makes its slow progress across the shelf, occasionally stopping as some minute change in the ship's movement arrests its travel. You follow it with your eyes, increasingly aware that something ought to be done about the situation. Unfortunately, the rest of your body has yet to agree.
+
+Eventually, the cup reaches the edge.
+
++ [Close your eyes. Let it happen.] -> sinni_black_hole_cup_acceptance
++ [Raise your hand. Stop it.] -> sinni_black_hole_cup_defiance
+
+=== sinni_black_hole_cup_acceptance ===
+
+It falls.
+
+The cup strikes you squarely on the nose, then drifts away in the ship's low gravity.
+
+* [Get up and find out what the hell is going on.] -> sinni_black_hole_bridge
+
+=== sinni_black_hole_cup_defiance ===
+
+It falls past your hand.
+
+The cup strikes you squarely on the nose, then drifts away in the ship's low gravity.
+
+* [Get up and find out what the hell is going on.] -> sinni_black_hole_bridge
+
+=== sinni_black_hole_bridge ===
+// Runtime illustration: chief_navigator_sinni_black_hole, credit below it: Black Hole with Accretion Disk Visualization (2024) / Image: NASA/JPL-Caltech/R. Hurt (IPAC)
+
 You return to the bridge to find most of the navigation overlays missing.
 
-The fleet is still precisely on course. Collision warnings remain active, the tactical plot is untouched, and the navigation computer continues counting down to your destination.
-
-Only the forward observation feed has been cleared.
+Collision warnings remain active, the tactical plot is untouched, and the navigation computer continues counting down to your destination. Only the forward observation feed has been cleared.
 
 At its center hangs the black hole.
 
@@ -348,11 +387,46 @@ A band of incandescent matter cuts across its face.
 
 That same band seems to climb impossibly upward behind the black hole, folding over the darkness into a brilliant arc before plunging down the other side. Beneath it, thinner rings of light crowd against the shadow.
 
-Sinni stands at the navigation console, watching it.
+Sinni stands at the navigation console, watching it. You note the path is slightly deviated from when you went to rest.
 
-* ["What happened to the overlays?"] -> sinni_black_hole_overlays
+* ["Nav. Thought we weren't passing so close to the black hole."] -> sinni_black_hole_overlays
+* ["Nav. I have a problem so you have a problem."] -> sinni_black_hole_overlays
+* ["Nav. Have you seen my mug?"] -> sinni_black_hole_mug
 
 === sinni_black_hole_overlays ===
+
+"Captain." Sinni turns in her seat. "You have a mark on your face."
+
++ ["Your fault."] -> sinni_black_hole_gravity
++ ["I was thinking you could explain that."] -> sinni_black_hole_gravity
++ ["Never mind. Why are we so close to that thing?"] -> sinni_black_hole_gravity
+
+=== sinni_black_hole_mug ===
+
+"Captain." Sinni turns in her seat. "You took it with you after your shift."
++ ["I know. It mauled my face."] -> sinni_black_hole_gravity
++ ["It's not where I left it."] -> sinni_black_hole_gravity
++ ["Never mind. Why are we so close to that thing?"] -> sinni_black_hole_gravity
+
+=== sinni_black_hole_gravity ===
+
+Sinni glances at your face, then at the navigation display.
+
+"I made a course correction. The inertial compensators took a moment to adjust."
+
+She checks the readout.
+
+"Less than a hundredth of standard gravity. Nothing dangerous."
+
+She looks at your nose again.
+
+"Sorry."
+
+You look past her toward the forward observation feed. The usual range markers, course annotations, and sensor readouts are conspicuously absent.
+
+* ["And what happened to the overlays?"] -> sinni_black_hole_overlays_question
+
+=== sinni_black_hole_overlays_question ===
 
 "Turned them off."
 
@@ -364,13 +438,11 @@ Sinni stands at the navigation console, watching it.
 
 "They were in the way."
 
-She points toward the observation feed.
+She points toward the observation feed. Your trajectory carries the fleet safely past the black hole before bending outward again. The course passes almost perfectly beneath the distorted ring.
 
-Your trajectory carries the fleet safely past the black hole before bending outward again.
+"We are fine."
 
-The course passes almost perfectly beneath the distorted ring.
-
-* ["Did you plan this?"] -> sinni_black_hole_route
+* ["You plan this?"] -> sinni_black_hole_route
 
 === sinni_black_hole_danger ===
 
@@ -380,20 +452,13 @@ Sinni taps one of the secondary displays.
 
 The navigation computer is still running. Collision warnings remain active, the tactical plot is untouched, and your projected trajectory remains exactly where it was.
 
-"I only turned off the things between us and the window."
-
-She points toward the observation feed.
-
-Your trajectory carries the fleet safely past the black hole before bending outward again.
+She points toward the observation feed. Your trajectory carries the fleet safely past the black hole before bending outward again.
 
 The course passes almost perfectly beneath the distorted ring.
 
 * ["Did you plan this?"] -> sinni_black_hole_route
 
 === sinni_black_hole_object_permanence ===
-
-"No."
-
 Sinni looks at you.
 
 "They can still see us."
@@ -401,26 +466,13 @@ Sinni looks at you.
 * ["Damn."] -> sinni_black_hole_object_permanence_2
 
 === sinni_black_hole_object_permanence_2 ===
-
-"Sorry."
-
-She points toward the observation feed.
-
-Your trajectory carries the fleet safely past the black hole before bending outward again.
-
-The course passes almost perfectly beneath the distorted ring.
+She points toward the observation feed. Your trajectory carries the fleet safely past the black hole before bending outward again. The course passes almost perfectly beneath the distorted ring.
 
 * ["Did you plan this?"] -> sinni_black_hole_route
 
 === sinni_black_hole_route ===
 
 "Yes."
-
-* ["For the gravity assist?"] -> sinni_black_hole_assist
-
-=== sinni_black_hole_assist ===
-
-"Mostly."
 
 You wait.
 
@@ -430,53 +482,11 @@ You wait.
 
 === sinni_black_hole_view ===
 
-"Sorry."
+"Yes."
 
 You look toward the black disk.
 
 The longer you stare at it, the less the image seems to make sense.
-
-The accretion disk cuts straight across the darkness like a burning horizon, yet another image of it rises behind the black hole and curls over the top. Closer to the shadow, thinner bands of light seem to fold over themselves again and again.
-
-* ["What am I actually looking at?"] -> sinni_black_hole_explain
-
-=== sinni_black_hole_explain ===
-
-"Look at this disk."
-
-Sinni reaches down, and picks up your wrist. Carefully, she traces the disk's light, circling around the dark sphere in the center, until she ends pointing toward the darkness in the center.
-
-"The event horizon is smaller. That's the shadow."
-
-She draws a smaller circle within it.
-
-"Light can pass much closer than this and still escape. Closer than that, it can orbit the hole."
-
-Her finger moves inward.
-
-"Closer still..."
-
-She lets her hand fall.
-
-"It doesn't come back."
-
-* ["So this is what a black hole actually looks like."] -> sinni_black_hole_actual
-
-=== sinni_black_hole_actual ===
-
-"Yes."
-
-Sinni glances toward you.
-
-"Change our bearing and the view changes with it."
-
-The warped disk crawls slowly around the shadow as your fleet continues along its course.
-
-* ["Every sea has somewhere you don't sail."] -> sinni_black_hole_sea
-
-=== sinni_black_hole_sea ===
-
-Sinni looks toward the shadow.
 
 For a while, neither of you says anything.
 
@@ -486,943 +496,1153 @@ For a while, neither of you says anything.
 
 "Acknowledged."
 
-You turn to leave, but Sinni stays.
+Sinni makes a minute correction to the fleet's bearing. But she doesn't take her eyes off the sight before her.
 
-She makes a minute correction to the fleet's bearing. But she doesn't take her eyes off the sight before her. 
+You turn to leave.
 
-+[skill gained: black hole mastery: -10% damage from black holes.]
++[skill gained: black hole mastery: -50% damage from black holes.]
 
-* [Continue.] -> sinni_system_menu
+* [Continue.] -> END
+
+// NEUTRON STAR
 
 // NEUTRON STAR
 
 === sinni_neutron_star ===
+// Runtime: Sinni's portrait on this page; the picture appears on the next page (sinni_neutron_star_brace).
+Thirty seconds. # font:small_insignia # style:archive_warning
+
+Twenty-nine. # font:small_insignia # style:archive_warning
+
+Twenty-eight. # font:small_insignia # style:archive_warning
 
 "Come starboard to zero-eight-five! Down ten!"
 
 "Starboard zero-eight-five, down ten, aye!"
 
-The bridge is a mess.
+Your flagship rolls and pitches beneath you as the fleet's drive bubble strains through another course correction. Behind the navigation pit, relay officers repeat Sinni's commands across the fleet, their voices competing with the alarm.
 
-Your flagship rolls and pitches beneath you, dragging the fleet's drive bubble along with it. Somewhere behind the navigation pit, relay officers echo Sinni's commands across the fleet.
-
-Red warnings flash across every display.
+Red warnings flash across every display. A timer above the navigation plot counts down toward zero.
 
 Ahead, the neutron star turns.
 
 * ["Sinni! Are we going to make it?!"] -> sinni_neutron_star_make_it
+* ["Status, Nav!"] -> sinni_neutron_star_status
+* [Hold on to something.] -> sinni_neutron_star_brace
+
+=== sinni_neutron_star_status ===
+
+"Margins suboptimal!" Sinni calls out. "H-hold course!"
+
+Her eyes remain fixed on her console. The warning lights stain her silver hair blood-red.
+
+-> sinni_neutron_star_brace
 
 === sinni_neutron_star_make_it ===
 
-"Yes, {player_title}!"
+"Yes, Captain!"
 
 Sinni's eyes remain fixed on her console. The warning lights stain her silver hair blood-red.
 
-A timer reaches zero.
+-> sinni_neutron_star_brace
+
+=== sinni_neutron_star_brace ===
+// Runtime illustration: chief_navigator_sinni_neutron_star, credit below it: Artist's impression of merging neutron stars (2017) / Image: ESO/L. Calçada/M. Kornmesser, CC BY 4.0
+// Runtime page break before "The pulsar beam catches the fleet."
+Ten. # font:small_insignia # style:archive_warning
+
+Nine. # font:small_insignia # style:archive_warning
+
+Eight. # font:small_insignia # style:archive_warning
 
 "Next beam incoming!" Sinni yells. "Brace!"
 
 "Brace!" the ship's PA echoes.
 
-Everyone is already strapped in. Hands still tighten around restraints and console edges.
-
-Through the command opticals, half the bridge windows sear white.
+Everyone is already strapped in. Hands still tighten around restraints and console edges. Half the bridge's observation displays sear white.
 
 The pulsar beam catches the fleet.
 
-Your drive field takes the worst of it, spreading the radiation load across the bubble, but the impact still shudders through the flagship. Displays flicker. Somewhere aft, something heavy comes loose with a distant metallic crash.
+Your drive field takes the worst of it, spreading the radiation across the bubble, but the impact still shudders through the flagship. An electrical panel spits sparks. Somewhere aft, something heavy comes loose with a distant metallic crash.
 
 Then the light passes.
 
-For half a second, the bridge is quiet.
+For a moment, everyone is quiet. There is only the sound of blaring alarms. Your observation displays resolve from a mosaic of pixels as the optical feeds recover.
 
-Sinni is already looking at the clock.
+Sinni is already looking at the timer.
 
-"Thirty-one seconds."
+"Thirty-one seconds." # font:small_insignia # style:archive_warning
 
-* ["Until what?"] -> sinni_neutron_star_again
+* ["Until?"] -> sinni_neutron_star_again
+* ["Again?"] -> sinni_neutron_star_again
 
 === sinni_neutron_star_again ===
 
 "Again."
 
-You sigh. Out of relief or otherwise, you're not sure anymore.
-
-Then you grit your teeth.
-
 * ["Stand by for the next maneuver!"] -> sinni_neutron_star_again_2
 
 === sinni_neutron_star_again_2 ===
 
-"Aye!" comes the answer from Sinni and across the bridge.
+"Aye!" comes the reply from across the bridge.
 
 You prepare yourself again.
 
-Thirty seconds.
+Thirty seconds. # font:small_insignia # style:archive_warning
 
-Twenty-nine.
+Twenty-nine. # font:small_insignia # style:archive_warning
 
-Twenty-eight.
+Twenty-eight. # font:small_insignia # style:archive_warning
 
-The star turns.
++[skill gained: pulsar timing: -5% fleet supply upkeep.]
 
-+[skill gained: pulsar timing: +1% campaign acceleration.]
-
-* [Continue.] -> sinni_system_menu
-
-// WHITE DWARF
+* [Continue.] -> END
 
 === sinni_white_dwarf ===
+// Runtime illustration: chief_navigator_sinni_white_dwarf, credit below it: Polluted White Dwarf (Artist's Concept) / Image: NASA/JPL-Caltech
 
-You find Sinni alone at the navigation hub.
+Your duties on the bridge are finished for the day. With the fleet's next course plotted, you leave the watch in the hands of your Officer of the Deck and head for your quarters. It's a rather long trek, and thoughts of your warm room and soft bunk loom large in your mind as you round the corner.
 
-The command opticals are centered on the system's primary.
+You find Sinni in one of the observation alcoves along the way. She's off duty as well, leaning against the bulkhead with a TriPad in her hands.
+
+The window opticals are centered on the system's primary.
 
 A white dwarf.
 
-Small enough that even magnified, it looks less like a sun than a hole punched through the dark.
+Small enough that even magnified, it looks less like a sun than a glinting gemstone punched through the dark.
 
-Sinni is staring at it.
+"Captain." Sinni raises a hand in greeting.
+
+* ["Nav. What're you reading?"] -> sinni_white_dwarf_quote
+
+=== sinni_white_dwarf_quote ===
+// Runtime: Sinni's own portrait returns here (ChiefNavigatorPeopleCMD show sinni).
+
+Sinni looks down at her TriPad and reads aloud.
 
 "It was the whiteness of the whale that above all things appalled me. But how can I hope to explain myself here; and yet, in some dim, random way, explain myself I must, else all these chapters might be naught."
 
 * ["Another old story?"] -> sinni_white_dwarf_moby
-* ["How can a wail be white?"] -> sinni_white_dwarf_what
 
 === sinni_white_dwarf_moby ===
 
-"Mm."
+"Moby-Dick. An Old Earth novel."
 
-Sinni doesn't look away from the star.
+Sinni turns her TriPad toward you, showing an animation of an enormous white creature rising from the ocean. A man stands aboard a watercraft, a harpoon in his hands. The creature's pale shell is crisscrossed with scars. Its monstrous bulk towers over the little vessel beneath it. One enormous white claw looms over the vessel, ready to crush it.
 
-"Moby-Dick. It's a story about a man hunting a white whale."
+It looks like a Volturnian lobster.
 
-A pause.
+"It's about a watercraft captain who pursues a white whale that ate his leg. He soldiers on to the bitter end, losing his seacraft and nearly his entire crew in the attempt."
 
-"Old Earth."
+* ["Sounds like a lousy captain."] -> sinni_white_dwarf_hostile
+* ["I like him."] -> sinni_white_dwarf_cooperative
 
-* ["Wail?"] -> sinni_white_dwarf_what
+=== sinni_white_dwarf_hostile ===
 
-=== sinni_white_dwarf_what ===
+There comes another one of Sinni's half-smiles.
 
-"'Whale.' W-H-A-L-E."
+She cocks her head.
 
-Sinni takes a slow sip from her tea.
+"From one peer to another?"
 
-"Old Earth sea creature."
+* ["A captain who puts his crew at risk for a personal vendetta has no business commanding a ship."] -> sinni_white_dwarf_authority
+* ["A captain's first duty is to bring their crew home alive."] -> sinni_white_dwarf_crew
+* ["What captain sacrifices so much with nothing to show for it?"] -> sinni_white_dwarf_results
 
-Sinni taps her console. A novel by someone named Herman Melville begins scrolling down her screen.
+=== sinni_white_dwarf_authority ===
 
-A cover animation of the novel begins playing on one of the side displays.
+"Ahab's first mate would agree with you," Sinni says. "He tried to talk his captain out of it. Tried to remind him of his duty to the watership and her crew."
 
-A man, armored in a water-adapted work suit, stands on the deck of a primitive water transport, braced behind a long rifle. The laser sights on his weapon flicker into the darkness.
+She glances down at her TriPad.
 
-Then, beyond the rail, something enormous rises from the waves.
+"It didn't work."
 
-White shell.
+* ["Keep me in check, Sinni."] -> sinni_white_dwarf_sun
 
-Heavy claws.
+=== sinni_white_dwarf_crew ===
 
-A segmented body disappearing beneath the water.
+"Even at the expense of the mission?"
 
-It is a massive white crustacean.
+Sinni regards you thoughtfully.
 
-* ["That's a whale?"] -> sinni_white_dwarf_whale_2_whale
-* ["That looks like a Volturnian lobster."] -> sinni_white_dwarf_whale_2_lobster
+"Danger is everywhere, Captain."
 
-=== sinni_white_dwarf_whale_2_whale ===
+* ["I'll do all I can, Sinni."] -> sinni_white_dwarf_sun
 
--> sinni_white_dwarf_whale_2
+=== sinni_white_dwarf_sun ===
 
-=== sinni_white_dwarf_whale_2_lobster ===
+"Actually, Captain."
 
--> sinni_white_dwarf_whale_2
+What little there is of Sinni's smile disappears. "Can you stop pathing us directly to a jump point while a system's star occludes it? I understand that it's 'inconvenient' to return from your quarters midway through the journey to set a second vector, but flying through a star's corona damages our drive bubble, batters the hull, and compromises combat readiness."
 
-=== sinni_white_dwarf_whale_2 ===
+"Additionally," Sinni narrows her eyes. "The crew blames me."
 
-"Probably."
+* ["I-I'm sorry."] -> sinni_white_dwarf_apology
+* [Look away.] -> sinni_white_dwarf_away
+* [Wait. Where did you plot that last vector?] -> sinni_white_dwarf_vector
 
-Sinni watches the looping video play.
+=== sinni_white_dwarf_results ===
 
-"Large ocean creature. As big as a frigate. Mm. It's a whale."
+Sinni raises an eyebrow.
 
-A pause.
+"So if he'd killed the whale, would that have made him a 'good' captain?"
 
-* ["You don't actually know, do you?"] -> sinni_white_dwarf_whale_3
+* ["Good ordnance is one that lands."] -> sinni_white_dwarf_land
 
-=== sinni_white_dwarf_whale_3 ===
+=== sinni_white_dwarf_land ===
 
-"No. Do you?"
+"I see." What little there is of Sinni's smile disappears. "So when you path us to a jump point while the system's star occludes it, you mean to fly us directly into it? I understand that it's 'inconvenient' to return from your quarters midway through the journey to set a second vector, but flying through a star's corona damages our drive bubble, batters the hull, and compromises combat readiness."
 
-* ["No."] -> sinni_white_dwarf_whale_4
-* ["Yes." (Lie)] -> sinni_white_dwarf_whale_6
+"Additionally," Sinni narrows her eyes. "The crew blames me."
 
-=== sinni_white_dwarf_whale_6 ===
+* ["I... was testing you all."] -> sinni_white_dwarf_excuse
+* [Look away.] -> sinni_white_dwarf_away
+* [Wait. Where did you plot that last vector?] -> sinni_white_dwarf_vector
 
-"Liar."
+=== sinni_white_dwarf_apology ===
 
-Sinni gives you a flat look.
+"Thank you, Captain." Her voice is unusually curt.
 
-* ["...No."] -> sinni_white_dwarf_whale_4
+Sinni returns her attention to her TriPad.
 
-=== sinni_white_dwarf_whale_4 ===
+-> sinni_white_dwarf_return
 
-The two of you stare at the animation for another moment.
+=== sinni_white_dwarf_excuse ===
 
-Neither of you is particularly qualified to dispute it.
+"I see."
 
-Sinni closes the book.
+Sinni does not look convinced.
 
-The immense white crustacean disappears.
+-> sinni_white_dwarf_return
 
-The white dwarf remains.
+=== sinni_white_dwarf_away ===
 
-* ["So what does any of this have to do with the star?"] -> sinni_white_dwarf_whiteness
+Sinni lets the silence linger, then looks back down at her TriPad.
 
-=== sinni_white_dwarf_whiteness ===
+-> sinni_white_dwarf_return
 
-"The white."
+=== sinni_white_dwarf_vector ===
 
-Sinni gestures toward the command opticals.
+You suddenly feel a strong desire to return to the bridge.
 
-"It looks simple."
+Sinni watches you for a moment, then returns to her reading.
 
-She lowers the exposure.
+-> sinni_white_dwarf_return
 
-The glare contracts until the dwarf becomes a tiny, hard sphere of white light.
+=== sinni_white_dwarf_cooperative ===
 
-"Small. Clean. Quiet."
+There comes another one of Sinni's half-smiles.
 
-She brings up the system's gravitational plot.
+"Even knowing how it ends?"
 
-The projected gravity well plunges around it.
+* ["Captains lead the way."] -> sinni_white_dwarf_lead
+* ["Giving up isn't my style."] -> sinni_white_dwarf_resolve
+* ["You can't turn tail at the first sign of danger."] -> sinni_white_dwarf_courage
+* ["If something ate my leg, I'd want revenge too."] -> sinni_white_dwarf_revenge
 
-"It isn't."
+=== sinni_white_dwarf_lead ===
 
-* ["How small is it?"] -> sinni_white_dwarf_size
-* ["How massive?"] -> sinni_white_dwarf_mass
+"Oh. So you mean to lead us into a sun, Captain?"
 
-=== sinni_white_dwarf_size ===
+* ["What?"] -> sinni_white_dwarf_cooperative_sun
 
-"About the size of Old Earth."
+=== sinni_white_dwarf_resolve ===
 
-She places a reconstructed terrestrial planet beside the star.
+"An admirable quality."
 
-The two are disturbingly close in diameter.
+Sinni considers this for a moment.
 
-* ["And the mass?"] -> sinni_white_dwarf_mass
+"Though sometimes, Captain, knowing when to change course is just as important."
 
-=== sinni_white_dwarf_mass ===
+* ["What?"] -> sinni_white_dwarf_cooperative_sun
 
-"Most of a star."
+=== sinni_white_dwarf_courage ===
 
-The mass estimate appears beside it.
+"Of course."
 
-Almost a solar mass.
+Sinni tilts her head.
 
-Sinni places an Old Sol comparison beside the dwarf.
+"But that's not true for 'unnecessary' danger."
 
-The difference in size is absurd.
+* ["What?"] -> sinni_white_dwarf_cooperative_sun
 
-* ["So that's almost a sun packed into a planet."] -> sinni_white_dwarf_density
+=== sinni_white_dwarf_revenge ===
 
-=== sinni_white_dwarf_density ===
+Sinni looks at you curiously.
 
-"Yes."
+"Have any of the local stars offended you, Captain?"
 
-She taps the gravity plot.
+* ["What?"] -> sinni_white_dwarf_cooperative_sun
 
-"Don't navigate by appearances."
+=== sinni_white_dwarf_cooperative_sun ===
 
-Sinni compares the lobster with the star.
+What little there is of Sinni's smile disappears.
 
-"White."
+"Can you please stop pathing us directly to a jump point while a system's star occludes it? I understand that it's 'inconvenient' to return from your quarters midway through the journey to set a second vector, but flying through a star's corona damages our drive bubble, batters the hull, and compromises combat readiness."
 
-She points at the lobster.
+"Additionally," Sinni narrows her eyes. "The crew blames me."
 
-"Dangerous."
+* ["I... was speaking figuratively."] -> sinni_white_dwarf_lead_excuse
+* [Look away.] -> sinni_white_dwarf_lead_away
+* [Wait. Where did you plot that last vector?] -> sinni_white_dwarf_lead_thought
 
-Then the dwarf.
+=== sinni_white_dwarf_lead_excuse ===
 
-"Also dangerous. See?"
+"Of course, Captain."
 
-+[skill gained: remnant economy: -1% fleet supply upkeep.]
+Sinni picks up her TriPad again.
 
-* ["I see."] -> sinni_system_menu
+-> sinni_white_dwarf_return
 
-// MAIN-SEQUENCE STAR
-// Red dwarf / orange star / yellow star
+=== sinni_white_dwarf_lead_away ===
+
+Sinni watches you for a moment before returning her attention to her TriPad.
+
+-> sinni_white_dwarf_return
+
+=== sinni_white_dwarf_lead_thought ===
+
+You try to recall the last course you plotted before leaving the bridge.
+
+You aren't entirely certain you like the answer.
+
+-> sinni_white_dwarf_return
+
+=== sinni_white_dwarf_return ===
+
+* ["So why were you reading that story, anyway?"] -> sinni_white_dwarf_reminded
+
+=== sinni_white_dwarf_reminded ===
+// Runtime illustration again: chief_navigator_sinni_white_dwarf, same credit lines as the opening page.
+
+Sinni looks out through the observation window.
+
+Beyond the glass, the white dwarf shines in the darkness.
+
+"I was reminded of it."
+
++[skill gained: remnant economy: -10% fleet supply upkeep.]
+* [Continue toward your quarters.] -> END
 
 === sinni_main_sequence ===
+// Runtime illustration: chief_navigator_sinni_main_sequence (ESO/L. Calçada, eso1402a, CC BY 4.0: artist's impression of a Sun-like star).
 
-Sinni is writing when you find her.
+It's a quiet day aboard the ship.
 
-She looks unusually relaxed right now. Her boots are off and she is sitting cross-legged on her navigator's chair. Another cup of that strange light-green tea has found its way into her hands.
+You flip through your TriPad's messaging systems. The usual menagerie of requisition requests, personnel matters, and petty disputes is notably absent from your inbox.
 
-"{player_title}."
+Sinni's pre-jump analysis indicated that this system was exceptionally stable despite being outside of the Core Worlds. So in the interest of morale, your ship is operating at half-readiness, giving your crew a well-deserved break. Most have holed themselves up in the mess, exchanging idle spacer gossip as they shovel down reheated rations.
 
-* ["Sinni."] -> sinni_tea_name
-* ["Chief Nav."] -> sinni_tea_title
+So you have time.
 
-=== sinni_tea_name ===
++ [Take a walk around the ship.] -> main_walk
++ [Get some food.] -> main_food
++ [Play some Chess960.] -> main_chess
 
--> sinni_tea
+=== main_walk ===
+// Portraits: Sinni alone; when Isa is recruited, Sinni and Isa (ChiefNavigatorPeopleCMD show sinni isa).
+You pass some of your men as you leave your quarters. They salute or joke with you, depending on their temperament. Two ratings engaged in some animated discussion fall conspicuously silent at your approach.
 
-=== sinni_tea_title ===
+A pair of engineering technicians {boolean IsaRecruited | and your chief engineer} have taken advantage of the lull in operations to remove a section of the passageway's deck plating. One is reading off figures from a diagnostic instrument while the other makes minute adjustments to the wiring. Saluting, the technicians make room for you to pass. {boolean IsaRecruited | Isa gives you a wink and a slap across the back.}
 
--> sinni_tea
+Beneath the ship's usual bouquet of recycled air, machine lubricant, and human habitation, you detect something distinctly vegetal.
 
-=== sinni_tea ===
++ [Follow the scent.] -> main_tomatos
 
-"Join me for some matcha."
+=== main_food ===
+The usual fare awaits you in the mess. Lurking in several self-warming tins is a familiar sight -- some fluffy yellow syn-protein, some beige-colored grain mush and rehydrated sausages sitting in a pool of their own oil. Behind the counter, a member of the galley staff is negotiating the contents of a foil brick into an industrial reconstitutor with a ladle. The machine emits a loud hiss before depositing another helping of steaming yellow fluff into one of the tins.
 
-* ["Sure."] -> sinni_tea_2
-* ["Sure." (unscrew your flask)] -> sinni_tea_2_flask
+You retrieve a tray from the galley. There's something else.
 
-=== sinni_tea_2 ===
+A number of your men have garnished their rations with small halves of some kind of green fruit.
 
-Sinni produces another cup from within her sleeves.
+"All out, Captain," the cook informs you when you get to the counter. "Nav dropped off a whole box of whatever those were this morning."
 
-Of course she already has one.
+That won't do.
 
-She pours from a small insulated canister and passes it over.
++ [Go looking for your toppings.] -> main_tomatos
 
-The drink is hot, bitter, and grassy.
 
--> sinni_tea_3
+=== main_chess ===
+A Chess960 round robin is underway in the mess, played on shared holofeed between competing TriPads. The current standings and starting arrangement of pieces for each round have been scrawled in grease pencil, ostensibly to discourage any accusations of preferential treatment.
 
-=== sinni_tea_2_flask ===
+One of the ratings gets up to leave, collecting both his winnings and a round of derision from his opponents for cutting while he was ahead.  As the man strides off with his bounty of sugary snack rations and millicredit chips, you pick out an unusual currency in his arms.
 
-Sinni produces another cup from within her sleeves.
+Some kind of small green fruit.
 
-Of course she already has one.
+"Nav brought a whole box of them, told us to help ourselves." Your head bodyguard smiles at you as you approach the table. Yvan has collected a very large amount of fruit from his matches. "Want in? Go get some from her."
 
-She pours from a small insulated canister and passes it over.
++ [Look for your entry fee.] -> main_tomatos
 
-While she is turned around, you add a shot from your flask to the cup.
+=== main_tomatos ===
+// Portraits: Sinni alone (clears Isa from the walk page).
+You see green and life.
 
-The drink is hot, bitter, and grassy, but with just the right amount of kick to make it interesting.
+The observation deck has been repurposed for a somewhat unconventional use. Several plastic cargo containers have been repurposed and hauled out into the sunlight, each hosting a plant supported by a thin length of wire. The specimens are modest in stature but their foliage is dense enough to obscure the individual stems, and nestled among the serrated leaves are clusters of that small green fruit. Fine hairs along the stems are made luminous by the light of the local star. Here and there are little yellow flowers, some of which bear colored tags.
 
--> sinni_tea_3
+Sinni is seated on an upturned crate, snipping away at the plants with a pair of clippers.
 
-=== sinni_tea_3 ===
+She doesn't look up before greeting you.
 
-Sinni turns back toward the command opticals.
+"Captain."
 
-* ["You seem relaxed."] -> sinni_tea_4
+* [Hold your hand out.] -> child
+* ["Heggie tax."] -> tax
 
-=== sinni_tea_4 ===
+=== child ===
+Without looking up, Sinni selects a cluster from the foliage, snips it off at the stem and deposits it in your palm.
+* ["What have you got growing here?"] -> gramato_diamond_farms_trademark
 
-She looks back. There's something weird on her face.
+=== tax ===
+"Aye."
 
-A smile. 
+Sinni clips off some of the fruits and holds them out to you.
+* ["What have you got growing here?"] -> gramato_diamond_farms_trademark
 
-You damn near choke on your tea out of shock.
+=== gramato_diamond_farms_trademark ===
+"Gramatoes." Sinni parts the foliage to reveal a particularly promising cluster. "They're usually in my storage space under lamps. I wanted to sun them for their health while we were in a main sequence system."
 
-"This is a stable system," she says, a very self-satisfied look on her face. Sinni takes another sip. "Calm seas are when Navigators relax."
+You pop one into your mouth.
 
-* ["Must be nice, not having work."] -> sinni_work_easy
-* ["Keep talking. I want to know just how much pay to dock from you."] -> sinni_work_dock
++ ["--!"] -> taste
++ ["That's delicious."] -> taste
 
-=== sinni_work_dock ===
+=== taste ===
 
-"Hai, hai." Sinni murmurs. "Moshiwake gozaimasen, 'Kancho-Sama.'"
+The fruit bursts between your teeth with a satisfying pop, releasing a flood of sweet, acidic juice. There is a distinctly savory quality to it beneath the sweetness.
 
-+ ["Because I don't understand you, I'm going to have to interpret what you said as disrespect."] -> sinni_work_2
+"Have you had them before?"
 
-=== sinni_work_2 ===
+* ["Rarely. On founding day in our arcology on Chicomoztoc, the canteen put fruit on every tray."] -> chico
+* ["Tastes like home. Grew up on Gilead."] -> gilead
+* ["Occasionally. On Kazeron, we imported these things."] -> kazeron
+* ["Never. Grew up on Sindria. Everything we ate came out of tins."] -> sindria
+* ["Yeah. Reminds me of the summer markets on Eochu Bres."] -> eochu
+* ["We tried growing on Chalcedon. Ludd knows the earth didn't make it easy."] -> chalcedon
+* ["Once on Umbra. Raiders brought back a food freighter."] -> umbra
+* ["From Nova Maxios. I was an adult before I saw anything growing."] -> nova
+* ["Somewhat. Grew up on a little farming world out in the fringe."] -> planet
+* ["No. Came from an indy station."] -> indy
 
-Sinni clasps her hands and bows her head.
+=== chico ===
+// UI NOTE: Display the vanilla world/market illustration for Chicomoztoc in the dialog visual panel upon entering this knot. Keep it displayed through any follow-up choices.
 
-"As you will. And by the way, Captain?"
+Sinni rests her clippers on her knee.
 
-+ ["What is it?"] -> sinni_work_easy_2
+"Pleasant memories, Captain?"
 
-=== sinni_work_easy ===
+* ["Always. I'd crush the fruit onto my bread and eat it like that."] -> chico_last
+* ["Always the first thing I ate."] -> chico_first
 
-Sinni takes another sip.
+=== chico_last ===
+"They're good on toast."
 
-"For me. Not for you."
+Sinni glances down at the cluster in her hand.
 
-* ["Pardon?"] -> sinni_work_easy_2
+"A little salt, too."
 
-=== sinni_work_easy_2 ===
+-> chico_gift
 
-"Here be dragons."
+=== chico_first ===
+Sinni glances towards the door, where the sounds of off-duty spacers going about their business are faintly audible.
 
-She points toward one of the tactical displays.
+"No need to hurry here, Captain."
 
-"Human ones."
+-> chico_gift
 
-Sinni gives you another rare smile.
+=== chico_gift ===
+Sinni turns the cluster in her hand. With her thumb she works off the smallest, undeveloped fruit and drops it into the planter. The rest she lays across your palm, stem and all.
 
-"Stable systems like these attract trouble of the human kind."
+"I wish you many more pleasant surprises."
 
-A pause.
+* [Continue.] -> homeworld_end
 
-"In other words, your job. Not mine."
+=== gilead ===
+// UI NOTE: Display the vanilla world/market illustration for Gilead in the dialog visual panel upon entering this knot. Keep it displayed through any follow-up choices.
+"Mm. Then you're qualified to judge them."
 
-Right on cue, the command center erupts in warning tones. The rest of your bridge crew begin spilling out of the nearby break room, fastening harnesses and taking their stations. 
+Sinni sets her clippers down on her lap. She waits while you finish chewing.
 
-Contacts are coming in fast. Sinni raises her cup.
+* ["Just as delicious."] -> gilead_1
+* ["Nothing beats home."] -> gilead_3
 
-"Do your best."
 
-+[encounter generated: lone pirate raider; guaranteed recovery: pristine Kite (S).]
+=== gilead_1 ===
+Sinni beams. She picks a gramato for herself and eats it then and there.
+
+"Help me source some different cultivars from Gilead on our next stop, Captain."
+
+She retrieves her TriPad and makes a little addition to what appears to be a remarkably extensive list of seeds.
+
+* [Continue.] -> homeworld_end
+
+=== gilead_3 ===
+"Of course." Sinni nods. "You'll have to help me find the ones you remember, Captain."
+
+She brings up her list of cultivars on her TriPad.
+
+"Even a description would help."
+
+* [Continue.] -> homeworld_end
+
+
+=== kazeron ===
+// UI NOTE: Display the vanilla world/market illustration for Kazeron in the dialog visual panel upon entering this knot. Keep it displayed through any follow-up choices.
+"These are local."
+
+Sinni taps the side of the planter with her clippers. A smile.
+
+"Competitive with Kazeron's imports, I hope."
+
+* ["I'm feeling tariff-y today." (hold out your hand)] -> kazeron_1
+* ["Open a farm there. You'd bankrupt the navarchs."] -> kazeron_2
+
+
+=== kazeron_1 ===
+Sinni looks at your outstretched hand, then surveys the rather diminished yield of her little agricultural enterprise.
+
+"These are the last ones, Captain."
+
+Nevertheless, she reaches into the foliage and clips off another cluster, depositing it in your palm.
+
+* [Continue.] -> homeworld_end
+
+
+=== kazeron_2 ===
+"On Kazeron?"
+
+Sinni shakes her head. She appears to have given the proposition at least some consideration.
+
+"The heating expenses alone, Captain."
+
+* [Continue.] -> homeworld_end
+
+
+=== sindria ===
+// UI NOTE: Display the vanilla world/market illustration for Sindria in the dialog visual panel upon entering this knot. Keep it displayed through any follow-up choices.
+"No canning here, Captain."
+
+Sinni selects another fruit for you. A little five-pointed arrangement of leaves remains attached to its crown.
+
+"Though perhaps pickling jars in a few weeks." She nods at the gramato. "Mind the stem."
+
+* [Continue.] -> homeworld_end
+
+
+=== eochu ===
+// UI NOTE: Display the vanilla world/market illustration for Eochu Bres in the dialog visual panel upon entering this knot. Keep it displayed through any follow-up choices.
+"Mm. We also had markets on Eventide."
+
+Sinni clips off another cluster for you.
+
+"Despite the political tension, I always wanted to visit."
+
+* ["What did you want to see?"] -> eochu_1
+
+
+=== eochu_1 ===
+"The fjords."
+
+Sinni considers this. She selects a gramato from the cluster in her hand.
+
+"And the markets, now."
+
+* [Continue.] -> homeworld_end
+
+=== chalcedon ===
+// UI NOTE: Display the vanilla world/market illustration for Chalcedon in the dialog visual panel upon entering this knot. Keep it displayed through any follow-up choices.
+"What did you grow?"
+
+Sinni sets her clippers down. You appear to have piqued her interest.
+
+* ["Mostly grain."] -> chalcedon_1
+* ["Vegetables, when the earth permitted."] -> chalcedon_2
+* ["Fruits for the village."] -> chalcedon_2
+
+
+=== chalcedon_1 ===
+"Haven't tried grains."
+
+Sinni looks over the containers.
+
+"Space constraints."
+
+The sum of her agricultural holdings amounts to several square meters of repurposed cargo space. You can tell from experience that even a successful harvest of grain would probably furnish the galley with enough flour for a single loaf.
+
+* [Continue.] -> homeworld_end
+
+
+=== chalcedon_2 ===
+"Then I'd appreciate your advice, Captain."
+
+Sinni parts the foliage of one of the less successful specimens. Its lower leaves have developed a curious yellow discoloration, quite unlike the healthy green of its neighbors.
+
+"I've adjusted the nutrient composition twice."
+
+The two of you spend some time discussing the peculiarities of growing things in such a small quantity of earth.
+
+* [Continue.] -> homeworld_end
+
+
+=== umbra ===
+// UI NOTE: Display the vanilla world/market illustration for Umbra in the dialog visual panel upon entering this knot. Keep it displayed through any follow-up choices.
+You remember the cold coming off the crates as they cracked them open on the dock. Somebody had brought a scale. By the time you got to the front, they were selling the split ones by the handful.
+
+"Was it tasty?" Sinni says.
+
+* ["I had to fight for it. Best meal of my life."] -> umbra_2
+* ["Not the best. But on Umbra, it was a feast."] -> umbra_2
+* ["I'd rather not talk about it."] -> umbra_2
+
+=== umbra_2 ===
+She works a wayward shoot free of its wire and lays it across the back of her hand. You wait while she clips it.
+
+"Make sure you eat well here, Captain."
+* [Continue.] -> homeworld_end
+
+=== nova ===
+// UI NOTE: Display the vanilla world/market illustration for Nova Maxios in the dialog visual panel upon entering this knot. Keep it displayed through any follow-up choices.
+Sinni rests her clippers on her knee.
+
+"What was it?"
+
+* ["Sanitation dropped a septic bin between landing pads. There was the tiniest leaf growing in the muck."] -> nova_2
+
+=== nova_2 ===
+
+Sinni brushes a little soil away from the edge of the planter. A seedling has come up against the plastic.
+
+"Even a little land gives."
+
+* [Continue.] -> homeworld_end
+
+
+=== planet ===
+// UI NOTE: Display a representative illustration of a generic rural farming planet, if available. Do not associate this background with a named market.
+"Help me then."
+
+Sinni gestures with her clippers towards the plant at the end of the row. It scarcely reaches the rim of its container. A little red tag hangs from its wire.
+
+"First one to ripen. I marked it for seed."
+
+She gets up from the crate so you can have a look. Beneath the leaves, one gramato has gone pale around the stem.
+
+* ["Save it. Back home, a week early could make the harvest."] -> planet_early
+* ["Wait for the next cluster. Sometimes a plant puts everything it's got into the first one."] -> planet_wait
+
+=== planet_early ===
+Sinni takes out her TriPad and brings up a list of dates.
+
+"Nine days ahead of the others."
+
+She tucks the fruit back under the leaf.
+
+"I'll give it a bin of its own next time."
+
+* [Continue.] -> homeworld_end
+
+=== planet_wait ===
+Sinni bends down until she's at eye level with the planter. A second cluster is just visible behind the first, each fruit about the size of a pinhead.
+
+"Two weeks, maybe."
+
+She slides the red tag up the wire until it hangs level with the new cluster.
+
+* [Continue.] -> homeworld_end
+
+=== indy ===
+// UI NOTE: Display a representative illustration of a generic independent station, if available. Do not associate this background with a named market.
+Sinni regards you for a moment before turning back to her plants.
+
+She searches amongst the foliage for a particularly good cluster, clips it from the vine and hands it to you.
+
+"Come by whenever you like, Captain."
+
+She indicates the containers with her clippers.
+
+"There'll be more in a few weeks."
+
+* [Continue.] -> homeworld_end
+
+=== homeworld_end ===
+// Runtime illustration: chief_navigator_sinni_main_sequence (ESO/L. Calçada, eso1402a, CC BY 4.0: artist's impression of a Sun-like star).
+The Sol-like star outside the optical burns bright. The observation deck affords the peculiar experience of sunlight without a sky. Green leaves cast intricate shadows upon the deck plating, disturbed from time to time by the ministrations of your chief navigator.
+
+You leave your nav to her little patch of greenery.
+
+// Highlighted (SetTextHighlights):
+[income gained: Gramato Sales, +500 credits per month.]
 
 * [Continue.] -> sinni_system_menu
 
-// GIANT STAR
-// Orange giant / red giant
+// GIANT OR MASSIVE STAR
+// Supplied November 30, 2026. One scene for every giant and massive star.
+// Runtime entries: sinni_giant_star (orange/red giant) and sinni_massive_star
+// (blue giant, blue supergiant, red supergiant) both open this scene.
+// {color} follows the subtype: orange giant = orange, blue giant and blue
+// supergiant = blue, otherwise red.
+// The supplied draft repeated "Sinni closes the recording..." and "The bridge
+// has by now recovered..." around the messenger line; runtime keeps one copy.
+// Runtime: "All hands to battle stations!" completes the scene and spawns a
+// hostile pirate formation (Cerberus, Hound, pristine Kite (S)) 2,400 units
+// behind the fleet, once per campaign. Destroying it leaves one pristine
+// Kite (S) wreck with guaranteed recovery (SinniGiantAmbush.java).
 
 === sinni_giant_star ===
 
-Sinni has reconstructed {system_name} on the navigation display, as it may have been billions of years ago.
-
-The swollen giant contracts into a much smaller main-sequence star. Planetary orbits appear around it, overlaid against their present-day positions.
-
-Sinni advances the model.
-
-The primary begins to swell.
-
-One of the inner planets disappears beneath its surface.
-
-* ["What happened to it?"] -> sinni_giant_star_explain
-
-=== sinni_giant_star_explain ===
-
-"The core ran low on hydrogen." She brings up a cutaway of the stellar interior. "Fusion moved outward into a shell. The core contracted."
-
-The outer layers expand.
-
-"The envelope expanded."
-
-She advances the simulation again.
-
-Another planet remains outside the star, but its estimated temperature climbs rapidly.
-
-* ["So the whole system changed."] -> sinni_giant_star_changed
-
-=== sinni_giant_star_changed ===
-
-"Yes."
-
-Sinni overlays the old and present temperate zones. They barely overlap.
-
-"Same planets. Same orbits, mostly."
-
-She looks through the command opticals toward the giant.
-
-"Different sea."
-
-* ["Why did it turn red?"] -> sinni_giant_star_color
-* ["What happens next?"] -> sinni_giant_star_next
-
-=== sinni_giant_star_color ===
-
-"Temperature."
-
-Sinni brings up the spectrum.
-
-"The outer layers expanded, so the surface cooled."
-
 {
-    system_subtype == "orange_giant":
-
-        She glances toward the star.
-
-        "Orange, in this case."
-
+    - system_subtype == "orange_giant":
+        ~ color = "orange"
+    - system_subtype == "blue_giant" or system_subtype == "blue_supergiant":
+        ~ color = "blue"
     - else:
-
-        She glances toward the star.
-
-        "Red."
+        ~ color = "red"
 }
 
-* ["And after this?"] -> sinni_giant_star_next
+The entire bridge is {color} and black when you get there. The volume of the giant, supermassive star completely dominates the opticals, occupying every pixel of every screen with the same omnipresent hue. Every face, every surface has melted into the same color and every valley, every shadow has been cast into the same impenetrable black. Soft footfalls punctuate the quiet of the bridge as you make your way between the consoles. Right before you trip over a deckhand's outstretched foot, invisible in the shadows beneath his console.
 
-=== sinni_giant_star_next ===
+"Sorry, Captain."
 
-"For a star around this mass?"
+From somewhere in the black beneath the adjacent console comes the sound of someone hurriedly retracting their legs.
 
-Sinni advances the model. The outer layers drift away into space.
+You fumble your way into your captain's chair.
 
-A small white point remains at the center.
+At the navigation console in front of you is a familiar sight. Sinni, her white hair dyed {color}, sits motionless at her station. Thin pulses of light traverse her displays, accompanied by the soft chirping of her instruments. Her headphones are on and her eyes are closed in deep concentration. Ever since she came aboard, you've taken considerable comfort in the sight of her at station. How many times now has she sensed an enemy before your sensors did, or guided your fleet under treacherous stars? Under her watch, precious little escapes--
 
-"It sheds the envelope."
+Her head nods forward.
 
-She taps the remnant.
+* ["You're kidding."] -> sinni_giant_arise
+* ["Sinni. Sinni!"] -> sinni_giant_arise
+* [Pick up the nearest object and throw it.] -> sinni_giant_assault
 
-"Leaves the core behind."
+=== sinni_giant_assault ===
 
-* ["A white dwarf."] -> sinni_giant_star_white
+You pick up your navigation pad and fling it. It carves a leisurely arc in the ship's low sim-gravity before lightly tapping the back of your nav's head.
 
-=== sinni_giant_star_white ===
+Sinni's headphones slip forward.
 
-"Eventually."
+-> sinni_giant_arise
 
-She rewinds the model to the present.
+=== sinni_giant_arise ===
 
-The giant returns.
+Sinni straightens in her seat.
 
-* ["We arrived somewhere in the middle."] -> sinni_giant_star_middle
+"Captain."
 
-=== sinni_giant_star_middle ===
+She consults the navigation display.
 
-"Yes."
+"Still on course."
 
-Sinni looks out at it.
+* ["You were asleep?"] -> sinni_giant_asleep
+* ["Is everyone on this bridge asleep?"] -> sinni_giant_everyone
+* ["Am I the only one awake?"] -> sinni_giant_comfortable
 
-For once, she doesn't touch the controls.
+=== sinni_giant_asleep ===
 
-+[skill gained: changing seas: -1% survey cost.]
+"Apologies."
 
-* [Continue.] -> sinni_system_menu
+Sinni adjusts her headphones.
 
-// MASSIVE STAR
-// Blue giant / blue supergiant / red supergiant
+-> sinni_giant_explanation
 
-=== sinni_massive_star ===
+=== sinni_giant_everyone ===
 
-{
-    system_subtype == "red_supergiant":
+"Apologies."
 
-        The star fills an alarming fraction of the command opticals.
+Sinni looks around the bridge.
 
-        Its surface is mottled and uneven, great structures boiling across it on scales large enough to swallow entire worlds.
+Several of your men have become conspicuously attentive to their instruments.
 
-    - else:
+"Not anymore."
 
-        Even through the automatic filters, the star burns white-blue.
+-> sinni_giant_explanation
 
-        Radiation warnings crowd one side of the navigation display while Sinni adjusts the fleet's safe approach envelope.
+=== sinni_giant_comfortable ===
+
+She straightens her uniform and sniffs.
+
+"Apologies, Captain."
+
+-> sinni_giant_explanation
+
+=== sinni_giant_explanation ===
+
+* ["Those damn opticals are hypnotic. Turn them off."] -> sinni_giant_optics_off
+* ["Enough of the mood lighting."] -> sinni_giant_optics_off
+
+=== sinni_giant_optics_off ===
+
+"Aye."
+
+The primary disappears from the opticals. For a moment, the bridge is plunged into near darkness before the overhead lighting comes on. A number of your men blink rather painfully.
+
+Sinni regards the now vacant opticals.
+
+"May I keep one?"
+
+* ["One."] -> sinni_giant_optics_one
+* ["No."] -> sinni_giant_optics_none
+* ["One if you stay awake this time."] -> sinni_giant_optics_one_with_tea
+
+=== sinni_giant_optics_one ===
+
+"Thank you, Captain."
+
+The giant returns to the optical nearest her station, bathing one side of her face in {color}.
+
+-> sinni_giant_discussion
+
+=== sinni_giant_optics_none ===
+
+"Aye."
+
+She regards the blank optical for a moment longer before returning to her instruments.
+
+-> sinni_giant_discussion
+
+=== sinni_giant_optics_one_with_tea ===
+
+~ sinni_tea_requested = true
+
+"Wilco."
+
+The giant returns to the optical nearest her station.
+
+Sinni reaches beneath her console and produces her tea flask. She gives it a shake. Empty. She looks over her shoulder.
+
+"Messenger." A young rating comes to attention. "Please fetch hot water from the galley."
+
+-> sinni_giant_discussion
+
+=== sinni_giant_discussion ===
+
+* ["Why were the opticals on?"] -> sinni_giant_optics_why
+* ["More sightseeing?"] -> sinni_giant_sightseeing
+
+=== sinni_giant_optics_why ===
+
+"I wanted to see something, Captain."
+
+-> sinni_giant_convection
+
+=== sinni_giant_sightseeing ===
+
+"A little."
+
+-> sinni_giant_convection
+
+=== sinni_giant_convection ===
+
+// UI IMAGE: ANTARES - RED SUPERGIANT
+// Asset source: eso1726b.jpg
+// Image credit: ESO/M. Kornmesser (CC BY 4.0)
+// Source: https://www.eso.org/public/images/eso1726b/
+// License: https://creativecommons.org/licenses/by/4.0/
+// Runtime illustration (rule group sinni_giant_image): chief_navigator_sinni_red_supergiant,
+// or chief_navigator_sinni_blue_supergiant (recolored copy) when {color} is blue.
+
+Sinni calls up an image of the primary on her display and begins to reduce its magnification. For some time there is no appreciable change. Presently, a fine crescent of black appears at its edge, widens, and admits a few rather unremarkable stars into view.
+
+Only now, with something of the surrounding heavens restored to the image, does the enormity of the thing become apparent. There are stars whose surfaces the eye can comfortably traverse from one limb to the other. Here, even at this considerable distance, one has to look about as one might look about a landscape. There are lighter and darker provinces of this great expanse of {color}, and in places long, ill-defined boundaries where one gives way to another.
+
+// Runtime page break.
+
+Sinni brings up a second image alongside the first. To your eye they are more or less identical, though the latter bears a timestamp some thirty hours more recent than the former. With her finger she traces the outline of an irregular patch of darker {color} on the first image. Its counterpart on the second is considerably diminished, having been encroached upon by a brighter region to its south.
+
+// Runtime page break.
+
+She sets the images in motion. The surface of the primary boils in accelerated time. Great rafts of incandescent material larger than Chicomoztoc well up from the interior, spread out, and disappear beneath one another. On the surface the temperature is surely unimaginable, the violence inconceivable. It is a silent hell of such extraordinary proportions that its disturbances, seen from here, assume an almost pastoral tranquility. One might as well be watching the passage of clouds over the countryside.
+
+* ["It's moving."] -> sinni_giant_moving
+
+=== sinni_giant_moving ===
+// Runtime: Sinni's portrait returns here (ChiefNavigatorPeopleCMD show sinni).
+
+"Convection. Hot material rises from beneath the photosphere, cools, and sinks again."
+
+Sinni restores the feed to its natural speed. The surface of the star becomes, for all practical purposes, immobile.
+
+"I've been following this particular cell since we entered the system. I had hoped to see it disappear before we departed."
+
+* ["Don't put the entire bridge to sleep next time."] -> sinni_giant_end
+
+=== sinni_giant_end ===
+
+"Aye, Captain."
+
+Sinni closes the recording and restores her navigational plot.
+
+The bridge has by now recovered much of its usual industry.
+
+{ sinni_tea_requested:
+    The messenger returns from the galley with a kettle and is waylaid at several stations on his way to Sinni's.
 }
 
-Beside the observation feed, Sinni has placed a scale comparison. A yellow dwarf appears beside the star.
+Your nav settles back into her chair and closes her eyes again.
 
-Then your fleet.
+A few moments pass.
 
-You lean closer.
+// Runtime page break.
 
-The fleet is almost impossible to find.
+"Captain."
 
-* ["Where are we?"] -> sinni_massive_star_where
+Her eyes open.
 
-=== sinni_massive_star_where ===
+"Small enemy formation inbound."
 
-Sinni points.
+Even as she speaks, your sensors chirp a warning.
 
-A speck.
-
-* ["That's us?"] -> sinni_massive_star_us
-
-=== sinni_massive_star_us ===
-
-"Yes."
-
-She zooms out.
-
-The fleet disappears.
-
-* ["How does a star get this large?"] -> sinni_massive_star_mass
-
-=== sinni_massive_star_mass ===
-
-"Mass."
-
-Sinni brings up a model of the stellar interior.
-
-"More mass means more pressure in the core."
-
-The fusion rate climbs.
-
-"More pressure means faster fusion."
-
-She gestures toward the luminosity estimate.
-
-"More energy. More light."
-
-The estimated lifetime appears beside it.
-
-It is much shorter than you expected.
-
-* ["And a shorter life."] -> sinni_massive_star_short
-
-=== sinni_massive_star_short ===
-
-"Much shorter."
-
-{
-    system_subtype == "red_supergiant":
-
-        She points toward the swollen outer envelope.
-
-        "This one is already late."
-
-        "The core has moved on to heavier fuel. The outer layers expanded and cooled."
-
-    - system_subtype == "blue_supergiant":
-
-        She looks toward the brilliant star.
-
-        "Very massive. Very luminous."
-
-        "It spends fuel at a rate smaller stars can't."
-
-    - else:
-
-        She checks the radiation forecast.
-
-        "Hot enough to flood the system with ultraviolet."
-
-        Another stellar-wind warning appears.
-
-        "And the wind isn't pleasant."
-}
-
-* ["What eventually kills it?"] -> sinni_massive_star_end
-
-=== sinni_massive_star_end ===
-
-Sinni advances the stellar model.
-
-Concentric layers appear inside the star.
-
-"Massive stars keep finding new fuel."
-
-She points inward.
-
-"Hydrogen. Helium. Carbon. Oxygen."
-
-More layers appear.
-
-"Heavier elements."
-
-The sequence stops.
-
-"Iron."
-
-* ["What's special about iron?"] -> sinni_massive_star_iron
-
-=== sinni_massive_star_iron ===
-
-"Fusing it doesn't give the core more energy."
-
-The model holds for a moment.
-
-Then collapses.
-
-"So gravity wins."
-
-A shock front tears outward across the display.
-
-You watch the simulated star come apart.
-
-* ["Supernova."] -> sinni_massive_star_supernova
-
-=== sinni_massive_star_supernova ===
-
-"Yes."
-
-The simulation continues.
-
-The expelled material spreads into the surrounding system.
-
-Sinni watches it.
-
-* ["Shame we won't be here for it."] -> sinni_massive_star_shame
-
-=== sinni_massive_star_shame ===
-
-Her eyes remain on the slowly expanding model.
-
-After a moment, she returns it to the present.
-
-The enormous star reappears.
-
-"Still worth seeing now."
-
-+[skill gained: changing seas: -1% survey cost.]
-
-* [Continue.] -> sinni_system_menu
+* ["All hands to battle stations!"] -> sinni_system_menu
 
 // TRINARY SYSTEM
+// Supplied November 30, 2026.
+// "You're full" replaces the last snack choice only when the player took
+// every earlier snack choice (three of three).
 
 === sinni_trinary ===
 
-You arrive at the navigation hub in the middle of an argument.
+You see Enya's notification on your TriPad before you see her. Something to do with an appendix to the Domain Navigational Handbook, the authority of which she evidently feels has been called into question. There follows a considerable body of text that extends well beyond the confines of the notification box.
 
-Your former chief navigator is standing over the plotting table, the elderly woman's face red with frustration, while Sinni sits opposite her, one leg folded beneath her, tea in one hand and snacks in the other.
+This is the sixth informal complaint you've received from Enya this month. Groaning, you round the corner to see what it is this time.
 
-Enya has a cup and plate of snacks too, but both remain untouched. Between them hangs a model of the system.
+// Runtime page break.
 
-Three suns move around a common center of mass, their projected paths twisting through one another like some elaborate piece of clockwork.
+You find your former navigator standing over your current one, a dataslate in one hand and the other planted firmly on the edge of the plotting table. Sinni sits with one leg folded beneath her, attending to a cup of tea. A similar cup has been provided for Enya, along with a little plate of translucent white confections of some Eventide provenance. Neither appears to have been touched.
 
-Your previous chief navigator points toward a highlighted trajectory.
+Between the two women hangs a miniature firmament. Three suns describe their respective circuits about one another, attended by a considerable apparatus of dotted lines, figures, and handwritten annotations. The greater part of the annotations are in one color and in a rather hurried scrawl. Here and there are little corrections in another, considerably neater hand.
 
-"I followed procedure. Done this maneuver a thousand times."
+// Runtime page break.
+
+"Followed procedure. Done this maneuver a thousand times."
 
 Sinni takes a sip.
 
-"Understood."
+"Yes."
 
 "Current ephemerides. Domain-standard propagation. Twelve percent reserve on drive-field tolerance."
 
-"Understood."
+"Yes."
 
 The old navigator's jaw tightens.
 
-"Then... 'Chief Navigator'. What exactly is wrong with it?"
+"Then what the hell is wrong with it? 'Chief'?"
 
 * ["I'd also like to know."] -> sinni_trinary_problem
-* ["Enya, Sinni is your ranking officer. Treat her like it."] -> sinni_trinary_getting_along
+* ["You're talking to your ranking officer. Treat her like it."] -> sinni_trinary_getting_along
 * [Let Sinni answer.] -> sinni_trinary_problem
 
 === sinni_trinary_getting_along ===
 
-"Sir," your former navigator says flatly.
+Enya draws herself up.
 
-A pause.
+"Apologies... Chief."
 
-"Apo... logies."
+Sinni inclines her head.
 
-"Mm." Sinni nods.
+"Accepted."
 
-* ["Right. What's wrong with the route?"] -> sinni_trinary_problem
+* ["Now, what's wrong with the route?"] -> sinni_trinary_problem
 
 === sinni_trinary_problem ===
 
-Sinni reaches across the table. The approved navigation solution shrinks to one side. Another set of trajectories appears beside it.
+Sinni sets down her cup and reaches into the firmament. With two fingers she enlarges a little cluster of figures in Enya's hand, beside which she has written a set of her own.
 
-They look almost identical.
+"Here, Lieutenant Commander."
 
-Almost.
-
-* ["What's that?"] -> sinni_trinary_custom
-
-=== sinni_trinary_custom ===
-
-"My simulation."
-
-Your former navigator looks at her.
-
-"Your what?"
-
-"A propagator."
-
-Sinni expands a block of equations.
-
-Then another. Then several pages of numerical output.
-
-Enya stares at them.
-
-"This is a three-body solver?"
+"We've been over that."
 
 "Yes."
 
-A pause from Sinni.
+"That's the solution given by the Domain propagator."
 
-"I wrote this one."
+Sinni nods.
 
-* ["Why?"] -> sinni_trinary_why
+"I disagree with the propagator."
+
+* ["On what grounds?"] -> sinni_trinary_custom
+* ["Something wrong with the software?"] -> sinni_trinary_custom
+* [Help yourself to one of the confections.] -> sinni_trinary_snack
+
+=== sinni_trinary_snack ===
+
+~ trinary_snacks += 1
+
+It is pleasantly chewy, with a rather delicate floral sweetness.
+
+Sinni moves the plate a little closer to you.
+
+-> sinni_trinary_custom
+
+=== sinni_trinary_custom ===
+
+Sinni brings up a second model of the system alongside the first. The three suns resume their respective circuits in duplicate.
+
+"Whose propagator is that?" Enya asks.
+
+"Mine."
+
+Enya looks up from the table.
+
+"Yours?"
+
+"Yes. I wrote it."
+
+* ["Something wrong with the Domain one?"] -> sinni_trinary_why
+* ["You wrote your own navigational software?"] -> sinni_trinary_why
 
 === sinni_trinary_why ===
 
-Enya leans closer.
+Sinni enlarges one of the suns until it occupies most of the plotting table. Its surface is divided into a great number of little cells, each furnished with an arrow indicating the direction of flow.
 
-"What did you change?"
+Enya bends over the table.
 
-Sinni closes most of the trajectory equations. Another model opens underneath them.
+"Einstein-Infeld-Hoffmann?"
 
-Fluid cells spread across all three stellar bodies, each sun subtly deforming under the gravity of the other two.
+"Yes."
 
-"Navier-Stokes-Garcia. I've modified the inputs to the equations."
+"Relativity is already accounted for in Domain Standard."
 
-Enya's expression changes slightly.
+"In their orbital mechanics, Lieutenant Commander. Not in their internal dynamics."
+
+// Runtime page break.
+
+Sinni peels away a section of the primary's surface. Beneath it are several concentric layers of cells, each considerably finer than the last.
+
+"Navier-Stokes-Garcia."
+
+Enya gives her an incredulous look.
+
+"You're solving for the interiors of all three stars?"
+
+"Approximately."
 
 * ["The fluid model?"] -> sinni_trinary_garcia
-* [Let Enya follow.] -> sinni_trinary_garcia
+* ["What's Navier-Stokes...?"] -> sinni_trinary_fluid
+* [Eat more snacks.]
+    ~ trinary_snacks += 1
+    -> sinni_trinary_garcia
+
+=== sinni_trinary_fluid ===
+
+"Captain." Sinni picks out another snack. "It is a fluid approximation model. Written about four hundred cycles ago."
+
+-> sinni_trinary_garcia_2
 
 === sinni_trinary_garcia ===
 
 Sinni nods.
 
-"Garcia applies the relativistic correction after the fluid step."
+-> sinni_trinary_garcia_2
+
+=== sinni_trinary_garcia_2 ===
+
+"Garcia applies the relativistic correction after each fluid step."
 
 Enya folds her arms.
 
 "Of course. The difference is negligible."
 
-"For most problems, yes. But for here..."
+"Ordinarily."
 
 Sinni opens her version beside the standard model.
 
-"In a three-body system, it doesn't stay negligible."
+"I incorporated the correction into the fluid step itself."
+
+She advances both models.
+
+"Here, the difference does not remain negligible."
 
 * ["So you took relativity into account earlier."] -> sinni_trinary_relativity
 * ["I'm lost."] -> sinni_trinary_relativity
-* [Groan and rub your head. It hurts even looking at these equations.] -> sinni_trinary_relativity
+* [Eat more snacks.]
+    ~ trinary_snacks += 1
+    -> sinni_trinary_relativity
 
 === sinni_trinary_relativity ===
 
-Sinni advances both models.
+// Inject three-body star image here.
+// Image: Artist's impression of the triple-star system TIC 470710327.
+// Credit: Nora Eisner.
+// Source: NASA / Planet Hunters TESS.
+// https://science.nasa.gov/science-research/astrophysics/puzzling-triple-star-system-found-by-citizen-scientists-working-on-planet-hunters-tess/
+// Runtime illustration: chief_navigator_sinni_trinary.
 
-At first, the three stars look identical in each. But then, the inner pair make a close passage. Their outer envelopes deform.
+Sinni overlays the gravitational fields of the three stars. Three immensely deep wells appear, moving about one another. She restores the projected course of your fleet and advances the simulation to your arrival at the jump point.
 
-The difference is impossible to see until Sinni magnifies it.
-
-"Relativity changes the pressure gradient."
-
-Another timestep.
-
-"That changes the flow."
-
-Another.
-
-"The next step starts from a different star."
-
-Enya has stopped looking angry. The old woman steps closer to the display.
-
-* ["And that changes our route?"] -> sinni_trinary_gravity
-
-=== sinni_trinary_gravity ===
-
-Sinni overlays the stars' mass distributions.
-
-The difference looks trivial. Then she overlays their gravitational fields. Three immensely deep wells appear, moving around one another.
-
-The divergence accelerates.
+Two little fleet markers come to rest at considerably different addresses in the heavens.
 
 * ["That's a pretty big difference."] -> sinni_trinary_difference
 
 === sinni_trinary_difference ===
 
-"Yes."
+"Yes. The Domain solution puts us here."
 
-Sinni points toward the old solution.
+Sinni traces the distance between the two markers with her finger.
 
-"Because it puts us here."
+"I expect us to arrive here."
 
-Then to hers.
+Enya draws the projection towards herself and takes several measurements, occasionally soliciting a figure from Sinni.
 
-"We would actually be here."
+"Four hundred hours clear of the stellar turbulence," she mutters.
 
-The two markers are separated by an uncomfortable distance.
-
-"It's safer too," Enya mutters. "We'd miss the worst of the stellar turbulence by almost four hundred hours." 
-
-The redness has gone from the elderly woman's face.
+The redness has gone from the old woman's face.
 
 * ["When did you write this?"] -> sinni_trinary_bad
 
 === sinni_trinary_bad ===
 
-"When this humble navigator did her thesis at Eventide." Sinni bows her head. "Celestial physics. I enjoyed it."
+"For my thesis in Celestial Physics at Eventide University, Captain."
 
-Enya stares at her. A look of resignation spreads across the Lieutenant's face.
+She helps herself to another confection.
 
-Sinni reaches for a snack.
+Your former navigator stares at the model for a long while before taking up her stylus and striking out her own annotations, consulting the little figures in Sinni's model as she makes her amendments.
 
-* ["Of course you did."] -> sinni_trinary_old_nav
+* ["That's it?"] -> sinni_trinary_old_nav
 
 === sinni_trinary_old_nav ===
 
-Your former chief navigator looks back at the approved route. Then at the one Sinni calculated.
+"Hmph." Enya strikes out another part of her notes. "I know my betters when I see them."
 
-Enya is silent for several seconds.
+"I am not your better, Lieutenant Commander." Sinni gestures towards the amended course. "Just the route."
 
-Then she deletes her route.
+"Hmph."
 
-* ["That's it? No argument?"] -> sinni_trinary_no_argument
+Sinni rises from her seat and, bringing her hands together within her wide sleeves, affords Enya a deep bow.
 
-=== sinni_trinary_no_argument ===
+"I look forward to continuing to learn from you, Lieutenant Commander."
 
-Enya gives you an irritated look.
-
-"Changing course, commander."
-
-She gestures toward Sinni's calculations.
-
-"I'm not stupid. I know when someone's better once I see it."
-
-Sinni lowers her cup slightly.
-
-"I am not your better, Lieutenant Commander."
-
-Sinni gestures toward the two routes.
-
-"Just the route."
-
-"Hmph." Enya grumbles.
-
-Sinni gets up from her seat and raises her wide canton sleeves, bowing her head deeply.
-
-"I look forward to continuing to learn from you, Lieutenant Commander. Senior partner."
+Enya looks no less grouchy for the courtesy.
 
 * ["You could learn a thing or two as well, Enya."] -> sinni_trinary_replaced
 * ["Good work. Both of you."] -> sinni_trinary_both
-* ["I understood none of that."] -> sinni_trinary_math
+* {trinary_snacks < 3} [Help yourself to another snack.] -> sinni_trinary_end
+* {trinary_snacks >= 3} [You're full. Help yourself to another snack.] -> sinni_trinary_end
 
 === sinni_trinary_replaced ===
 
-Enya scowls, rolling her eyes.
-
-"Kid, I liked you better before this new Chief Nav got here."
+"Captain, I liked you better before this new Chief Nav got here."
 
 Sinni takes another sip.
-
-"Mm."
 
 -> sinni_trinary_end
 
 === sinni_trinary_both ===
 
-Enya shrugs.
-
-Sinni inclines her head.
-
-Neither says anything else.
-
--> sinni_trinary_end
-
-=== sinni_trinary_math ===
-
-Sinni looks at you.
-
-"Three suns."
-
-She points toward the old route.
-
-"Official math."
-
-Then toward hers.
-
-"Optimized."
+Enya shrugs, and Sinni inclines her head.
 
 -> sinni_trinary_end
 
 === sinni_trinary_end ===
 
-The corrected route propagates across the fleet.
+The amended course propagates across the fleet to a succession of acknowledgement pings. Enya gathers her dataslate, casting one last look at Sinni's equations.
 
-Acknowledgement pings from the other ships' navigators flicker on the nav console. Outside the command opticals, three suns continue their slow dance around one another.
-
-Enya gathers her dataslate.
-
-Before leaving, she glances once more at Sinni's equations.
-
-"Send me the source, Chief Nav."
-
-Sinni bows her head again.
+"Send me the source, Chief."
 
 "Of course, Lieutenant Commander."
 
-Enya looks down, picks up the plate of snacks and stomps out of the room.
+Enya snatches up the plate of confections and stomps out of the room. Sinni watches her go, exchanges a look with you, and reaches across the table for Enya's untouched tea.
 
-Sinni watches her go, then locks eyes with you.
-
-She then reaches across the table to take Enya's untouched cup of tea.
++[skill gained: three-body propagation: -10% survey cost.]
 
 * [Continue.] -> sinni_system_menu
 
@@ -1430,9 +1650,15 @@ She then reaches across the table to take Enya's untouched cup of tea.
 
 === sinni_all_types_complete ===
 
-Later, you find Sinni at the navigation hub.
+Everyone has their favorite spot on the ship. On starships where hundreds, even thousands of people are crammed into a volume that could barely fit a tenth of them comfortably, space is at a premium. So the crew get both creative and territorial. Deckhands plant themselves in 'their spot' in the mess hall. Officers while away the hours in their marked spots in the ship's gymnasium. Even you, the Captain, barely have enough space to stretch your legs in your private quarters. In the less frequented recesses of the ship, choice little patches of deck change hands through an entirely unofficial system of inheritance. A retiring petty officer might bequeath his favorite alcove to a junior rating, who would defend his newfound estate with considerable zeal. Sailing through these unknown seas, your 'space' is your home, your sanctuary and your treasure.
 
-Her personal chart is open on the console.
+Which is why you know where to find Sinni. This is her spot.
+
+You find her sitting in a dusty alcove on the observation deck, attending to something on her dataslate. The shipboard property market places remarkably little value on this particular piece of real estate. It's a circuitous walk from the mess hall, farther still from the crew quarters, and the less said of the trips to the nearest head, the better.
+
+The opticals overhead do afford a remarkable view, however.
+
+Sinni has made herself quite at home here. Her shoes are neatly arranged against the bulkhead, her flask within arm's reach. Above her dataslate hangs a familiar chart, considerably more elaborate than when you first saw it.
 
 Nebula.
 
@@ -1450,11 +1676,9 @@ Giant star.
 
 Trinary system.
 
-Beside each entry is a system name, a date, and a small link to her personal logs.
+Beside each entry is a system name, a date, and a little link to her personal logs. Some have accumulated a considerable body of supplementary material: sketches, photographs, observations of a decidedly unprofessional nature.
 
-Sinni adds the last one.
-
-She stares at the completed list for a while.
+Sinni fills in the last entry and lays her stylus across her lap. For once, she seems content to leave a chart alone.
 
 * ["That's all of them."] -> sinni_all_types_all
 * ["You finally finished it."] -> sinni_all_types_finished
@@ -1464,7 +1688,7 @@ She stares at the completed list for a while.
 
 "Yes."
 
-Sinni looks over the list again.
+Her eyes wander back up the list.
 
 * ["Happy?"] -> sinni_all_types_happy
 
@@ -1480,9 +1704,7 @@ She runs a finger down the entries.
 
 === sinni_all_types_silent ===
 
-You remain beside her.
-
-After a while, Sinni speaks.
+For a while the two of you regard the little chart in silence.
 
 "Done."
 
@@ -1494,11 +1716,9 @@ There is unmistakable satisfaction in her voice.
 
 "Very."
 
-She says it immediately.
+The answer comes with a promptness ordinarily reserved for matters of navigation.
 
-Then she looks at you.
-
-The silence that follows lasts long enough to become slightly awkward.
+She turns her head towards you. For a woman ordinarily untroubled by silence, she seems to be having some difficulty with this one.
 
 * ["You're welcome."] -> sinni_all_types_thanks
 * ["You can just say thank you, Sinni."] -> sinni_all_types_thanks
@@ -1506,19 +1726,15 @@ The silence that follows lasts long enough to become slightly awkward.
 
 === sinni_all_types_thanks ===
 
-Sinni turns toward you and clasps her hands before her.
-
-Then she bows deeply.
+Sinni puts aside her slate and gets to her feet. Bringing her hands together within her sleeves, she affords you a deeper bow than is customary even for her.
 
 "{player_title}... my deepest gratitude."
 
-A pause.
+When she raises her head, she meets your eyes.
 
-"For all of them."
+"For all of them. It has been my honor to be in your service."
 
-She raises her head.
-
-"It has been my honor to be in your service."
+Her gaze returns to the little collection of places and dates.
 
 * ["Then what's next?"] -> sinni_all_types_end
 
@@ -1526,110 +1742,70 @@ She raises her head.
 
 "Yes."
 
-No hesitation.
-
-She looks toward the final entry.
-
-"Very."
-
-* ["Then what's next?"] -> sinni_all_types_end
+-> sinni_all_types_thanks
 
 === sinni_all_types_end ===
 
 "Next..."
 
-Sinni hesitates.
+Sinni considers the question for a while. Her attention wanders from the chart to the stars beyond the observation ports.
 
-Then she looks back at the chart.
-
-"I'd like to explore more. By your will, of course."
-
-She runs a finger over the list.
+"I'd like to explore more."
 
 "Every system is different. Every star. Even two of the same kind aren't the same place."
 
-Her gaze drifts toward the command opticals.
+She looks out upon the firmament.
 
-"Then... I'd like to go beyond the Sector."
-
-A pause.
-
-"New lands."
+"And then... beyond the Sector. New worlds."
 
 * ["I want to see that too."] -> sinni_explore
 {devoured_ring_path_known:
-* ["Beyond even the Orion Knot. We'll see the entire universe. (Sinni Story Quest Completed)."] -> sinni_explore_2
+* ["Beyond even the Orion Knot. We'll see the entire universe."] -> sinni_explore_2
 }
 * ["There's the Orion Knot. We'll figure out its secrets."] -> sinni_fob_ithaca
 * ["First, we have work to do in the Persean Sector."] -> sinni_stay
 
 === sinni_explore ===
 
-Sinni's expression brightens.
-
-Not dramatically. With her, it never is.
-
-But the slightest of smiles stays.
+The corners of Sinni's mouth lift a little, and for once the expression persists.
 
 "Then I hope to remain your navigator for a long time."
 
-She looks back toward the command opticals.
+She looks out through the observation ports.
 
-"There are still many systems in the Sector I have never seen."
+"There are still many systems in the Sector I have never seen. And after those..."
 
-A pause.
-
-"And after those..."
-
-She leaves the sentence unfinished.
+She leaves the thought unfinished.
 
 -> sinni_all_types_close
 
 === sinni_explore_2 ===
 
-You can't see Sinni's face.
-
-Then there is a blur of brown and silver that lurches toward you.
-
-Sinni's wide sleeves envelop your head. You can't see, you can barely hear... all you can sense is the smell of osmanthus.
+You don't quite catch the expression on Sinni's face before a blur of brown and silver comes lurching towards you. Her wide sleeves envelop your head. For a moment there is little else to your world but the smell of osmanthus.
 
 "Captain... thank you."
 
-When she pulls back, you swear you catch the flash of a wide, genuine smile.
+When she pulls away, you catch a glimpse of a broad smile. By the time she has arranged her hands within her sleeves, her usual composure has more or less returned.
 
-And then Sinni is back to clasping her hands, her face passive.
+But there is an unmistakable glint in her eyes.
 
 -> sinni_all_types_close
 
 === sinni_fob_ithaca ===
 
-Sinni nods.
-
 "The Orion Knot."
 
-The completed chart disappears.
-
-In its place, another opens.
-
-Old.
-
-Very old.
-
-Hundreds of navigational fixes trace a broken path away from the Persean Sector, scattered across hyperspace like breadcrumbs.
+Sinni moves her personal chart aside and opens a considerably older one beside it. Hundreds of navigational fixes describe a broken passage through the deep hyperspace beyond the Persean Sector.
 
 You have seen this chart before.
 
-Helen's route.
-
-Sinni runs two fingers along the line.
+Helen Argyros's route.
 
 "She sailed it the other way."
 
-The path terminates at a point far beyond the Sector.
+Sinni follows the old navigational fixes with two fingers until she arrives at the farthest extremity of the chart.
 
 FOB ITHACA.
-
-Sinni studies the name.
 
 * ["And we'd be following her route home."] -> sinni_fob_ithaca_2
 
@@ -1637,25 +1813,13 @@ Sinni studies the name.
 
 "In her footsteps. Backwards through time."
 
-Sinni traces the route toward Ithaca.
-
-A faint smile.
+Sinni regards the old chart with a little smile.
 
 "I like that."
 
--> sinni_fob_ithaca_4
+She enlarges the first surviving navigational fix along the route: the Orion Knot. You recognize in her expression the rather abrupt transition from recreation to matters of professional interest.
 
-=== sinni_fob_ithaca_4 ===
-
-She zooms in on the first surviving point along the route.
-
-The Orion Knot.
-
-For a moment, all trace of her earlier relaxation is gone.
-
-Your chief navigator is back at work.
-
-"I'll prepare the passage."
+"I've already begun plotting a course."
 
 -> sinni_all_types_close
 
@@ -1663,11 +1827,7 @@ Your chief navigator is back at work.
 
 "Of course."
 
-There is no disappointment in her voice.
-
-Sinni looks back toward the completed chart.
-
-A pause.
+There is no disappointment in her voice. She returns her attention to the completed chart, evidently content with how far you've come already.
 
 "We have time."
 
@@ -1675,15 +1835,13 @@ A pause.
 
 === sinni_all_types_close ===
 
-Sinni closes the chart.
+You chat a little while longer before taking your leave. Sinni closes her charts.
 
-Then, after a moment, opens it again.
-
-You pretend not to notice.
+As you round the corner, you catch a glimpse of her opening her personal chart again.
 
 [Quest completed: ONE MORE HORIZON]
 
-[Reward gained: +1 base Burn level. In hyperspace, your fleet's burn can exceed the usual limit of 20, up to 30.]
+[Reward gained: +2 base Burn level. Hyperspace burn limit raised to 30.]
 
 * [Continue.] -> sinni_system_menu
 
@@ -1701,7 +1859,7 @@ Another bank of dust rolls across the enhanced opticals, swallowing several dist
 
 "We stride forward by the last light in our path."
 
-+[skill gained: nebula plotting: -1% sensor profile.]
++[skill gained: nebula plotting: -10% sensor profile.]
 
 * [Continue.] -> sinni_system_menu
 

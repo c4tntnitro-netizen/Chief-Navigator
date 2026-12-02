@@ -222,22 +222,23 @@ public final class SinniSystemVignetteRegression {
     }
 
     public static void main(String[] args) {
-        check(SinniVignetteRewards.NEBULA_SENSOR_PROFILE_MULT == 0.99f,
-                "Nebula reward must remain a one-percent profile reduction");
-        check(SinniVignetteRewards.BLACK_HOLE_DAMAGE_MULT == 0.90f,
-                "Black-hole reward must remain a ten-percent damage reduction");
-        check(SinniVignetteRewards.NEUTRON_ACCELERATION_MULT == 1.01f,
-                "Neutron-star reward must remain one-percent acceleration");
+        // Reward values set by the user, November 30, 2026.
+        check(SinniVignetteRewards.NEBULA_SENSOR_PROFILE_MULT == 0.90f,
+                "Nebula reward is a ten-percent profile reduction");
+        check(SinniVignetteRewards.BLACK_HOLE_DAMAGE_MULT == 0.50f,
+                "Black-hole reward halves black-hole damage");
+        check(SinniVignetteRewards.NEUTRON_SUPPLY_USE_MULT == 0.95f,
+                "Neutron-star reward is five-percent supply savings");
         check(SinniVignetteRewards.BROWN_DWARF_FUEL_USE_MULT == 0.99f,
                 "Legacy brown-dwarf reward must remain save-compatible");
-        check(SinniVignetteRewards.WHITE_DWARF_SUPPLY_USE_MULT == 0.99f,
-                "White-dwarf reward must remain one-percent upkeep savings");
-        check(SinniVignetteRewards.GIANT_STAR_SURVEY_COST_MULT == 0.99f,
-                "Giant-star reward must remain one-percent survey savings");
+        check(SinniVignetteRewards.WHITE_DWARF_SUPPLY_USE_MULT == 0.90f,
+                "White-dwarf reward is ten-percent supply savings");
+        check(SinniVignetteRewards.TRINARY_SURVEY_COST_MULT == 0.90f,
+                "Trinary reward is ten-percent survey savings");
         check(SinniVignetteRewards.MASSIVE_STAR_CREW_LOSS_MULT == 0.99f,
                 "Legacy massive-star reward must remain save-compatible");
-        check(SinniVignetteRewards.ALL_TYPES_BASE_BURN_BONUS == 1f,
-                "Completed chart must add one base Burn level");
+        check(SinniVignetteRewards.ALL_TYPES_BASE_BURN_BONUS == 2f,
+                "Completed chart adds two base Burn levels");
 
         expectCategory(StarTypes.YELLOW, true, false, false,
                 SinniSystemVignetteScript.Category.NEBULA, "nebula");

@@ -119,6 +119,16 @@ public final class DialoguePortraitCoverageRegression {
                 Map.entry("chiefNavigatorVossHostileHunt", "show voss sinni"),
                 Map.entry("chiefNavigatorIthacaLeagueSanzu", "show contact sinni"),
                 Map.entry("chiefNavigatorTroyAnchorageAdvice", "show sinni"),
+                // The white dwarf picture opens and closes that scene; Sinni's
+                // own portrait returns for the conversation in between.
+                Map.entry("chiefNavigatorSinniVignetteWhiteDwarfQuote", "show sinni"),
+                // The giant-star picture covers the convection pages; Sinni's
+                // portrait returns at "Convection...".
+                Map.entry("chiefNavigatorSinniVignetteGiantMoving", "show sinni"),
+                Map.entry("chiefNavigatorSinniVignetteMainWalk", "show sinni"),
+                Map.entry("chiefNavigatorSinniVignetteMainWalkIsa", "show sinni"),
+                Map.entry("chiefNavigatorSinniVignetteMainFood", "show sinni"),
+                Map.entry("chiefNavigatorSinniVignetteMainChess", "show sinni"),
                 Map.entry("chiefNavigatorSinniEventideArrival",
                         "illustrated chief_navigator_sinni_eventide_tea"),
                 Map.entry("chiefNavigatorSinniAlphaOdysseyArrival",

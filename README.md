@@ -1,5 +1,7 @@
 # Chief Navigator
 
+**Sinni's vignettes update (0.6.7):** Sinni's black hole, neutron star, white dwarf, main-sequence, giant and trinary scenes are rewritten, each with an illustration credited below it, and One More Horizon has a new closing scene. Every vignette reward is larger: Main Sequence now pays Gramato Sales income, Trinary lowers survey cost, a giant-star system sends pirates after you with a pristine Kite as the prize, and One More Horizon gives +2 base Burn. See the [0.6.7 release notes](docs/RELEASE_NOTES_0.6.7.md).
+
 **Hyperspace burn and Sanzu update (0.6.6):** Completing One More Horizon now lets your fleet's burn exceed 20 in hyperspace, up to 30. Ithaca's wall modules stay in place, Sanzu's clouds render about twice as fast with an optional LunaLib switch to turn them off, and Sinni's nebula vignette is a new scene ending with a NASA nebula image. See the [0.6.6 release notes](docs/RELEASE_NOTES_0.6.6.md).
 
 **Campaign upkeep fix (0.6.5):** After Ungaikyo is defeated, the leftover-encounter cleanup stops once a pass finds nothing left, and FOB Ithaca's Spartan guard upkeep runs once per campaign tick instead of once per Lacedaemon patrol. See the [0.6.5 release notes](docs/RELEASE_NOTES_0.6.5.md).
@@ -10,10 +12,10 @@
 
 **Threat boss systems:** All three Gautama configurations retain native Extraction Protocol. Threatxus uses assault fabrication, while its special units carry Exodus Plague: twin tapered streams, independent jitter, 400 packets per activation, kinetic impacts and Defabricate conversion, with a twenty-second cooldown. The former standalone stream weapon and its old mission remain removed. See [system settings and verification](docs/EXODUS_PLAGUE.md).
 
-**Version 0.6.6 — Starsector 0.98.5a-RC7.**
+**Version 0.6.7 — Starsector 0.98.5a-RC7.**
 
-[Download Chief Navigator 0.6.6](https://github.com/c4tntnitro-netizen/Chief-Navigator/releases/tag/v0.6.6).
-See the [0.6.6 release notes](docs/RELEASE_NOTES_0.6.6.md).
+[Download Chief Navigator 0.6.7](https://github.com/c4tntnitro-netizen/Chief-Navigator/releases/tag/v0.6.7).
+See the [0.6.7 release notes](docs/RELEASE_NOTES_0.6.7.md).
 
 **Peerless Skills is optional.** When it is enabled, finishing Menelaus's final Labor debrief grants one Peerless point. Train using **Peerless skills...** above vanilla skill reassignment or **Intel > Contacts > [your character] - Peerless training**. SiC uses the contact route; Menelaus and Sinni do not offer training.
 
@@ -84,8 +86,8 @@ The inherited concept and its decision boundaries are recorded in [docs/CONCEPT.
 
 ## Installation
 
-Download `Chief-Navigator-0.6.6.zip` from
-[the 0.6.6 release](https://github.com/c4tntnitro-netizen/Chief-Navigator/releases/tag/v0.6.6)
+Download `Chief-Navigator-0.6.7.zip` from
+[the 0.6.7 release](https://github.com/c4tntnitro-netizen/Chief-Navigator/releases/tag/v0.6.7)
 and extract its `Chief Navigator` folder into `Starsector/mods`.
 The mod folder must contain `mod_info.json` directly. When updating, replace
 the previous mod folder with the new one rather than merging its files.
@@ -363,4 +365,22 @@ Sinni's nebula vignette uses [Spitzer and Hubble Create Colorful Masterpiece](ht
 Image: NASA/JPL-Caltech; NASA/ESA, T. Megeath (University of Toledo), M. Robberto (STScI).
 The complete, unaltered NASA JPEG appears at the painting reveal with its credit
 directly below it. The final screensaver choice is remembered in campaign memory;
-both closing choices retain the nebula discovery and its −1% sensor-profile reward.
+both closing choices retain the nebula discovery and its −10% sensor-profile reward.
+
+## Astronomical image credits
+
+Sinni's stellar navigation encounters use these illustrations. As with the nebula
+painting, each picture appears whole with its credit directly below it:
+
+- **Black hole:** [Black Hole with Accretion Disk Visualization](https://svs.gsfc.nasa.gov/14619) (2024).
+  Credit: NASA/JPL-Caltech/R. Hurt (IPAC). Usage: [NASA Image and Media Usage Guidelines](https://www.nasa.gov/nasa-brand-center/images-and-media/).
+- **Neutron star:** [Artist's impression of merging neutron stars](https://www.eso.org/public/images/eso1733a/) (2017).
+  Credit: ESO/L. Calçada/M. Kornmesser. License: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- **White dwarf:** [Polluted White Dwarf (Artist's Concept)](https://photojournal.jpl.nasa.gov/catalog/PIA22084), PIA22084.
+  Credit: NASA/JPL-Caltech.
+- **Main-sequence star:** [Artist's impression of a planet orbiting a Sun-like star in Messier 67 (ESO eso1402a)](http://www.eso.org/public/images/eso1402a/).
+  Credit: ESO/L. Calçada. License: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- **Giant or massive star:** [Artist's impression of the red supergiant star Antares (ESO eso1726b)](https://www.eso.org/public/images/eso1726b/).
+  Credit: ESO/M. Kornmesser. License: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Blue giants and blue supergiants show a copy recolored blue.
+- **Trinary star system:** [Artist's impression of the triple-star system TIC 470710327](https://science.nasa.gov/science-research/astrophysics/puzzling-triple-star-system-found-by-citizen-scientists-working-on-planet-hunters-tess/).
+  Credit: Nora Eisner, NASA / Planet Hunters TESS.

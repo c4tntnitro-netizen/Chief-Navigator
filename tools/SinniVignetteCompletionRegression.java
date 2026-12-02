@@ -314,8 +314,8 @@ public final class SinniVignetteCompletionRegression {
         check(fixture.intel.size() == 1 && fixture.intel.get(0).isEnding(),
                 "The existing sightseeing Intel must complete instead of being recreated");
         check(fixture.movementSpeed.getFlatBonus() == 0f
-                        && fixture.maxBurn.computeEffective(0f) == 1f,
-                "The completed chart must add +1 base Burn level as fleetwide max burn");
+                        && fixture.maxBurn.computeEffective(0f) == 2f,
+                "The completed chart must add +2 base Burn level as fleetwide max burn");
     }
 
     static void checkLegacyRequestRetirement() {

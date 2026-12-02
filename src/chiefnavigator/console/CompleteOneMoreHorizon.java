@@ -17,7 +17,7 @@ public final class CompleteOneMoreHorizon implements BaseCommand {
             return CommandResult.SUCCESS;
         }
         Console.showMessage("One More Horizon completed. Reward active: "
-                + "+1 base Burn level and hyperspace burn up to 30.");
+                + "+2 base Burn level and hyperspace burn up to 30.");
         return CommandResult.SUCCESS;
     }
 }

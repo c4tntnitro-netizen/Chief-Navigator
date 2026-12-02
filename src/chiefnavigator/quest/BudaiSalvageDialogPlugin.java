@@ -40,7 +40,7 @@ public final class BudaiSalvageDialogPlugin
     private boolean isaAssisted;
 
     /** Presentation only: Isa need not remain in the active officer roster. */
-    static PersonAPI createIsaPortrait() {
+    public static PersonAPI createIsaPortrait() {
         if (Global.getSector() == null || Global.getSettings() == null
                 || Global.getSettings().getModManager() == null
                 || !Global.getSettings().getModManager().isModEnabled(

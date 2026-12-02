@@ -21,6 +21,13 @@
     },
     "illustrations": {
       "chief_navigator_sinni_nebula_painting": "graphics/illustrations/chief_navigator_sinni_nebula_painting.jpg",
+      "chief_navigator_sinni_black_hole": "graphics/illustrations/chief_navigator_sinni_black_hole.png",
+      "chief_navigator_sinni_neutron_star": "graphics/illustrations/chief_navigator_sinni_neutron_star.png",
+      "chief_navigator_sinni_white_dwarf": "graphics/illustrations/chief_navigator_sinni_white_dwarf.png",
+      "chief_navigator_sinni_main_sequence": "graphics/illustrations/chief_navigator_sinni_main_sequence.jpg",
+      "chief_navigator_sinni_red_supergiant": "graphics/illustrations/chief_navigator_sinni_red_supergiant.png",
+      "chief_navigator_sinni_blue_supergiant": "graphics/illustrations/chief_navigator_sinni_blue_supergiant.png",
+      "chief_navigator_sinni_trinary": "graphics/illustrations/chief_navigator_sinni_trinary.png",
       "chief_navigator_sinni_eventide_tea": "graphics/illustrations/chief_navigator_sinni_eventide_tea_wide_v4.png",
       "chief_navigator_alpha_odyssey_arrival": "graphics/illustrations/chief_navigator_alpha_odyssey_arrival_v2.png",
       "chief_navigator_sinni_ending": "graphics/illustrations/chief_navigator_sinni_ending_v4.png",

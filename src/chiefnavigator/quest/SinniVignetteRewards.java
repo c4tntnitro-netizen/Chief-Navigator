@@ -29,25 +29,32 @@ import java.util.Random;
 
 /** Tiny active rewards plus save-compatible bonuses from retired categories. */
 final class SinniVignetteRewards {
-    static final float NEBULA_SENSOR_PROFILE_MULT = 0.99f;
-    static final float BLACK_HOLE_DAMAGE_MULT = 0.90f;
-    static final float NEUTRON_ACCELERATION_MULT = 1.01f;
+    // Values set by the user, November 30, 2026.
+    static final float NEBULA_SENSOR_PROFILE_MULT = 0.90f;
+    static final float BLACK_HOLE_DAMAGE_MULT = 0.50f;
+    static final float NEUTRON_SUPPLY_USE_MULT = 0.95f;
     static final float BROWN_DWARF_FUEL_USE_MULT = 0.99f;
-    static final float WHITE_DWARF_SUPPLY_USE_MULT = 0.99f;
-    static final float GIANT_STAR_SURVEY_COST_MULT = 0.99f;
+    static final float WHITE_DWARF_SUPPLY_USE_MULT = 0.90f;
+    static final float TRINARY_SURVEY_COST_MULT = 0.90f;
     static final float MASSIVE_STAR_CREW_LOSS_MULT = 0.99f;
-    static final float ALL_TYPES_BASE_BURN_BONUS = 1f;
+    static final float ALL_TYPES_BASE_BURN_BONUS = 2f;
 
     private static final String NEBULA_MOD =
             "chief_navigator_vignette_nebula_plotting";
     private static final String BLACK_HOLE_MOD =
             "chief_navigator_sinni_black_hole_mastery";
+    /** Retired +1% acceleration; cleared every pass so old saves lose it. */
     private static final String NEUTRON_MOD =
             "chief_navigator_vignette_pulsar_timing";
+    private static final String NEUTRON_SUPPLY_MOD =
+            "chief_navigator_vignette_pulsar_timing_supplies";
+    private static final String TRINARY_MOD =
+            "chief_navigator_vignette_three_body_propagation";
     private static final String BROWN_DWARF_MOD =
             "chief_navigator_vignette_poor_light_navigation";
     private static final String WHITE_DWARF_MOD =
             "chief_navigator_vignette_remnant_economy";
+    /** Retired -1% survey cost; cleared every pass so old saves lose it. */
     private static final String GIANT_STAR_MOD =
             "chief_navigator_vignette_changing_seas";
     private static final String MASSIVE_STAR_MOD =
@@ -89,17 +96,26 @@ final class SinniVignetteRewards {
         if (Global.getSector() == null || player == null) return;
         applyPassiveBonuses(player);
         SinniBurnCap.ensureRunning(player);
-        ensureMainSequenceReward(player);
+        // The Main Sequence pirate ambush is retired; a pirate already spawned
+        // in an older save still resolves to its Kite wreck.
         maintainMainSequenceReward();
+        if (complete(SinniSystemVignetteScript.Category.MAIN_SEQUENCE)) {
+            GramatoSalesIncome.ensureRegistered();
+        }
     }
 
     static void onVignetteCompleted(
             SinniSystemVignetteScript.Category category) {
-        if (category != SinniSystemVignetteScript.Category.MAIN_SEQUENCE
-                || Global.getSector() == null) {
+        if (Global.getSector() == null) return;
+        if (category == SinniSystemVignetteScript.Category.GIANT_STAR) {
+            // "All hands to battle stations!": the scene's pirate formation.
+            SinniGiantAmbush.spawn(Global.getSector().getPlayerFleet());
             return;
         }
-        ensureMainSequenceReward(Global.getSector().getPlayerFleet());
+        if (category != SinniSystemVignetteScript.Category.MAIN_SEQUENCE) {
+            return;
+        }
+        GramatoSalesIncome.ensureRegistered();
     }
 
     private static void applyPassiveBonuses(CampaignFleetAPI player) {
@@ -132,16 +148,11 @@ final class SinniVignetteRewards {
             player.getStats().getSensorProfileMod().unmodify(NEBULA_MOD);
         }
 
+        // Neutron star now lowers supply use (per ship, below); the old
+        // acceleration bonus is removed from saves that earned it.
+        player.getStats().getAccelerationMult().unmodify(NEUTRON_MOD);
         boolean neutron = complete(
                 SinniSystemVignetteScript.Category.NEUTRON_STAR);
-        if (neutron) {
-            player.getStats().getAccelerationMult().modifyMult(
-                    NEUTRON_MOD,
-                    NEUTRON_ACCELERATION_MULT,
-                    "Sinni: pulsar timing");
-        } else {
-            player.getStats().getAccelerationMult().unmodify(NEUTRON_MOD);
-        }
 
         boolean brownDwarf = complete(
                 SinniSystemVignetteScript.Category.BROWN_DWARF);
@@ -155,17 +166,21 @@ final class SinniVignetteRewards {
                     BROWN_DWARF_MOD);
         }
 
-        boolean giant = complete(
-                SinniSystemVignetteScript.Category.GIANT_STAR);
-        if (giant) {
+        // Giant star no longer gives a survey bonus (its scene ends in the
+        // pirate ambush); trinary gives the survey discount instead.
+        player.getStats().getDynamic().getStat(Stats.SURVEY_COST_MULT)
+                .unmodify(GIANT_STAR_MOD);
+        boolean trinary = complete(
+                SinniSystemVignetteScript.Category.TRINARY);
+        if (trinary) {
             player.getStats().getDynamic().getStat(Stats.SURVEY_COST_MULT)
                     .modifyMult(
-                            GIANT_STAR_MOD,
-                            GIANT_STAR_SURVEY_COST_MULT,
-                            "Sinni: changing-seas survey models");
+                            TRINARY_MOD,
+                            TRINARY_SURVEY_COST_MULT,
+                            "Sinni: three-body propagation");
         } else {
             player.getStats().getDynamic().getStat(Stats.SURVEY_COST_MULT)
-                    .unmodify(GIANT_STAR_MOD);
+                    .unmodify(TRINARY_MOD);
         }
 
         boolean massive = complete(
@@ -212,6 +227,16 @@ final class SinniVignetteRewards {
                 member.getStats().getSuppliesPerMonth().unmodify(
                         WHITE_DWARF_MOD);
             }
+
+            if (neutron) {
+                member.getStats().getSuppliesPerMonth().modifyMult(
+                        NEUTRON_SUPPLY_MOD,
+                        NEUTRON_SUPPLY_USE_MULT,
+                        "Sinni: pulsar timing");
+            } else {
+                member.getStats().getSuppliesPerMonth().unmodify(
+                        NEUTRON_SUPPLY_MOD);
+            }
         }
     }
 
@@ -225,93 +250,6 @@ final class SinniVignetteRewards {
         if (system.hasBlackHole()) return true;
         PlanetAPI star = system.getStar();
         return star != null && StarTypes.BLACK_HOLE.equals(star.getTypeId());
-    }
-
-    private static void ensureMainSequenceReward(CampaignFleetAPI player) {
-        if (player == null
-                || !complete(SinniSystemVignetteScript.Category.MAIN_SEQUENCE)
-                || memory().getBoolean(MAIN_SEQUENCE_REWARD_SPAWNED)
-                || !(player.getContainingLocation() instanceof StarSystemAPI)) {
-            return;
-        }
-        StarSystemAPI system = (StarSystemAPI) player.getContainingLocation();
-        if (!SinniSystemVignetteScript.hasSystemCategory(system,
-                SinniSystemVignetteScript.Category.MAIN_SEQUENCE)) {
-            return;
-        }
-
-        SectorEntityToken fleetClaim = findEntity(MAIN_SEQUENCE_FLEET_ID);
-        SectorEntityToken wreckClaim = findEntity(MAIN_SEQUENCE_WRECK_ID);
-        if (fleetClaim != null || wreckClaim != null
-                || memory().contains(MAIN_SEQUENCE_STAGED_WRECK)) {
-            memory().set(MAIN_SEQUENCE_REWARD_SPAWNED, true);
-            memory().set(MAIN_SEQUENCE_REWARD_INVALID_V1, true);
-            Global.getLogger(SinniVignetteRewards.class).error(
-                    "Main-sequence reward IDs contain pre-existing or "
-                            + "partial serialized state; suppressing "
-                            + "reconstruction");
-            return;
-        }
-
-        // Commit before touching factory or variant data. A missing or broken
-        // third-party dependency may forfeit this tiny reward, but it cannot
-        // turn into an every-frame duplicate-spawn/crash loop.
-        memory().set(MAIN_SEQUENCE_REWARD_SPAWNED, true);
-
-        float angle = (float) Math.toRadians(player.getFacing() + 150f);
-        float x = player.getLocation().x + (float) Math.cos(angle) * 2400f;
-        float y = player.getLocation().y + (float) Math.sin(angle) * 2400f;
-
-        try {
-        CampaignFleetAPI pirate = Global.getFactory().createEmptyFleet(
-                Factions.PIRATES, "Lone Pirate Raider", true);
-        pirate.setId(MAIN_SEQUENCE_FLEET_ID);
-        pirate.setNoFactionInName(true);
-        pirate.setTransponderOn(false);
-        pirate.setNoAutoDespawn(true);
-        pirate.setAbortDespawn(true);
-        pirate.getMemoryWithoutUpdate().set(
-                MAIN_SEQUENCE_FLEET_MARKER, true);
-        pirate.getMemoryWithoutUpdate().set(
-                MemFlags.MEMORY_KEY_MAKE_HOSTILE, true);
-        pirate.getMemoryWithoutUpdate().set(
-                MemFlags.MEMORY_KEY_MAKE_AGGRESSIVE, true);
-        pirate.getMemoryWithoutUpdate().set(
-                MemFlags.MEMORY_KEY_MAKE_ALWAYS_PURSUE, true);
-        pirate.getMemoryWithoutUpdate().set(
-                MemFlags.MEMORY_KEY_NO_REP_IMPACT, true);
-        pirate.getMemoryWithoutUpdate().set(
-                MemFlags.MEMORY_KEY_NO_SHIP_RECOVERY, true);
-        pirate.getMemoryWithoutUpdate().set(
-                MemFlags.MEMORY_KEY_NO_JUMP, true);
-
-        FleetMemberAPI kite = Global.getFactory().createFleetMember(
-                FleetMemberType.SHIP, KITE_VARIANT);
-        PersonAPI captain = pirate.getFaction().createRandomPerson();
-        pirate.setCommander(captain);
-        pirate.getFleetData().addFleetMember(kite);
-        pirate.getFleetData().setFlagship(kite);
-        kite.setCaptain(captain);
-        kite.getStatus().repairFully();
-        kite.getRepairTracker().setCR(kite.getRepairTracker().getMaxCR());
-        pirate.getFleetData().setSyncNeeded();
-        pirate.getFleetData().syncIfNeeded();
-        system.addEntity(pirate);
-        pirate.setLocation(x, y);
-        pirate.addAssignment(
-                FleetAssignment.INTERCEPT,
-                player,
-                1000000f,
-                "closing on your fleet");
-        ensureKiteDefeatListener(pirate);
-        memory().set(MAIN_SEQUENCE_EVENT_DRIVEN, true);
-        } catch (RuntimeException ex) {
-            memory().set(MAIN_SEQUENCE_REWARD_INVALID_V1, true);
-            Global.getLogger(SinniVignetteRewards.class).error(
-                    "Main-sequence reward construction failed; leaving "
-                            + "partial state untouched and disabling retry",
-                    ex);
-        }
     }
 
     private static void maintainMainSequenceReward() {

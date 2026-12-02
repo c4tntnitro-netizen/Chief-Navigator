@@ -267,16 +267,10 @@ public final class CampaignLifecycleRegression {
     }
 
     private static void checkRewardFailureLatch(String rewards) {
-        String ensure = methodBody(
-                rewards, "private static void ensureMainSequenceReward(");
-        int latch = ensure.indexOf(
-                "memory().set(MAIN_SEQUENCE_REWARD_SPAWNED, true)");
-        int factory = ensure.indexOf("createEmptyFleet(");
-        check(latch >= 0 && factory > latch,
-                "Reward creation must latch before calling mod-sensitive "
-                        + "factory code");
-        check(ensure.contains("MAIN_SEQUENCE_REWARD_INVALID_V1"),
-                "Partial reward construction must be quarantined");
+        // The Main Sequence pirate ambush is retired: nothing may spawn it.
+        check(!rewards.contains("ensureMainSequenceReward(")
+                        && !rewards.contains("createEmptyFleet("),
+                "The retired Main Sequence pirate ambush must not spawn");
     }
 
     private static void checkTopographyOwnership(String topography) {

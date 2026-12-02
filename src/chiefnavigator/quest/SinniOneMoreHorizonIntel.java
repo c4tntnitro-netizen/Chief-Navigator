@@ -109,7 +109,7 @@ public final class SinniOneMoreHorizonIntel extends BaseIntelPlugin {
                 10f,
                 Misc.getTextColor(),
                 Misc.getHighlightColor(),
-                "+1 base Burn level",
+                "+2 base Burn level",
                 "30");
         info.addPara("Stellar categories:", 10f);
         for (SinniSystemVignetteScript.Category category

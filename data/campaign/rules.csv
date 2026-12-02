@@ -315,15 +315,29 @@ chiefNavigatorSinniVignetteNebulaEnd2,ChiefNavigatorSinniVignette_sinni_nebula_e
 
 Somewhere in the immense darkness outside, the real clouds continue their almost imperceptible motion.
 
-[skill gained: nebula plotting: -1% sensor profile.]","0:complete_nebula:Leave.
+[skill gained: nebula plotting: -10% sensor profile.]","0:complete_nebula:Leave.
 1:complete_nebula_screensaver:Set Sinni's drawing as your screensaver.","Sinni nebula painting vignette; supplied November 18, 2026."
 chiefNavigatorSinniVignetteCompleteNebulaScreensaver,ChiefNavigatorSinniVignette_complete_nebula_screensaver,,"$global.chief_navigator_sinni_nebula_screensaver = true
 DismissDialog",,,"Sinni nebula painting vignette; supplied November 18, 2026."
-chiefNavigatorSinniVignetteBlackHole,ChiefNavigatorSinniVignette_sinni_black_hole,,,"You return to the bridge to find most of the navigation overlays missing.
+chiefNavigatorSinniVignetteBlackHole,ChiefNavigatorSinniVignette_sinni_black_hole,,,"You awaken to a faint scraping noise.
 
-The fleet is still precisely on course. Collision warnings remain active, the tactical plot is untouched, and the navigation computer continues counting down to your destination.
+For a while, you lie still and listen in the darkness of your quarters. There are any number of things aboard a starship that might scrape, rattle, or otherwise disturb your sleep, and most of them are someone else's problem. It's why you became a fleet captain after all. You decide that this one can wait until later.
 
-Only the forward observation feed has been cleared.
+The noise comes again.",0:chief_navigator_auto_page_chief_navigator_sinni_vignette_black_hole_2:Continue.,"Sinni stellar-system vignette dialogue; supplied November 23, 2026. Auto-paged 1/3."
+chiefNavigatorSinniVignetteBlackHolePage2,ChiefNavigatorSinniVignette_chief_navigator_auto_page_chief_navigator_sinni_vignette_black_hole_2,,,"You half open your eyes. On the narrow shelf above your bunk sits a metal cup, one of several small possessions that have survived your travels across the Sector. You can faintly see the edge of the cup peeking out from under the shelf. As you watch, it begins to slide, almost imperceptibly, toward the edge of the shelf.
+
+Over the next several minutes, it makes its slow progress across the shelf, occasionally stopping as some minute change in the ship's movement arrests its travel. You follow it with your eyes, increasingly aware that something ought to be done about the situation. Unfortunately, the rest of your body has yet to agree.",0:chief_navigator_auto_page_chief_navigator_sinni_vignette_black_hole_3:Continue.,Automatic runtime continuation 2/3 for chiefNavigatorSinniVignetteBlackHole.
+chiefNavigatorSinniVignetteBlackHolePage3,ChiefNavigatorSinniVignette_chief_navigator_auto_page_chief_navigator_sinni_vignette_black_hole_3,,,"Eventually, the cup reaches the edge.","0:sinni_black_hole_cup_acceptance:Close your eyes. Let it happen.
+10:sinni_black_hole_cup_defiance:Raise your hand. Stop it.",Automatic runtime continuation 3/3 for chiefNavigatorSinniVignetteBlackHole.
+chiefNavigatorSinniVignetteBlackHoleCupAcceptance,ChiefNavigatorSinniVignette_sinni_black_hole_cup_acceptance,,,"It falls.
+
+The cup strikes you squarely on the nose, then drifts away in the ship's low gravity.",0:sinni_black_hole_bridge:Get up and find out what the hell is going on.,"Sinni stellar-system vignette dialogue; supplied November 23, 2026."
+chiefNavigatorSinniVignetteBlackHoleCupDefiance,ChiefNavigatorSinniVignette_sinni_black_hole_cup_defiance,,,"It falls past your hand.
+
+The cup strikes you squarely on the nose, then drifts away in the ship's low gravity.",0:sinni_black_hole_bridge:Get up and find out what the hell is going on.,"Sinni stellar-system vignette dialogue; supplied November 23, 2026."
+chiefNavigatorSinniVignetteBlackHoleBridge,ChiefNavigatorSinniVignette_sinni_black_hole_bridge,,"ChiefNavigatorSinniIllustrationCMD chief_navigator_sinni_black_hole ""Black Hole with Accretion Disk Visualization (2024)"" ""Image: NASA/JPL-Caltech/R. Hurt (IPAC)""","You return to the bridge to find most of the navigation overlays missing.
+
+Collision warnings remain active, the tactical plot is untouched, and the navigation computer continues counting down to your destination. Only the forward observation feed has been cleared.
 
 At its center hangs the black hole.
 
@@ -333,718 +347,721 @@ A band of incandescent matter cuts across its face.
 
 That same band seems to climb impossibly upward behind the black hole, folding over the darkness into a brilliant arc before plunging down the other side. Beneath it, thinner rings of light crowd against the shadow.
 
-Sinni stands at the navigation console, watching it.","0:sinni_black_hole_overlays:""What happened to the overlays?""",Sinni stellar-system vignette dialogue.
-chiefNavigatorSinniVignetteBlackHoleOverlays,ChiefNavigatorSinniVignette_sinni_black_hole_overlays,,,"""Turned them off.""","0:sinni_black_hole_why:""I gathered that.""
+Sinni stands at the navigation console, watching it. You note the path is slightly deviated from when you went to rest.","0:sinni_black_hole_bridge_opt1:""Nav. Thought we weren't passing so close to the black hole.""
+10:sinni_black_hole_bridge_opt2:""Nav. I have a problem so you have a problem.""
+20:sinni_black_hole_mug:""Nav. Have you seen my mug?""","Sinni stellar-system vignette dialogue; supplied November 23, 2026."
+chiefNavigatorSinniVignetteBlackHoleBridgeOpt1,ChiefNavigatorSinniVignette_sinni_black_hole_bridge_opt1,,FireAll ChiefNavigatorSinniVignette_sinni_black_hole_overlays,,,"Sinni stellar-system vignette option alias; supplied November 23, 2026."
+chiefNavigatorSinniVignetteBlackHoleBridgeOpt2,ChiefNavigatorSinniVignette_sinni_black_hole_bridge_opt2,,FireAll ChiefNavigatorSinniVignette_sinni_black_hole_overlays,,,"Sinni stellar-system vignette option alias; supplied November 23, 2026."
+chiefNavigatorSinniVignetteBlackHoleOverlays,ChiefNavigatorSinniVignette_sinni_black_hole_overlays,,,"""Captain."" Sinni turns in her seat. ""You have a mark on your face.""","0:sinni_black_hole_overlays_opt1:""Your fault.""
+10:sinni_black_hole_overlays_opt2:""I was thinking you could explain that.""
+20:sinni_black_hole_overlays_opt3:""Never mind. Why are we so close to that thing?""","Sinni stellar-system vignette dialogue; supplied November 23, 2026."
+chiefNavigatorSinniVignetteBlackHoleOverlaysOpt1,ChiefNavigatorSinniVignette_sinni_black_hole_overlays_opt1,,FireAll ChiefNavigatorSinniVignette_sinni_black_hole_gravity,,,"Sinni stellar-system vignette option alias; supplied November 23, 2026."
+chiefNavigatorSinniVignetteBlackHoleOverlaysOpt2,ChiefNavigatorSinniVignette_sinni_black_hole_overlays_opt2,,FireAll ChiefNavigatorSinniVignette_sinni_black_hole_gravity,,,"Sinni stellar-system vignette option alias; supplied November 23, 2026."
+chiefNavigatorSinniVignetteBlackHoleOverlaysOpt3,ChiefNavigatorSinniVignette_sinni_black_hole_overlays_opt3,,FireAll ChiefNavigatorSinniVignette_sinni_black_hole_gravity,,,"Sinni stellar-system vignette option alias; supplied November 23, 2026."
+chiefNavigatorSinniVignetteBlackHoleMug,ChiefNavigatorSinniVignette_sinni_black_hole_mug,,,"""Captain."" Sinni turns in her seat. ""You took it with you after your shift.""","0:sinni_black_hole_mug_opt1:""I know. It mauled my face.""
+10:sinni_black_hole_mug_opt2:""It's not where I left it.""
+20:sinni_black_hole_mug_opt3:""Never mind. Why are we so close to that thing?""","Sinni stellar-system vignette dialogue; supplied November 23, 2026."
+chiefNavigatorSinniVignetteBlackHoleMugOpt1,ChiefNavigatorSinniVignette_sinni_black_hole_mug_opt1,,FireAll ChiefNavigatorSinniVignette_sinni_black_hole_gravity,,,"Sinni stellar-system vignette option alias; supplied November 23, 2026."
+chiefNavigatorSinniVignetteBlackHoleMugOpt2,ChiefNavigatorSinniVignette_sinni_black_hole_mug_opt2,,FireAll ChiefNavigatorSinniVignette_sinni_black_hole_gravity,,,"Sinni stellar-system vignette option alias; supplied November 23, 2026."
+chiefNavigatorSinniVignetteBlackHoleMugOpt3,ChiefNavigatorSinniVignette_sinni_black_hole_mug_opt3,,FireAll ChiefNavigatorSinniVignette_sinni_black_hole_gravity,,,"Sinni stellar-system vignette option alias; supplied November 23, 2026."
+chiefNavigatorSinniVignetteBlackHoleGravity,ChiefNavigatorSinniVignette_sinni_black_hole_gravity,,,"Sinni glances at your face, then at the navigation display.
+
+""I made a course correction. The inertial compensators took a moment to adjust.""
+
+She checks the readout.
+
+""Less than a hundredth of standard gravity. Nothing dangerous.""
+
+She looks at your nose again.
+
+""Sorry.""
+
+You look past her toward the forward observation feed. The usual range markers, course annotations, and sensor readouts are conspicuously absent.","0:sinni_black_hole_overlays_question:""And what happened to the overlays?""","Sinni stellar-system vignette dialogue; supplied November 23, 2026."
+chiefNavigatorSinniVignetteBlackHoleOverlaysQuestion,ChiefNavigatorSinniVignette_sinni_black_hole_overlays_question,,,"""Turned them off.""","0:sinni_black_hole_why:""I gathered that.""
 10:sinni_black_hole_danger:""Isn't that dangerous?""
-20:sinni_black_hole_object_permanence:""Genius. No warnings means no enemies.""",Sinni stellar-system vignette dialogue.
+20:sinni_black_hole_object_permanence:""Genius. No warnings means no enemies.""","Sinni stellar-system vignette dialogue; supplied November 23, 2026."
 chiefNavigatorSinniVignetteBlackHoleWhy,ChiefNavigatorSinniVignette_sinni_black_hole_why,,,"""They were in the way.""
 
-She points toward the observation feed.
+She points toward the observation feed. Your trajectory carries the fleet safely past the black hole before bending outward again. The course passes almost perfectly beneath the distorted ring.
 
-Your trajectory carries the fleet safely past the black hole before bending outward again.
-
-The course passes almost perfectly beneath the distorted ring.","0:sinni_black_hole_route:""Did you plan this?""",Sinni stellar-system vignette dialogue.
+""We are fine.""","0:sinni_black_hole_route:""You plan this?""","Sinni stellar-system vignette dialogue; supplied November 23, 2026."
 chiefNavigatorSinniVignetteBlackHoleDanger,ChiefNavigatorSinniVignette_sinni_black_hole_danger,,,"""No.""
 
 Sinni taps one of the secondary displays.
 
 The navigation computer is still running. Collision warnings remain active, the tactical plot is untouched, and your projected trajectory remains exactly where it was.
 
-""I only turned off the things between us and the window.""
+She points toward the observation feed. Your trajectory carries the fleet safely past the black hole before bending outward again.
 
-She points toward the observation feed.
+The course passes almost perfectly beneath the distorted ring.","0:sinni_black_hole_route:""Did you plan this?""","Sinni stellar-system vignette dialogue; supplied November 23, 2026."
+chiefNavigatorSinniVignetteBlackHoleObjectPermanence,ChiefNavigatorSinniVignette_sinni_black_hole_object_permanence,,,"Sinni looks at you.
 
-Your trajectory carries the fleet safely past the black hole before bending outward again.
-
-The course passes almost perfectly beneath the distorted ring.","0:sinni_black_hole_route:""Did you plan this?""",Sinni stellar-system vignette dialogue.
-chiefNavigatorSinniVignetteBlackHoleObjectPermanence,ChiefNavigatorSinniVignette_sinni_black_hole_object_permanence,,,"""No.""
-
-Sinni looks at you.
-
-""They can still see us.""","0:sinni_black_hole_object_permanence_2:""Damn.""",Sinni stellar-system vignette dialogue.
-chiefNavigatorSinniVignetteBlackHoleObjectPermanence2,ChiefNavigatorSinniVignette_sinni_black_hole_object_permanence_2,,,"""Sorry.""
-
-She points toward the observation feed.
-
-Your trajectory carries the fleet safely past the black hole before bending outward again.
-
-The course passes almost perfectly beneath the distorted ring.","0:sinni_black_hole_route:""Did you plan this?""",Sinni stellar-system vignette dialogue.
-chiefNavigatorSinniVignetteBlackHoleRoute,ChiefNavigatorSinniVignette_sinni_black_hole_route,,,"""Yes.""","0:sinni_black_hole_assist:""For the gravity assist?""",Sinni stellar-system vignette dialogue.
-chiefNavigatorSinniVignetteBlackHoleAssist,ChiefNavigatorSinniVignette_sinni_black_hole_assist,,,"""Mostly.""
+""They can still see us.""","0:sinni_black_hole_object_permanence_2:""Damn.""","Sinni stellar-system vignette dialogue; supplied November 23, 2026."
+chiefNavigatorSinniVignetteBlackHoleObjectPermanence2,ChiefNavigatorSinniVignette_sinni_black_hole_object_permanence_2,,,She points toward the observation feed. Your trajectory carries the fleet safely past the black hole before bending outward again. The course passes almost perfectly beneath the distorted ring.,"0:sinni_black_hole_route:""Did you plan this?""","Sinni stellar-system vignette dialogue; supplied November 23, 2026."
+chiefNavigatorSinniVignetteBlackHoleRoute,ChiefNavigatorSinniVignette_sinni_black_hole_route,,,"""Yes.""
 
 You wait.
 
-""Adds one minute, forty-one seconds.""","0:sinni_black_hole_view:""So you planned this for the view.""",Sinni stellar-system vignette dialogue.
-chiefNavigatorSinniVignetteBlackHoleView,ChiefNavigatorSinniVignette_sinni_black_hole_view,,,"""Sorry.""
+""Adds one minute, forty-one seconds.""","0:sinni_black_hole_view:""So you planned this for the view.""","Sinni stellar-system vignette dialogue; supplied November 23, 2026."
+chiefNavigatorSinniVignetteBlackHoleView,ChiefNavigatorSinniVignette_sinni_black_hole_view,,,"""Yes.""
 
 You look toward the black disk.
 
 The longer you stare at it, the less the image seems to make sense.
 
-The accretion disk cuts straight across the darkness like a burning horizon, yet another image of it rises behind the black hole and curls over the top. Closer to the shadow, thinner bands of light seem to fold over themselves again and again.","0:sinni_black_hole_explain:""What am I actually looking at?""",Sinni stellar-system vignette dialogue.
-chiefNavigatorSinniVignetteBlackHoleExplain,ChiefNavigatorSinniVignette_sinni_black_hole_explain,,,"""Look at this disk.""
-
-Sinni reaches down, and picks up your wrist. Carefully, she traces the disk's light, circling around the dark sphere in the center, until she ends pointing toward the darkness in the center.
-
-""The event horizon is smaller. That's the shadow.""
-
-She draws a smaller circle within it.
-
-""Light can pass much closer than this and still escape. Closer than that, it can orbit the hole.""
-
-Her finger moves inward.
-
-""Closer still...""
-
-She lets her hand fall.
-
-""It doesn't come back.""","0:sinni_black_hole_actual:""So this is what a black hole actually looks like.""",Sinni stellar-system vignette dialogue.
-chiefNavigatorSinniVignetteBlackHoleActual,ChiefNavigatorSinniVignette_sinni_black_hole_actual,,,"""Yes.""
-
-Sinni glances toward you.
-
-""Change our bearing and the view changes with it.""
-
-The warped disk crawls slowly around the shadow as your fleet continues along its course.","0:sinni_black_hole_sea:""Every sea has somewhere you don't sail.""",Sinni stellar-system vignette dialogue.
-chiefNavigatorSinniVignetteBlackHoleSea,ChiefNavigatorSinniVignette_sinni_black_hole_sea,,,"Sinni looks toward the shadow.
-
-For a while, neither of you says anything.","0:sinni_black_hole_response:""Keep us safe, Sinni.""",Sinni stellar-system vignette dialogue.
+For a while, neither of you says anything.","0:sinni_black_hole_response:""Keep us safe, Sinni.""","Sinni stellar-system vignette dialogue; supplied November 23, 2026."
 chiefNavigatorSinniVignetteBlackHoleResponse,ChiefNavigatorSinniVignette_sinni_black_hole_response,,,"""Acknowledged.""
 
-You turn to leave, but Sinni stays.
+Sinni makes a minute correction to the fleet's bearing. But she doesn't take her eyes off the sight before her.
 
-She makes a minute correction to the fleet's bearing. But she doesn't take her eyes off the sight before her.
+You turn to leave.
 
-[skill gained: black hole mastery: -10% damage from black holes.]",0:complete_black_hole:Continue.,Sinni stellar-system vignette dialogue.
-chiefNavigatorSinniVignetteNeutronStar,ChiefNavigatorSinniVignette_sinni_neutron_star,,,"""Come starboard to zero-eight-five! Down ten!""
-
-""Starboard zero-eight-five, down ten, aye!""
-
-The bridge is a mess.
-
-Your flagship rolls and pitches beneath you, dragging the fleet's drive bubble along with it. Somewhere behind the navigation pit, relay officers echo Sinni's commands across the fleet.
-
-Red warnings flash across every display.
-
-Ahead, the neutron star turns.","0:sinni_neutron_star_make_it:""Sinni! Are we going to make it?!""",Sinni stellar-system vignette dialogue.
-chiefNavigatorSinniVignetteNeutronStarMakeIt,ChiefNavigatorSinniVignette_sinni_neutron_star_make_it,,,"""Yes, $chiefNavigatorSinniPlayerTitle!""
-
-Sinni's eyes remain fixed on her console. The warning lights stain her silver hair blood-red.
-
-A timer reaches zero.
-
-""Next beam incoming!"" Sinni yells. ""Brace!""
-
-""Brace!"" the ship's PA echoes.
-
-Everyone is already strapped in. Hands still tighten around restraints and console edges.
-
-Through the command opticals, half the bridge windows sear white.",0:chief_navigator_auto_page_chief_navigator_sinni_vignette_neutron_star_make_it_2:Continue.,Sinni stellar-system vignette dialogue. Auto-paged 1/2.
-chiefNavigatorSinniVignetteNeutronStarMakeItPage2,ChiefNavigatorSinniVignette_chief_navigator_auto_page_chief_navigator_sinni_vignette_neutron_star_make_it_2,,,"The pulsar beam catches the fleet.
-
-Your drive field takes the worst of it, spreading the radiation load across the bubble, but the impact still shudders through the flagship. Displays flicker. Somewhere aft, something heavy comes loose with a distant metallic crash.
-
-Then the light passes.
-
-For half a second, the bridge is quiet.
-
-Sinni is already looking at the clock.
-
-""Thirty-one seconds.""","0:sinni_neutron_star_again:""Until what?""",Automatic runtime continuation 2/2 for chiefNavigatorSinniVignetteNeutronStarMakeIt.
-chiefNavigatorSinniVignetteNeutronStarAgain,ChiefNavigatorSinniVignette_sinni_neutron_star_again,,,"""Again.""
-
-You sigh. Out of relief or otherwise, you're not sure anymore.
-
-Then you grit your teeth.","0:sinni_neutron_star_again_2:""Stand by for the next maneuver!""",Sinni stellar-system vignette dialogue.
-chiefNavigatorSinniVignetteNeutronStarAgain2,ChiefNavigatorSinniVignette_sinni_neutron_star_again_2,,,"""Aye!"" comes the answer from Sinni and across the bridge.
-
-You prepare yourself again.
-
-Thirty seconds.
+[skill gained: black hole mastery: -50% damage from black holes.]",0:complete_black_hole:Continue.,"Sinni stellar-system vignette dialogue; supplied November 23, 2026."
+chiefNavigatorSinniVignetteNeutronStar,ChiefNavigatorSinniVignette_sinni_neutron_star,,"ChiefNavigatorSinniIntroCMD archiveText warning ChiefNavigatorSinniVignette_sinni_neutron_star_countdown_30
+FireAll ChiefNavigatorSinniVignette_sinni_neutron_star_alarm",,,"Sinni stellar-system vignette dialogue; supplied November 23, 2026."
+chiefNavigatorSinniVignetteNeutronStarCountdown30,ChiefNavigatorSinniVignette_sinni_neutron_star_countdown_30,,,"Thirty seconds.
 
 Twenty-nine.
 
-Twenty-eight.
+Twenty-eight.",,"Neutron star countdown readout: Small Insignia, native warning red, like the Datastream resetting line in Sinni's intro."
+chiefNavigatorSinniVignetteNeutronStarCountdown10,ChiefNavigatorSinniVignette_sinni_neutron_star_countdown_10,,,"Ten.
 
-The star turns.
+Nine.
 
-[skill gained: pulsar timing: +1% campaign acceleration.]",0:complete_neutron_star:Continue.,Sinni stellar-system vignette dialogue.
-chiefNavigatorSinniVignetteWhiteDwarf,ChiefNavigatorSinniVignette_sinni_white_dwarf,,,"You find Sinni alone at the navigation hub.
+Eight.",,"Neutron star countdown readout: Small Insignia, native warning red, like the Datastream resetting line in Sinni's intro."
+chiefNavigatorSinniVignetteNeutronStarAlarm,ChiefNavigatorSinniVignette_sinni_neutron_star_alarm,,,"""Come starboard to zero-eight-five! Down ten!""
 
-The command opticals are centered on the system's primary.
+""Starboard zero-eight-five, down ten, aye!""
+
+Your flagship rolls and pitches beneath you as the fleet's drive bubble strains through another course correction. Behind the navigation pit, relay officers repeat Sinni's commands across the fleet, their voices competing with the alarm.
+
+Red warnings flash across every display. A timer above the navigation plot counts down toward zero.
+
+Ahead, the neutron star turns.","0:sinni_neutron_star_make_it:""Sinni! Are we going to make it?!""
+10:sinni_neutron_star_status:""Status, Nav!""
+20:sinni_neutron_star_brace:Hold on to something.","Sinni stellar-system vignette dialogue; supplied November 23, 2026."
+chiefNavigatorSinniVignetteNeutronStarMakeIt,ChiefNavigatorSinniVignette_sinni_neutron_star_make_it,,FireAll ChiefNavigatorSinniVignette_sinni_neutron_star_brace,"""Yes, Captain!""
+
+Sinni's eyes remain fixed on her console. The warning lights stain her silver hair blood-red.",,"Sinni stellar-system vignette dialogue; supplied November 23, 2026."
+chiefNavigatorSinniVignetteNeutronStarStatus,ChiefNavigatorSinniVignette_sinni_neutron_star_status,,FireAll ChiefNavigatorSinniVignette_sinni_neutron_star_brace,"""Margins suboptimal!"" Sinni calls out. ""H-hold course!""
+
+Her eyes remain fixed on her console. The warning lights stain her silver hair blood-red.",,"Sinni stellar-system vignette dialogue; supplied November 23, 2026."
+chiefNavigatorSinniVignetteNeutronStarBrace,ChiefNavigatorSinniVignette_sinni_neutron_star_brace,,"ChiefNavigatorSinniIllustrationCMD chief_navigator_sinni_neutron_star ""Artist's impression of merging neutron stars (2017)"" ""Image: ESO/L. Calçada/M. Kornmesser, CC BY 4.0""
+ChiefNavigatorSinniIntroCMD archiveText warning ChiefNavigatorSinniVignette_sinni_neutron_star_countdown_10
+FireAll ChiefNavigatorSinniVignette_sinni_neutron_star_beam",,,"Sinni stellar-system vignette dialogue; supplied November 23, 2026."
+chiefNavigatorSinniVignetteNeutronStarBeam,ChiefNavigatorSinniVignette_sinni_neutron_star_beam,,,"""Next beam incoming!"" Sinni yells. ""Brace!""
+
+""Brace!"" the ship's PA echoes.
+
+Everyone is already strapped in. Hands still tighten around restraints and console edges. Half the bridge's observation displays sear white.",0:sinni_neutron_star_beam_2:Continue.,"Sinni stellar-system vignette dialogue; supplied November 23, 2026."
+chiefNavigatorSinniVignetteNeutronStarBeam2,ChiefNavigatorSinniVignette_sinni_neutron_star_beam_2,,"ChiefNavigatorSinniIntroCMD archiveText warning ChiefNavigatorSinniVignette_sinni_neutron_star_countdown_31
+FireAll ChiefNavigatorSinniVignette_sinni_neutron_star_beam_2_choices","The pulsar beam catches the fleet.
+
+Your drive field takes the worst of it, spreading the radiation across the bubble, but the impact still shudders through the flagship. An electrical panel spits sparks. Somewhere aft, something heavy comes loose with a distant metallic crash.
+
+Then the light passes.
+
+For a moment, everyone is quiet. There is only the sound of blaring alarms. Your observation displays resolve from a mosaic of pixels as the optical feeds recover.
+
+Sinni is already looking at the timer.",,"Sinni stellar-system vignette dialogue; supplied November 23, 2026."
+chiefNavigatorSinniVignetteNeutronStarCountdown31,ChiefNavigatorSinniVignette_sinni_neutron_star_countdown_31,,,"""Thirty-one seconds.""",,"Neutron star countdown readout: Small Insignia, native warning red, like the Datastream resetting line in Sinni's intro."
+chiefNavigatorSinniVignetteNeutronStarBeam2Choices,ChiefNavigatorSinniVignette_sinni_neutron_star_beam_2_choices,,,,"0:sinni_neutron_star_beam_2_opt1:""Until?""
+10:sinni_neutron_star_beam_2_opt2:""Again?""","Choices after the timer reset; supplied November 23, 2026."
+chiefNavigatorSinniVignetteNeutronStarBeam2Opt1,ChiefNavigatorSinniVignette_sinni_neutron_star_beam_2_opt1,,FireAll ChiefNavigatorSinniVignette_sinni_neutron_star_again,,,"Sinni stellar-system vignette option alias; supplied November 23, 2026."
+chiefNavigatorSinniVignetteNeutronStarBeam2Opt2,ChiefNavigatorSinniVignette_sinni_neutron_star_beam_2_opt2,,FireAll ChiefNavigatorSinniVignette_sinni_neutron_star_again,,,"Sinni stellar-system vignette option alias; supplied November 23, 2026."
+chiefNavigatorSinniVignetteNeutronStarAgain,ChiefNavigatorSinniVignette_sinni_neutron_star_again,,,"""Again.""","0:sinni_neutron_star_again_2:""Stand by for the next maneuver!""","Sinni stellar-system vignette dialogue; supplied November 23, 2026."
+chiefNavigatorSinniVignetteNeutronStarAgain2,ChiefNavigatorSinniVignette_sinni_neutron_star_again_2,,"ChiefNavigatorSinniIntroCMD archiveText warning ChiefNavigatorSinniVignette_sinni_neutron_star_countdown_30
+FireAll ChiefNavigatorSinniVignette_sinni_neutron_star_skill","""Aye!"" comes the reply from across the bridge.
+
+You prepare yourself again.",,"Sinni stellar-system vignette dialogue; supplied November 23, 2026."
+chiefNavigatorSinniVignetteNeutronStarSkill,ChiefNavigatorSinniVignette_sinni_neutron_star_skill,,,[skill gained: pulsar timing: -5% fleet supply upkeep.],0:complete_neutron_star:Continue.,"Sinni stellar-system vignette dialogue; supplied November 23, 2026."
+chiefNavigatorSinniVignetteWhiteDwarf,ChiefNavigatorSinniVignette_sinni_white_dwarf,,"ChiefNavigatorSinniIllustrationCMD chief_navigator_sinni_white_dwarf ""Polluted White Dwarf (Artist's Concept)"" ""Image: NASA/JPL-Caltech""","Your duties on the bridge are finished for the day. With the fleet's next course plotted, you leave the watch in the hands of your Officer of the Deck and head for your quarters. It's a rather long trek, and thoughts of your warm room and soft bunk loom large in your mind as you round the corner.
+
+You find Sinni in one of the observation alcoves along the way. She's off duty as well, leaning against the bulkhead with a TriPad in her hands.
+
+The window opticals are centered on the system's primary.
 
 A white dwarf.
 
-Small enough that even magnified, it looks less like a sun than a hole punched through the dark.
+Small enough that even magnified, it looks less like a sun than a glinting gemstone punched through the dark.
 
-Sinni is staring at it.
+""Captain."" Sinni raises a hand in greeting.","0:sinni_white_dwarf_quote:""Nav. What're you reading?""","Sinni stellar-system vignette dialogue; supplied November 23, 2026."
+chiefNavigatorSinniVignetteWhiteDwarfQuote,ChiefNavigatorSinniVignette_sinni_white_dwarf_quote,,ChiefNavigatorPeopleCMD show sinni,"Sinni looks down at her TriPad and reads aloud.
 
-""It was the whiteness of the whale that above all things appalled me. But how can I hope to explain myself here; and yet, in some dim, random way, explain myself I must, else all these chapters might be naught.""","0:sinni_white_dwarf_moby:""Another old story?""
-10:sinni_white_dwarf_what:""How can a wail be white?""",Sinni stellar-system vignette dialogue.
-chiefNavigatorSinniVignetteWhiteDwarfMoby,ChiefNavigatorSinniVignette_sinni_white_dwarf_moby,,,"""Mm.""
+""It was the whiteness of the whale that above all things appalled me. But how can I hope to explain myself here; and yet, in some dim, random way, explain myself I must, else all these chapters might be naught.""","0:sinni_white_dwarf_moby:""Another old story?""","Sinni stellar-system vignette dialogue; supplied November 23, 2026."
+chiefNavigatorSinniVignetteWhiteDwarfMoby,ChiefNavigatorSinniVignette_sinni_white_dwarf_moby,,,"""Moby-Dick. An Old Earth novel.""
 
-Sinni doesn't look away from the star.
+Sinni turns her TriPad toward you, showing an animation of an enormous white creature rising from the ocean. A man stands aboard a watercraft, a harpoon in his hands. The creature's pale shell is crisscrossed with scars. Its monstrous bulk towers over the little vessel beneath it. One enormous white claw looms over the vessel, ready to crush it.
 
-""Moby-Dick. It's a story about a man hunting a white whale.""
+It looks like a Volturnian lobster.
 
-A pause.
+""It's about a watercraft captain who pursues a white whale that ate his leg. He soldiers on to the bitter end, losing his seacraft and nearly his entire crew in the attempt.""","0:sinni_white_dwarf_hostile:""Sounds like a lousy captain.""
+10:sinni_white_dwarf_cooperative:""I like him.""","Sinni stellar-system vignette dialogue; supplied November 23, 2026."
+chiefNavigatorSinniVignetteWhiteDwarfHostile,ChiefNavigatorSinniVignette_sinni_white_dwarf_hostile,,,"There comes another one of Sinni's half-smiles.
 
-""Old Earth.""","0:sinni_white_dwarf_what:""Wail?""",Sinni stellar-system vignette dialogue.
-chiefNavigatorSinniVignetteWhiteDwarfWhat,ChiefNavigatorSinniVignette_sinni_white_dwarf_what,,,"""'Whale.' W-H-A-L-E.""
+She cocks her head.
 
-Sinni takes a slow sip from her tea.
+""From one peer to another?""","0:sinni_white_dwarf_authority:""A captain who puts his crew at risk for a personal vendetta has no business commanding a ship.""
+10:sinni_white_dwarf_crew:""A captain's first duty is to bring their crew home alive.""
+20:sinni_white_dwarf_results:""What captain sacrifices so much with nothing to show for it?""","Sinni stellar-system vignette dialogue; supplied November 23, 2026."
+chiefNavigatorSinniVignetteWhiteDwarfAuthority,ChiefNavigatorSinniVignette_sinni_white_dwarf_authority,,,"""Ahab's first mate would agree with you,"" Sinni says. ""He tried to talk his captain out of it. Tried to remind him of his duty to the watership and her crew.""
 
-""Old Earth sea creature.""
+She glances down at her TriPad.
 
-Sinni taps her console. A novel by someone named Herman Melville begins scrolling down her screen.
+""It didn't work.""","0:sinni_white_dwarf_sun:""Keep me in check, Sinni.""","Sinni stellar-system vignette dialogue; supplied November 23, 2026."
+chiefNavigatorSinniVignetteWhiteDwarfCrew,ChiefNavigatorSinniVignette_sinni_white_dwarf_crew,,,"""Even at the expense of the mission?""
 
-A cover animation of the novel begins playing on one of the side displays.
+Sinni regards you thoughtfully.
 
-A man, armored in a water-adapted work suit, stands on the deck of a primitive water transport, braced behind a long rifle. The laser sights on his weapon flicker into the darkness.
+""Danger is everywhere, Captain.""","0:sinni_white_dwarf_sun:""I'll do all I can, Sinni.""","Sinni stellar-system vignette dialogue; supplied November 23, 2026."
+chiefNavigatorSinniVignetteWhiteDwarfSun,ChiefNavigatorSinniVignette_sinni_white_dwarf_sun,,,"""Actually, Captain.""
 
-Then, beyond the rail, something enormous rises from the waves.
+What little there is of Sinni's smile disappears. ""Can you stop pathing us directly to a jump point while a system's star occludes it? I understand that it's 'inconvenient' to return from your quarters midway through the journey to set a second vector, but flying through a star's corona damages our drive bubble, batters the hull, and compromises combat readiness.""
 
-White shell.
+""Additionally,"" Sinni narrows her eyes. ""The crew blames me.""","0:sinni_white_dwarf_apology:""I-I'm sorry.""
+10:sinni_white_dwarf_away:Look away.
+20:sinni_white_dwarf_vector:Wait. Where did you plot that last vector?","Sinni stellar-system vignette dialogue; supplied November 23, 2026."
+chiefNavigatorSinniVignetteWhiteDwarfResults,ChiefNavigatorSinniVignette_sinni_white_dwarf_results,,,"Sinni raises an eyebrow.
 
-Heavy claws.
+""So if he'd killed the whale, would that have made him a 'good' captain?""","0:sinni_white_dwarf_land:""Good ordnance is one that lands.""","Sinni stellar-system vignette dialogue; supplied November 23, 2026."
+chiefNavigatorSinniVignetteWhiteDwarfLand,ChiefNavigatorSinniVignette_sinni_white_dwarf_land,,,"""I see."" What little there is of Sinni's smile disappears. ""So when you path us to a jump point while the system's star occludes it, you mean to fly us directly into it? I understand that it's 'inconvenient' to return from your quarters midway through the journey to set a second vector, but flying through a star's corona damages our drive bubble, batters the hull, and compromises combat readiness.""
 
-A segmented body disappearing beneath the water.
+""Additionally,"" Sinni narrows her eyes. ""The crew blames me.""","0:sinni_white_dwarf_excuse:""I... was testing you all.""
+10:sinni_white_dwarf_away:Look away.
+20:sinni_white_dwarf_vector:Wait. Where did you plot that last vector?","Sinni stellar-system vignette dialogue; supplied November 23, 2026."
+chiefNavigatorSinniVignetteWhiteDwarfApology,ChiefNavigatorSinniVignette_sinni_white_dwarf_apology,,,"""Thank you, Captain."" Her voice is unusually curt.
 
-It is a massive white crustacean.","0:sinni_white_dwarf_whale_2_whale:""That's a whale?""
-10:sinni_white_dwarf_whale_2_lobster:""That looks like a Volturnian lobster.""",Sinni stellar-system vignette dialogue.
-chiefNavigatorSinniVignetteWhiteDwarfWhale2Whale,ChiefNavigatorSinniVignette_sinni_white_dwarf_whale_2_whale,,FireAll ChiefNavigatorSinniVignette_sinni_white_dwarf_whale_2,,,Sinni stellar-system vignette dialogue.
-chiefNavigatorSinniVignetteWhiteDwarfWhale2Lobster,ChiefNavigatorSinniVignette_sinni_white_dwarf_whale_2_lobster,,FireAll ChiefNavigatorSinniVignette_sinni_white_dwarf_whale_2,,,Sinni stellar-system vignette dialogue.
-chiefNavigatorSinniVignetteWhiteDwarfWhale2,ChiefNavigatorSinniVignette_sinni_white_dwarf_whale_2,,,"""Probably.""
+Sinni returns her attention to her TriPad.","0:sinni_white_dwarf_reminded:""So why were you reading that story, anyway?""","Sinni stellar-system vignette dialogue; supplied November 23, 2026."
+chiefNavigatorSinniVignetteWhiteDwarfExcuse,ChiefNavigatorSinniVignette_sinni_white_dwarf_excuse,,,"""I see.""
 
-Sinni watches the looping video play.
+Sinni does not look convinced.","0:sinni_white_dwarf_reminded:""So why were you reading that story, anyway?""","Sinni stellar-system vignette dialogue; supplied November 23, 2026."
+chiefNavigatorSinniVignetteWhiteDwarfAway,ChiefNavigatorSinniVignette_sinni_white_dwarf_away,,,"Sinni lets the silence linger, then looks back down at her TriPad.","0:sinni_white_dwarf_reminded:""So why were you reading that story, anyway?""","Sinni stellar-system vignette dialogue; supplied November 23, 2026."
+chiefNavigatorSinniVignetteWhiteDwarfVector,ChiefNavigatorSinniVignette_sinni_white_dwarf_vector,,,"You suddenly feel a strong desire to return to the bridge.
 
-""Large ocean creature. As big as a frigate. Mm. It's a whale.""
+Sinni watches you for a moment, then returns to her reading.","0:sinni_white_dwarf_reminded:""So why were you reading that story, anyway?""","Sinni stellar-system vignette dialogue; supplied November 23, 2026."
+chiefNavigatorSinniVignetteWhiteDwarfCooperative,ChiefNavigatorSinniVignette_sinni_white_dwarf_cooperative,,,"There comes another one of Sinni's half-smiles.
 
-A pause.","0:sinni_white_dwarf_whale_3:""You don't actually know, do you?""",Sinni stellar-system vignette dialogue.
-chiefNavigatorSinniVignetteWhiteDwarfWhale3,ChiefNavigatorSinniVignette_sinni_white_dwarf_whale_3,,,"""No. Do you?""","0:sinni_white_dwarf_whale_4:""No.""
-10:sinni_white_dwarf_whale_6:""Yes."" (Lie)",Sinni stellar-system vignette dialogue.
-chiefNavigatorSinniVignetteWhiteDwarfWhale6,ChiefNavigatorSinniVignette_sinni_white_dwarf_whale_6,,,"""Liar.""
+""Even knowing how it ends?""","0:sinni_white_dwarf_lead:""Captains lead the way.""
+10:sinni_white_dwarf_resolve:""Giving up isn't my style.""
+20:sinni_white_dwarf_courage:""You can't turn tail at the first sign of danger.""
+30:sinni_white_dwarf_revenge:""If something ate my leg, I'd want revenge too.""","Sinni stellar-system vignette dialogue; supplied November 23, 2026."
+chiefNavigatorSinniVignetteWhiteDwarfLead,ChiefNavigatorSinniVignette_sinni_white_dwarf_lead,,,"""Oh. So you mean to lead us into a sun, Captain?""","0:sinni_white_dwarf_cooperative_sun:""What?""","Sinni stellar-system vignette dialogue; supplied November 23, 2026."
+chiefNavigatorSinniVignetteWhiteDwarfResolve,ChiefNavigatorSinniVignette_sinni_white_dwarf_resolve,,,"""An admirable quality.""
 
-Sinni gives you a flat look.","0:sinni_white_dwarf_whale_4:""...No.""",Sinni stellar-system vignette dialogue.
-chiefNavigatorSinniVignetteWhiteDwarfWhale4,ChiefNavigatorSinniVignette_sinni_white_dwarf_whale_4,,,"The two of you stare at the animation for another moment.
+Sinni considers this for a moment.
 
-Neither of you is particularly qualified to dispute it.
+""Though sometimes, Captain, knowing when to change course is just as important.""","0:sinni_white_dwarf_cooperative_sun:""What?""","Sinni stellar-system vignette dialogue; supplied November 23, 2026."
+chiefNavigatorSinniVignetteWhiteDwarfCourage,ChiefNavigatorSinniVignette_sinni_white_dwarf_courage,,,"""Of course.""
 
-Sinni closes the book.
+Sinni tilts her head.
 
-The immense white crustacean disappears.
+""But that's not true for 'unnecessary' danger.""","0:sinni_white_dwarf_cooperative_sun:""What?""","Sinni stellar-system vignette dialogue; supplied November 23, 2026."
+chiefNavigatorSinniVignetteWhiteDwarfRevenge,ChiefNavigatorSinniVignette_sinni_white_dwarf_revenge,,,"Sinni looks at you curiously.
 
-The white dwarf remains.","0:sinni_white_dwarf_whiteness:""So what does any of this have to do with the star?""",Sinni stellar-system vignette dialogue.
-chiefNavigatorSinniVignetteWhiteDwarfWhiteness,ChiefNavigatorSinniVignette_sinni_white_dwarf_whiteness,,,"""The white.""
+""Have any of the local stars offended you, Captain?""","0:sinni_white_dwarf_cooperative_sun:""What?""","Sinni stellar-system vignette dialogue; supplied November 23, 2026."
+chiefNavigatorSinniVignetteWhiteDwarfCooperativeSun,ChiefNavigatorSinniVignette_sinni_white_dwarf_cooperative_sun,,,"What little there is of Sinni's smile disappears.
 
-Sinni gestures toward the command opticals.
+""Can you please stop pathing us directly to a jump point while a system's star occludes it? I understand that it's 'inconvenient' to return from your quarters midway through the journey to set a second vector, but flying through a star's corona damages our drive bubble, batters the hull, and compromises combat readiness.""
 
-""It looks simple.""
+""Additionally,"" Sinni narrows her eyes. ""The crew blames me.""","0:sinni_white_dwarf_lead_excuse:""I... was speaking figuratively.""
+10:sinni_white_dwarf_lead_away:Look away.
+20:sinni_white_dwarf_lead_thought:Wait. Where did you plot that last vector?","Sinni stellar-system vignette dialogue; supplied November 23, 2026."
+chiefNavigatorSinniVignetteWhiteDwarfLeadExcuse,ChiefNavigatorSinniVignette_sinni_white_dwarf_lead_excuse,,,"""Of course, Captain.""
 
-She lowers the exposure.
+Sinni picks up her TriPad again.","0:sinni_white_dwarf_reminded:""So why were you reading that story, anyway?""","Sinni stellar-system vignette dialogue; supplied November 23, 2026."
+chiefNavigatorSinniVignetteWhiteDwarfLeadAway,ChiefNavigatorSinniVignette_sinni_white_dwarf_lead_away,,,Sinni watches you for a moment before returning her attention to her TriPad.,"0:sinni_white_dwarf_reminded:""So why were you reading that story, anyway?""","Sinni stellar-system vignette dialogue; supplied November 23, 2026."
+chiefNavigatorSinniVignetteWhiteDwarfLeadThought,ChiefNavigatorSinniVignette_sinni_white_dwarf_lead_thought,,,"You try to recall the last course you plotted before leaving the bridge.
 
-The glare contracts until the dwarf becomes a tiny, hard sphere of white light.
+You aren't entirely certain you like the answer.","0:sinni_white_dwarf_reminded:""So why were you reading that story, anyway?""","Sinni stellar-system vignette dialogue; supplied November 23, 2026."
+chiefNavigatorSinniVignetteWhiteDwarfReminded,ChiefNavigatorSinniVignette_sinni_white_dwarf_reminded,,"ChiefNavigatorSinniIllustrationCMD chief_navigator_sinni_white_dwarf ""Polluted White Dwarf (Artist's Concept)"" ""Image: NASA/JPL-Caltech""","Sinni looks out through the observation window.
 
-""Small. Clean. Quiet.""
+Beyond the glass, the white dwarf shines in the darkness.
 
-She brings up the system's gravitational plot.
+""I was reminded of it.""
 
-The projected gravity well plunges around it.
+[skill gained: remnant economy: -10% fleet supply upkeep.]",0:complete_white_dwarf:Continue toward your quarters.,"Sinni stellar-system vignette dialogue; supplied November 23, 2026."
+chiefNavigatorSinniVignetteMainSequence,ChiefNavigatorSinniVignette_sinni_main_sequence,,"ChiefNavigatorSinniIllustrationCMD chief_navigator_sinni_main_sequence ""Artist's impression of a Sun-like star"" ""Image: ESO/L. Calçada (eso1402a), CC BY 4.0""","It's a quiet day aboard the ship.
 
-""It isn't.""","0:sinni_white_dwarf_size:""How small is it?""
-10:sinni_white_dwarf_mass:""How massive?""",Sinni stellar-system vignette dialogue.
-chiefNavigatorSinniVignetteWhiteDwarfSize,ChiefNavigatorSinniVignette_sinni_white_dwarf_size,,,"""About the size of Old Earth.""
+You flip through your TriPad's messaging systems. The usual menagerie of requisition requests, personnel matters, and petty disputes is notably absent from your inbox.
 
-She places a reconstructed terrestrial planet beside the star.
+Sinni's pre-jump analysis indicated that this system was exceptionally stable despite being outside of the Core Worlds. So in the interest of morale, your ship is operating at half-readiness, giving your crew a well-deserved break. Most have holed themselves up in the mess, exchanging idle spacer gossip as they shovel down reheated rations.
 
-The two are disturbingly close in diameter.","0:sinni_white_dwarf_mass:""And the mass?""",Sinni stellar-system vignette dialogue.
-chiefNavigatorSinniVignetteWhiteDwarfMass,ChiefNavigatorSinniVignette_sinni_white_dwarf_mass,,,"""Most of a star.""
+So you have time.","0:sinni_main_walk:Take a walk around the ship.
+10:sinni_main_food:Get some food.
+20:sinni_main_chess:Play some Chess960.",Sinni main-sequence gramato vignette.
+chiefNavigatorSinniVignetteMainWalk,ChiefNavigatorSinniVignette_sinni_main_walk,!$global.ship_trophy_room_isa_officer_granted,ChiefNavigatorPeopleCMD show sinni,"You pass some of your men as you leave your quarters. They salute or joke with you, depending on their temperament. Two ratings engaged in some animated discussion fall conspicuously silent at your approach.
 
-The mass estimate appears beside it.
+A pair of engineering technicians have taken advantage of the lull in operations to remove a section of the passageway's deck plating. One is reading off figures from a diagnostic instrument while the other makes minute adjustments to the wiring. Saluting, the technicians make room for you to pass.
 
-Almost a solar mass.
+Beneath the ship's usual bouquet of recycled air, machine lubricant, and human habitation, you detect something distinctly vegetal.",0:sinni_main_tomatos:Follow the scent.,Sinni main-sequence gramato vignette.
+chiefNavigatorSinniVignetteMainWalkIsa,ChiefNavigatorSinniVignette_sinni_main_walk,$global.ship_trophy_room_isa_officer_granted,ChiefNavigatorPeopleCMD show sinni isa,"You pass some of your men as you leave your quarters. They salute or joke with you, depending on their temperament. Two ratings engaged in some animated discussion fall conspicuously silent at your approach.
 
-Sinni places an Old Sol comparison beside the dwarf.
+A pair of engineering technicians and your chief engineer have taken advantage of the lull in operations to remove a section of the passageway's deck plating. One is reading off figures from a diagnostic instrument while the other makes minute adjustments to the wiring. Saluting, the technicians make room for you to pass. Isa gives you a wink and a slap across the back.
 
-The difference in size is absurd.","0:sinni_white_dwarf_density:""So that's almost a sun packed into a planet.""",Sinni stellar-system vignette dialogue.
-chiefNavigatorSinniVignetteWhiteDwarfDensity,ChiefNavigatorSinniVignette_sinni_white_dwarf_density,,,"""Yes.""
+Beneath the ship's usual bouquet of recycled air, machine lubricant, and human habitation, you detect something distinctly vegetal.",0:sinni_main_tomatos:Follow the scent.,Sinni main-sequence gramato vignette.
+chiefNavigatorSinniVignetteMainFood,ChiefNavigatorSinniVignette_sinni_main_food,,ChiefNavigatorPeopleCMD show sinni,"The usual fare awaits you in the mess. Lurking in several self-warming tins is a familiar sight -- some fluffy yellow syn-protein, some beige-colored grain mush and rehydrated sausages sitting in a pool of their own oil. Behind the counter, a member of the galley staff is negotiating the contents of a foil brick into an industrial reconstitutor with a ladle. The machine emits a loud hiss before depositing another helping of steaming yellow fluff into one of the tins.
 
-She taps the gravity plot.
+You retrieve a tray from the galley. There's something else.
 
-""Don't navigate by appearances.""
+A number of your men have garnished their rations with small halves of some kind of green fruit.
 
-Sinni compares the lobster with the star.
+""All out, Captain,"" the cook informs you when you get to the counter. ""Nav dropped off a whole box of whatever those were this morning.""
 
-""White.""
+That won't do.",0:sinni_main_tomatos:Go looking for your toppings.,Sinni main-sequence gramato vignette.
+chiefNavigatorSinniVignetteMainChess,ChiefNavigatorSinniVignette_sinni_main_chess,,ChiefNavigatorPeopleCMD show sinni,"A Chess960 round robin is underway in the mess, played on shared holofeed between competing TriPads. The current standings and starting arrangement of pieces for each round have been scrawled in grease pencil, ostensibly to discourage any accusations of preferential treatment.
 
-She points at the lobster.
+One of the ratings gets up to leave, collecting both his winnings and a round of derision from his opponents for cutting while he was ahead.  As the man strides off with his bounty of sugary snack rations and millicredit chips, you pick out an unusual currency in his arms.
 
-""Dangerous.""
+Some kind of small green fruit.
 
-Then the dwarf.
+""Nav brought a whole box of them, told us to help ourselves."" Your head bodyguard smiles at you as you approach the table. Yvan has collected a very large amount of fruit from his matches. ""Want in? Go get some from her.""",0:sinni_main_tomatos:Look for your entry fee.,Sinni main-sequence gramato vignette.
+chiefNavigatorSinniVignetteMainTomatos,ChiefNavigatorSinniVignette_sinni_main_tomatos,,ChiefNavigatorPeopleCMD show sinni,"You see green and life.
 
-""Also dangerous. See?""
+The observation deck has been repurposed for a somewhat unconventional use. Several plastic cargo containers have been repurposed and hauled out into the sunlight, each hosting a plant supported by a thin length of wire. The specimens are modest in stature but their foliage is dense enough to obscure the individual stems, and nestled among the serrated leaves are clusters of that small green fruit. Fine hairs along the stems are made luminous by the light of the local star. Here and there are little yellow flowers, some of which bear colored tags.
 
-[skill gained: remnant economy: -1% fleet supply upkeep.]","0:complete_white_dwarf:""I see.""",Sinni stellar-system vignette dialogue.
-chiefNavigatorSinniVignetteMainSequence,ChiefNavigatorSinniVignette_sinni_main_sequence,,,"Sinni is writing when you find her.
+Sinni is seated on an upturned crate, snipping away at the plants with a pair of clippers.
 
-She looks unusually relaxed right now. Her boots are off and she is sitting cross-legged on her navigator's chair. Another cup of that strange light-green tea has found its way into her hands.
+She doesn't look up before greeting you.
 
-""$chiefNavigatorSinniPlayerTitle.""","0:sinni_tea_name:""Sinni.""
-10:sinni_tea_title:""Chief Nav.""",Sinni stellar-system vignette dialogue.
-chiefNavigatorSinniVignetteTeaName,ChiefNavigatorSinniVignette_sinni_tea_name,,FireAll ChiefNavigatorSinniVignette_sinni_tea,,,Sinni stellar-system vignette dialogue.
-chiefNavigatorSinniVignetteTeaTitle,ChiefNavigatorSinniVignette_sinni_tea_title,,FireAll ChiefNavigatorSinniVignette_sinni_tea,,,Sinni stellar-system vignette dialogue.
-chiefNavigatorSinniVignetteTea,ChiefNavigatorSinniVignette_sinni_tea,,,"""Join me for some matcha.""","0:sinni_tea_2:""Sure.""
-10:sinni_tea_2_flask:""Sure."" (unscrew your flask)",Sinni stellar-system vignette dialogue.
-chiefNavigatorSinniVignetteTea2,ChiefNavigatorSinniVignette_sinni_tea_2,,FireAll ChiefNavigatorSinniVignette_sinni_tea_3,"Sinni produces another cup from within her sleeves.
+""Captain.""","0:sinni_main_child:Hold your hand out.
+10:sinni_main_tax:""Heggie tax.""",Sinni main-sequence gramato vignette.
+chiefNavigatorSinniVignetteMainChild,ChiefNavigatorSinniVignette_sinni_main_child,,,"Without looking up, Sinni selects a cluster from the foliage, snips it off at the stem and deposits it in your palm.","0:sinni_main_gramato_diamond_farms_trademark:""What have you got growing here?""",Sinni main-sequence gramato vignette.
+chiefNavigatorSinniVignetteMainTax,ChiefNavigatorSinniVignette_sinni_main_tax,,,"""Aye.""
 
-Of course she already has one.
+Sinni clips off some of the fruits and holds them out to you.","0:sinni_main_gramato_diamond_farms_trademark:""What have you got growing here?""",Sinni main-sequence gramato vignette.
+chiefNavigatorSinniVignetteMainGramatoDiamondFarmsTrademark,ChiefNavigatorSinniVignette_sinni_main_gramato_diamond_farms_trademark,,,"""Gramatoes."" Sinni parts the foliage to reveal a particularly promising cluster. ""They're usually in my storage space under lamps. I wanted to sun them for their health while we were in a main sequence system.""
 
-She pours from a small insulated canister and passes it over.
+You pop one into your mouth.","0:sinni_main_taste:""--!""
+10:sinni_main_gramato_diamond_farms_trademark_opt2:""That's delicious.""",Sinni main-sequence gramato vignette.
+chiefNavigatorSinniVignetteMainGramatoDiamondFarmsTrademarkOption2,ChiefNavigatorSinniVignette_sinni_main_gramato_diamond_farms_trademark_opt2,,FireAll ChiefNavigatorSinniVignette_sinni_main_taste,,,Sinni main-sequence gramato vignette.
+chiefNavigatorSinniVignetteMainTaste,ChiefNavigatorSinniVignette_sinni_main_taste,,,"The fruit bursts between your teeth with a satisfying pop, releasing a flood of sweet, acidic juice. There is a distinctly savory quality to it beneath the sweetness.
 
-The drink is hot, bitter, and grassy.",,Sinni stellar-system vignette dialogue.
-chiefNavigatorSinniVignetteTea2Flask,ChiefNavigatorSinniVignette_sinni_tea_2_flask,,FireAll ChiefNavigatorSinniVignette_sinni_tea_3,"Sinni produces another cup from within her sleeves.
+""Have you had them before?""","0:sinni_main_chico:""Rarely. On founding day in our arcology on Chicomoztoc, the canteen put fruit on every tray.""
+10:sinni_main_gilead:""Tastes like home. Grew up on Gilead.""
+20:sinni_main_kazeron:""Occasionally. On Kazeron, we imported these things.""
+30:sinni_main_sindria:""Never. Grew up on Sindria. Everything we ate came out of tins.""
+40:sinni_main_eochu:""Yeah. Reminds me of the summer markets on Eochu Bres.""
+50:sinni_main_chalcedon:""We tried growing on Chalcedon. Ludd knows the earth didn't make it easy.""
+60:sinni_main_umbra:""Once on Umbra. Raiders brought back a food freighter.""
+70:sinni_main_nova:""From Nova Maxios. I was an adult before I saw anything growing.""
+80:sinni_main_planet:""Somewhat. Grew up on a little farming world out in the fringe.""
+90:sinni_main_indy:""No. Came from an indy station.""",Sinni main-sequence gramato vignette.
+chiefNavigatorSinniVignetteMainChico,ChiefNavigatorSinniVignette_sinni_main_chico,,ShowImageVisual urban03,"Sinni rests her clippers on her knee.
 
-Of course she already has one.
+""Pleasant memories, Captain?""","0:sinni_main_chico_last:""Always. I'd crush the fruit onto my bread and eat it like that.""
+10:sinni_main_chico_first:""Always the first thing I ate.""",Sinni main-sequence gramato vignette.
+chiefNavigatorSinniVignetteMainChicoLast,ChiefNavigatorSinniVignette_sinni_main_chico_last,,FireAll ChiefNavigatorSinniVignette_sinni_main_chico_gift,"""They're good on toast.""
 
-She pours from a small insulated canister and passes it over.
+Sinni glances down at the cluster in her hand.
 
-While she is turned around, you add a shot from your flask to the cup.
+""A little salt, too.""",,Sinni main-sequence gramato vignette.
+chiefNavigatorSinniVignetteMainChicoFirst,ChiefNavigatorSinniVignette_sinni_main_chico_first,,FireAll ChiefNavigatorSinniVignette_sinni_main_chico_gift,"Sinni glances towards the door, where the sounds of off-duty spacers going about their business are faintly audible.
 
-The drink is hot, bitter, and grassy, but with just the right amount of kick to make it interesting.",,Sinni stellar-system vignette dialogue.
-chiefNavigatorSinniVignetteTea3,ChiefNavigatorSinniVignette_sinni_tea_3,,,Sinni turns back toward the command opticals.,"0:sinni_tea_4:""You seem relaxed.""",Sinni stellar-system vignette dialogue.
-chiefNavigatorSinniVignetteTea4,ChiefNavigatorSinniVignette_sinni_tea_4,,,"She looks back. There's something weird on her face.
+""No need to hurry here, Captain.""",,Sinni main-sequence gramato vignette.
+chiefNavigatorSinniVignetteMainChicoGift,ChiefNavigatorSinniVignette_sinni_main_chico_gift,,,"Sinni turns the cluster in her hand. With her thumb she works off the smallest, undeveloped fruit and drops it into the planter. The rest she lays across your palm, stem and all.
 
-A smile.
+""I wish you many more pleasant surprises.""",0:sinni_main_homeworld_end:Continue.,Sinni main-sequence gramato vignette.
+chiefNavigatorSinniVignetteMainGilead,ChiefNavigatorSinniVignette_sinni_main_gilead,,ShowImageVisual gilead,"""Mm. Then you're qualified to judge them.""
 
-You damn near choke on your tea out of shock.
+Sinni sets her clippers down on her lap. She waits while you finish chewing.","0:sinni_main_gilead_1:""Just as delicious.""
+10:sinni_main_gilead_3:""Nothing beats home.""",Sinni main-sequence gramato vignette.
+chiefNavigatorSinniVignetteMainGilead1,ChiefNavigatorSinniVignette_sinni_main_gilead_1,,,"Sinni beams. She picks a gramato for herself and eats it then and there.
 
-""This is a stable system,"" she says, a very self-satisfied look on her face. Sinni takes another sip. ""Calm seas are when Navigators relax.""","0:sinni_work_easy:""Must be nice, not having work.""
-10:sinni_work_dock:""Keep talking. I want to know just how much pay to dock from you.""",Sinni stellar-system vignette dialogue.
-chiefNavigatorSinniVignetteWorkDock,ChiefNavigatorSinniVignette_sinni_work_dock,,,"""Hai, hai."" Sinni murmurs. ""Moshiwake gozaimasen, 'Kancho-Sama.'""","0:sinni_work_2:""Because I don't understand you, I'm going to have to interpret what you said as disrespect.""",Sinni stellar-system vignette dialogue.
-chiefNavigatorSinniVignetteWork2,ChiefNavigatorSinniVignette_sinni_work_2,,,"Sinni clasps her hands and bows her head.
+""Help me source some different cultivars from Gilead on our next stop, Captain.""
 
-""As you will. And by the way, Captain?""","0:sinni_work_easy_2:""What is it?""",Sinni stellar-system vignette dialogue.
-chiefNavigatorSinniVignetteWorkEasy,ChiefNavigatorSinniVignette_sinni_work_easy,,,"Sinni takes another sip.
+She retrieves her TriPad and makes a little addition to what appears to be a remarkably extensive list of seeds.",0:sinni_main_homeworld_end:Continue.,Sinni main-sequence gramato vignette.
+chiefNavigatorSinniVignetteMainGilead3,ChiefNavigatorSinniVignette_sinni_main_gilead_3,,,"""Of course."" Sinni nods. ""You'll have to help me find the ones you remember, Captain.""
 
-""For me. Not for you.""","0:sinni_work_easy_2:""Pardon?""",Sinni stellar-system vignette dialogue.
-chiefNavigatorSinniVignetteWorkEasy2,ChiefNavigatorSinniVignette_sinni_work_easy_2,,,"""Here be dragons.""
+She brings up her list of cultivars on her TriPad.
 
-She points toward one of the tactical displays.
+""Even a description would help.""",0:sinni_main_homeworld_end:Continue.,Sinni main-sequence gramato vignette.
+chiefNavigatorSinniVignetteMainKazeron,ChiefNavigatorSinniVignette_sinni_main_kazeron,,ShowImageVisual kazeron,"""These are local.""
 
-""Human ones.""
+Sinni taps the side of the planter with her clippers. A smile.
 
-Sinni gives you another rare smile.
+""Competitive with Kazeron's imports, I hope.""","0:sinni_main_kazeron_1:""I'm feeling tariff-y today."" (hold out your hand)
+10:sinni_main_kazeron_2:""Open a farm there. You'd bankrupt the navarchs.""",Sinni main-sequence gramato vignette.
+chiefNavigatorSinniVignetteMainKazeron1,ChiefNavigatorSinniVignette_sinni_main_kazeron_1,,,"Sinni looks at your outstretched hand, then surveys the rather diminished yield of her little agricultural enterprise.
 
-""Stable systems like these attract trouble of the human kind.""
+""These are the last ones, Captain.""
 
-A pause.
+Nevertheless, she reaches into the foliage and clips off another cluster, depositing it in your palm.",0:sinni_main_homeworld_end:Continue.,Sinni main-sequence gramato vignette.
+chiefNavigatorSinniVignetteMainKazeron2,ChiefNavigatorSinniVignette_sinni_main_kazeron_2,,,"""On Kazeron?""
 
-""In other words, your job. Not mine.""
+Sinni shakes her head. She appears to have given the proposition at least some consideration.
 
-Right on cue, the command center erupts in warning tones. The rest of your bridge crew begin spilling out of the nearby break room, fastening harnesses and taking their stations.
+""The heating expenses alone, Captain.""",0:sinni_main_homeworld_end:Continue.,Sinni main-sequence gramato vignette.
+chiefNavigatorSinniVignetteMainSindria,ChiefNavigatorSinniVignette_sinni_main_sindria,,ShowImageVisual sindria,"""No canning here, Captain.""
 
-Contacts are coming in fast. Sinni raises her cup.
+Sinni selects another fruit for you. A little five-pointed arrangement of leaves remains attached to its crown.
 
-""Do your best.""
+""Though perhaps pickling jars in a few weeks."" She nods at the gramato. ""Mind the stem.""",0:sinni_main_homeworld_end:Continue.,Sinni main-sequence gramato vignette.
+chiefNavigatorSinniVignetteMainEochu,ChiefNavigatorSinniVignette_sinni_main_eochu,,ShowImageVisual eochu_bres,"""Mm. We also had markets on Eventide.""
 
-[encounter generated: lone pirate raider; guaranteed recovery: pristine Kite (S).]",0:complete_main_sequence:Continue.,Sinni stellar-system vignette dialogue.
-chiefNavigatorSinniVignetteGiantStar,ChiefNavigatorSinniVignette_sinni_giant_star,,,"Sinni has reconstructed $chiefNavigatorSinniSystemName on the navigation display, as it may have been billions of years ago.
+Sinni clips off another cluster for you.
 
-The swollen giant contracts into a much smaller main-sequence star. Planetary orbits appear around it, overlaid against their present-day positions.
+""Despite the political tension, I always wanted to visit.""","0:sinni_main_eochu_1:""What did you want to see?""",Sinni main-sequence gramato vignette.
+chiefNavigatorSinniVignetteMainEochu1,ChiefNavigatorSinniVignette_sinni_main_eochu_1,,,"""The fjords.""
 
-Sinni advances the model.
+Sinni considers this. She selects a gramato from the cluster in her hand.
 
-The primary begins to swell.
+""And the markets, now.""",0:sinni_main_homeworld_end:Continue.,Sinni main-sequence gramato vignette.
+chiefNavigatorSinniVignetteMainChalcedon,ChiefNavigatorSinniVignette_sinni_main_chalcedon,,ShowImageVisual chalcedon,"""What did you grow?""
 
-One of the inner planets disappears beneath its surface.","0:sinni_giant_star_explain:""What happened to it?""",Sinni stellar-system vignette dialogue.
-chiefNavigatorSinniVignetteGiantStarExplain,ChiefNavigatorSinniVignette_sinni_giant_star_explain,,,"""The core ran low on hydrogen."" She brings up a cutaway of the stellar interior. ""Fusion moved outward into a shell. The core contracted.""
+Sinni sets her clippers down. You appear to have piqued her interest.","0:sinni_main_chalcedon_1:""Mostly grain.""
+10:sinni_main_chalcedon_2:""Vegetables, when the earth permitted.""
+20:sinni_main_chalcedon_opt3:""Fruits for the village.""",Sinni main-sequence gramato vignette.
+chiefNavigatorSinniVignetteMainChalcedonOption3,ChiefNavigatorSinniVignette_sinni_main_chalcedon_opt3,,FireAll ChiefNavigatorSinniVignette_sinni_main_chalcedon_2,,,Sinni main-sequence gramato vignette.
+chiefNavigatorSinniVignetteMainChalcedon1,ChiefNavigatorSinniVignette_sinni_main_chalcedon_1,,,"""Haven't tried grains.""
 
-The outer layers expand.
+Sinni looks over the containers.
 
-""The envelope expanded.""
+""Space constraints.""
 
-She advances the simulation again.
+The sum of her agricultural holdings amounts to several square meters of repurposed cargo space. You can tell from experience that even a successful harvest of grain would probably furnish the galley with enough flour for a single loaf.",0:sinni_main_homeworld_end:Continue.,Sinni main-sequence gramato vignette.
+chiefNavigatorSinniVignetteMainChalcedon2,ChiefNavigatorSinniVignette_sinni_main_chalcedon_2,,,"""Then I'd appreciate your advice, Captain.""
 
-Another planet remains outside the star, but its estimated temperature climbs rapidly.","0:sinni_giant_star_changed:""So the whole system changed.""",Sinni stellar-system vignette dialogue.
-chiefNavigatorSinniVignetteGiantStarChanged,ChiefNavigatorSinniVignette_sinni_giant_star_changed,,,"""Yes.""
+Sinni parts the foliage of one of the less successful specimens. Its lower leaves have developed a curious yellow discoloration, quite unlike the healthy green of its neighbors.
 
-Sinni overlays the old and present temperate zones. They barely overlap.
+""I've adjusted the nutrient composition twice.""
 
-""Same planets. Same orbits, mostly.""
+The two of you spend some time discussing the peculiarities of growing things in such a small quantity of earth.",0:sinni_main_homeworld_end:Continue.,Sinni main-sequence gramato vignette.
+chiefNavigatorSinniVignetteMainUmbra,ChiefNavigatorSinniVignette_sinni_main_umbra,,ShowImageVisual pirate_station,"You remember the cold coming off the crates as they cracked them open on the dock. Somebody had brought a scale. By the time you got to the front, they were selling the split ones by the handful.
 
-She looks through the command opticals toward the giant.
+""Was it tasty?"" Sinni says.","0:sinni_main_umbra_2:""I had to fight for it. Best meal of my life.""
+10:sinni_main_umbra_opt2:""Not the best. But on Umbra, it was a feast.""
+20:sinni_main_umbra_opt3:""I'd rather not talk about it.""",Sinni main-sequence gramato vignette.
+chiefNavigatorSinniVignetteMainUmbraOption2,ChiefNavigatorSinniVignette_sinni_main_umbra_opt2,,FireAll ChiefNavigatorSinniVignette_sinni_main_umbra_2,,,Sinni main-sequence gramato vignette.
+chiefNavigatorSinniVignetteMainUmbraOption3,ChiefNavigatorSinniVignette_sinni_main_umbra_opt3,,FireAll ChiefNavigatorSinniVignette_sinni_main_umbra_2,,,Sinni main-sequence gramato vignette.
+chiefNavigatorSinniVignetteMainUmbra2,ChiefNavigatorSinniVignette_sinni_main_umbra_2,,,"She works a wayward shoot free of its wire and lays it across the back of her hand. You wait while she clips it.
 
-""Different sea.""","0:sinni_giant_star_color:""Why did it turn red?""
-10:sinni_giant_star_next:""What happens next?""",Sinni stellar-system vignette dialogue.
-chiefNavigatorSinniVignetteGiantStarColorOrangeGiant,ChiefNavigatorSinniVignette_sinni_giant_star_color,$chiefNavigatorSinniSystemSubtype == orange_giant,,"""Temperature.""
+""Make sure you eat well here, Captain.""",0:sinni_main_homeworld_end:Continue.,Sinni main-sequence gramato vignette.
+chiefNavigatorSinniVignetteMainNova,ChiefNavigatorSinniVignette_sinni_main_nova,,ShowImageVisual cargo_loading,"Sinni rests her clippers on her knee.
 
-Sinni brings up the spectrum.
+""What was it?""","0:sinni_main_nova_2:""Sanitation dropped a septic bin between landing pads. There was the tiniest leaf growing in the muck.""",Sinni main-sequence gramato vignette.
+chiefNavigatorSinniVignetteMainNova2,ChiefNavigatorSinniVignette_sinni_main_nova_2,,,"Sinni brushes a little soil away from the edge of the planter. A seedling has come up against the plastic.
 
-""The outer layers expanded, so the surface cooled.""
+""Even a little land gives.""",0:sinni_main_homeworld_end:Continue.,Sinni main-sequence gramato vignette.
+chiefNavigatorSinniVignetteMainPlanet,ChiefNavigatorSinniVignette_sinni_main_planet,,ShowImageVisual terran_orbit,"""Help me then.""
 
-She glances toward the star.
+Sinni gestures with her clippers towards the plant at the end of the row. It scarcely reaches the rim of its container. A little red tag hangs from its wire.
 
-""Orange, in this case.""","0:sinni_giant_star_next:""And after this?""",Sinni stellar-system vignette dialogue.
-chiefNavigatorSinniVignetteGiantStarColorRedGiant,ChiefNavigatorSinniVignette_sinni_giant_star_color,$chiefNavigatorSinniSystemSubtype == red_giant,,"""Temperature.""
+""First one to ripen. I marked it for seed.""
 
-Sinni brings up the spectrum.
+She gets up from the crate so you can have a look. Beneath the leaves, one gramato has gone pale around the stem.","0:sinni_main_planet_early:""Save it. Back home, a week early could make the harvest.""
+10:sinni_main_planet_wait:""Wait for the next cluster. Sometimes a plant puts everything it's got into the first one.""",Sinni main-sequence gramato vignette.
+chiefNavigatorSinniVignetteMainPlanetEarly,ChiefNavigatorSinniVignette_sinni_main_planet_early,,,"Sinni takes out her TriPad and brings up a list of dates.
 
-""The outer layers expanded, so the surface cooled.""
+""Nine days ahead of the others.""
 
-She glances toward the star.
+She tucks the fruit back under the leaf.
 
-""Red.""","0:sinni_giant_star_next:""And after this?""",Sinni stellar-system vignette dialogue.
-chiefNavigatorSinniVignetteGiantStarNext,ChiefNavigatorSinniVignette_sinni_giant_star_next,,,"""For a star around this mass?""
+""I'll give it a bin of its own next time.""",0:sinni_main_homeworld_end:Continue.,Sinni main-sequence gramato vignette.
+chiefNavigatorSinniVignetteMainPlanetWait,ChiefNavigatorSinniVignette_sinni_main_planet_wait,,,"Sinni bends down until she's at eye level with the planter. A second cluster is just visible behind the first, each fruit about the size of a pinhead.
 
-Sinni advances the model. The outer layers drift away into space.
+""Two weeks, maybe.""
 
-A small white point remains at the center.
+She slides the red tag up the wire until it hangs level with the new cluster.",0:sinni_main_homeworld_end:Continue.,Sinni main-sequence gramato vignette.
+chiefNavigatorSinniVignetteMainIndy,ChiefNavigatorSinniVignette_sinni_main_indy,,ShowImageVisual orbital,"Sinni regards you for a moment before turning back to her plants.
 
-""It sheds the envelope.""
+She searches amongst the foliage for a particularly good cluster, clips it from the vine and hands it to you.
 
-She taps the remnant.
+""Come by whenever you like, Captain.""
 
-""Leaves the core behind.""","0:sinni_giant_star_white:""A white dwarf.""",Sinni stellar-system vignette dialogue.
-chiefNavigatorSinniVignetteGiantStarWhite,ChiefNavigatorSinniVignette_sinni_giant_star_white,,,"""Eventually.""
+She indicates the containers with her clippers.
 
-She rewinds the model to the present.
+""There'll be more in a few weeks.""",0:sinni_main_homeworld_end:Continue.,Sinni main-sequence gramato vignette.
+chiefNavigatorSinniVignetteMainHomeworldEnd,ChiefNavigatorSinniVignette_sinni_main_homeworld_end,,"ChiefNavigatorSinniIllustrationCMD chief_navigator_sinni_main_sequence ""Artist's impression of a Sun-like star"" ""Image: ESO/L. Calçada (eso1402a), CC BY 4.0""
+SetTextHighlightColors hColor
+SetTextHighlights ""[income gained: Gramato Sales, +500 credits per month.]""","The Sol-like star outside the optical burns bright. The observation deck affords the peculiar experience of sunlight without a sky. Green leaves cast intricate shadows upon the deck plating, disturbed from time to time by the ministrations of your chief navigator.
 
-The giant returns.","0:sinni_giant_star_middle:""We arrived somewhere in the middle.""",Sinni stellar-system vignette dialogue.
-chiefNavigatorSinniVignetteGiantStarMiddle,ChiefNavigatorSinniVignette_sinni_giant_star_middle,,,"""Yes.""
+You leave your nav to her little patch of greenery.
 
-Sinni looks out at it.
+[income gained: Gramato Sales, +500 credits per month.]",0:complete_main_sequence:Continue.,Sinni main-sequence gramato vignette.
+chiefNavigatorSinniVignetteGiantStarRed,ChiefNavigatorSinniVignette_sinni_giant_star,$chiefNavigatorSinniSystemSubtype != orange_giant,"$chiefNavigatorSinniStarColor = red
+FireAll ChiefNavigatorSinniVignette_sinni_giant_open",,,"Sinni giant or massive star vignette dispatcher; supplied November 30, 2026."
+chiefNavigatorSinniVignetteGiantStarOrange,ChiefNavigatorSinniVignette_sinni_giant_star,$chiefNavigatorSinniSystemSubtype == orange_giant,"$chiefNavigatorSinniStarColor = orange
+FireAll ChiefNavigatorSinniVignette_sinni_giant_open",,,"Sinni giant or massive star vignette dispatcher; supplied November 30, 2026."
+chiefNavigatorSinniVignetteMassiveStarRed,ChiefNavigatorSinniVignette_sinni_massive_star,"$chiefNavigatorSinniSystemSubtype != blue_giant
+$chiefNavigatorSinniSystemSubtype != blue_supergiant","$chiefNavigatorSinniStarColor = red
+FireAll ChiefNavigatorSinniVignette_sinni_giant_open",,,"Sinni giant or massive star vignette dispatcher; supplied November 30, 2026."
+chiefNavigatorSinniVignetteMassiveStarBlueGiant,ChiefNavigatorSinniVignette_sinni_massive_star,$chiefNavigatorSinniSystemSubtype == blue_giant,"$chiefNavigatorSinniStarColor = blue
+FireAll ChiefNavigatorSinniVignette_sinni_giant_open",,,"Sinni giant or massive star vignette dispatcher; supplied November 30, 2026."
+chiefNavigatorSinniVignetteMassiveStarBlueSupergiant,ChiefNavigatorSinniVignette_sinni_massive_star,$chiefNavigatorSinniSystemSubtype == blue_supergiant,"$chiefNavigatorSinniStarColor = blue
+FireAll ChiefNavigatorSinniVignette_sinni_giant_open",,,"Sinni giant or massive star vignette dispatcher; supplied November 30, 2026."
+chiefNavigatorSinniVignetteGiantOpen,ChiefNavigatorSinniVignette_sinni_giant_open,,,"The entire bridge is $chiefNavigatorSinniStarColor and black when you get there. The volume of the giant, supermassive star completely dominates the opticals, occupying every pixel of every screen with the same omnipresent hue. Every face, every surface has melted into the same color and every valley, every shadow has been cast into the same impenetrable black. Soft footfalls punctuate the quiet of the bridge as you make your way between the consoles. Right before you trip over a deckhand's outstretched foot, invisible in the shadows beneath his console.
 
-For once, she doesn't touch the controls.
+""Sorry, Captain.""
 
-[skill gained: changing seas: -1% survey cost.]",0:complete_giant_star:Continue.,Sinni stellar-system vignette dialogue.
-chiefNavigatorSinniVignetteMassiveStarRedSupergiant,ChiefNavigatorSinniVignette_sinni_massive_star,$chiefNavigatorSinniSystemSubtype == red_supergiant,,"The star fills an alarming fraction of the command opticals.
+From somewhere in the black beneath the adjacent console comes the sound of someone hurriedly retracting their legs.
 
-Its surface is mottled and uneven, great structures boiling across it on scales large enough to swallow entire worlds.
+You fumble your way into your captain's chair.",0:sinni_giant_open_2:Continue.,"Sinni giant or massive star vignette; supplied November 30, 2026. Page 1/2."
+chiefNavigatorSinniVignetteGiantOpen2,ChiefNavigatorSinniVignette_sinni_giant_open_2,,,"At the navigation console in front of you is a familiar sight. Sinni, her white hair dyed $chiefNavigatorSinniStarColor, sits motionless at her station. Thin pulses of light traverse her displays, accompanied by the soft chirping of her instruments. Her headphones are on and her eyes are closed in deep concentration. Ever since she came aboard, you've taken considerable comfort in the sight of her at station. How many times now has she sensed an enemy before your sensors did, or guided your fleet under treacherous stars? Under her watch, precious little escapes--
 
-Beside the observation feed, Sinni has placed a scale comparison. A yellow dwarf appears beside the star.
+Her head nods forward.","0:sinni_giant_open_opt1:""You're kidding.""
+10:sinni_giant_open_opt2:""Sinni. Sinni!""
+20:sinni_giant_assault:Pick up the nearest object and throw it.","Sinni giant or massive star vignette; supplied November 30, 2026. Page 2/2."
+chiefNavigatorSinniVignetteGiantOpenOpt1,ChiefNavigatorSinniVignette_sinni_giant_open_opt1,,FireAll ChiefNavigatorSinniVignette_sinni_giant_arise,,,"Sinni stellar-system vignette option alias; supplied November 30, 2026."
+chiefNavigatorSinniVignetteGiantOpenOpt2,ChiefNavigatorSinniVignette_sinni_giant_open_opt2,,FireAll ChiefNavigatorSinniVignette_sinni_giant_arise,,,"Sinni stellar-system vignette option alias; supplied November 30, 2026."
+chiefNavigatorSinniVignetteGiantAssault,ChiefNavigatorSinniVignette_sinni_giant_assault,,FireAll ChiefNavigatorSinniVignette_sinni_giant_arise,"You pick up your navigation pad and fling it. It carves a leisurely arc in the ship's low sim-gravity before lightly tapping the back of your nav's head.
 
-Then your fleet.
+Sinni's headphones slip forward.",,"Sinni giant or massive star vignette; supplied November 30, 2026."
+chiefNavigatorSinniVignetteGiantArise,ChiefNavigatorSinniVignette_sinni_giant_arise,,,"Sinni straightens in her seat.
 
-You lean closer.
+""Captain.""
 
-The fleet is almost impossible to find.","0:sinni_massive_star_where:""Where are we?""",Sinni stellar-system vignette dialogue.
-chiefNavigatorSinniVignetteMassiveStarBlueGiant,ChiefNavigatorSinniVignette_sinni_massive_star,$chiefNavigatorSinniSystemSubtype == blue_giant,,"Even through the automatic filters, the star burns white-blue.
+She consults the navigation display.
 
-Radiation warnings crowd one side of the navigation display while Sinni adjusts the fleet's safe approach envelope.
+""Still on course.""","0:sinni_giant_asleep:""You were asleep?""
+10:sinni_giant_everyone:""Is everyone on this bridge asleep?""
+20:sinni_giant_comfortable:""Am I the only one awake?""","Sinni giant or massive star vignette; supplied November 30, 2026."
+chiefNavigatorSinniVignetteGiantAsleep,ChiefNavigatorSinniVignette_sinni_giant_asleep,,FireAll ChiefNavigatorSinniVignette_sinni_giant_explanation,"""Apologies.""
 
-Beside the observation feed, Sinni has placed a scale comparison. A yellow dwarf appears beside the star.
+Sinni adjusts her headphones.",,"Sinni giant or massive star vignette; supplied November 30, 2026."
+chiefNavigatorSinniVignetteGiantEveryone,ChiefNavigatorSinniVignette_sinni_giant_everyone,,FireAll ChiefNavigatorSinniVignette_sinni_giant_explanation,"""Apologies.""
 
-Then your fleet.
+Sinni looks around the bridge.
 
-You lean closer.
+Several of your men have become conspicuously attentive to their instruments.
 
-The fleet is almost impossible to find.","0:sinni_massive_star_where:""Where are we?""",Sinni stellar-system vignette dialogue.
-chiefNavigatorSinniVignetteMassiveStarBlueSupergiant,ChiefNavigatorSinniVignette_sinni_massive_star,$chiefNavigatorSinniSystemSubtype == blue_supergiant,,"Even through the automatic filters, the star burns white-blue.
+""Not anymore.""",,"Sinni giant or massive star vignette; supplied November 30, 2026."
+chiefNavigatorSinniVignetteGiantComfortable,ChiefNavigatorSinniVignette_sinni_giant_comfortable,,FireAll ChiefNavigatorSinniVignette_sinni_giant_explanation,"She straightens her uniform and sniffs.
 
-Radiation warnings crowd one side of the navigation display while Sinni adjusts the fleet's safe approach envelope.
+""Apologies, Captain.""",,"Sinni giant or massive star vignette; supplied November 30, 2026."
+chiefNavigatorSinniVignetteGiantExplanation,ChiefNavigatorSinniVignette_sinni_giant_explanation,,,,"0:sinni_giant_explanation_opt1:""Those damn opticals are hypnotic. Turn them off.""
+10:sinni_giant_explanation_opt2:""Enough of the mood lighting.""","Sinni giant or massive star vignette option group; supplied November 30, 2026."
+chiefNavigatorSinniVignetteGiantExplanationOpt1,ChiefNavigatorSinniVignette_sinni_giant_explanation_opt1,,FireAll ChiefNavigatorSinniVignette_sinni_giant_optics_off,,,"Sinni stellar-system vignette option alias; supplied November 30, 2026."
+chiefNavigatorSinniVignetteGiantExplanationOpt2,ChiefNavigatorSinniVignette_sinni_giant_explanation_opt2,,FireAll ChiefNavigatorSinniVignette_sinni_giant_optics_off,,,"Sinni stellar-system vignette option alias; supplied November 30, 2026."
+chiefNavigatorSinniVignetteGiantOpticsOff,ChiefNavigatorSinniVignette_sinni_giant_optics_off,,,"""Aye.""
 
-Beside the observation feed, Sinni has placed a scale comparison. A yellow dwarf appears beside the star.
+The primary disappears from the opticals. For a moment, the bridge is plunged into near darkness before the overhead lighting comes on. A number of your men blink rather painfully.
 
-Then your fleet.
+Sinni regards the now vacant opticals.
 
-You lean closer.
+""May I keep one?""","0:sinni_giant_optics_one:""One.""
+10:sinni_giant_optics_none:""No.""
+20:sinni_giant_optics_one_with_tea:""One if you stay awake this time.""","Sinni giant or massive star vignette; supplied November 30, 2026."
+chiefNavigatorSinniVignetteGiantOpticsOne,ChiefNavigatorSinniVignette_sinni_giant_optics_one,,FireAll ChiefNavigatorSinniVignette_sinni_giant_discussion,"""Thank you, Captain.""
 
-The fleet is almost impossible to find.","0:sinni_massive_star_where:""Where are we?""",Sinni stellar-system vignette dialogue.
-chiefNavigatorSinniVignetteMassiveStarWhere,ChiefNavigatorSinniVignette_sinni_massive_star_where,,,"Sinni points.
+The giant returns to the optical nearest her station, bathing one side of her face in $chiefNavigatorSinniStarColor.",,"Sinni giant or massive star vignette; supplied November 30, 2026."
+chiefNavigatorSinniVignetteGiantOpticsNone,ChiefNavigatorSinniVignette_sinni_giant_optics_none,,FireAll ChiefNavigatorSinniVignette_sinni_giant_discussion,"""Aye.""
 
-A speck.","0:sinni_massive_star_us:""That's us?""",Sinni stellar-system vignette dialogue.
-chiefNavigatorSinniVignetteMassiveStarUs,ChiefNavigatorSinniVignette_sinni_massive_star_us,,,"""Yes.""
+She regards the blank optical for a moment longer before returning to her instruments.",,"Sinni giant or massive star vignette; supplied November 30, 2026."
+chiefNavigatorSinniVignetteGiantOpticsOneWithTea,ChiefNavigatorSinniVignette_sinni_giant_optics_one_with_tea,,"$chiefNavigatorSinniGiantTeaRequested = true
+FireAll ChiefNavigatorSinniVignette_sinni_giant_discussion","""Wilco.""
 
-She zooms out.
+The giant returns to the optical nearest her station.
 
-The fleet disappears.","0:sinni_massive_star_mass:""How does a star get this large?""",Sinni stellar-system vignette dialogue.
-chiefNavigatorSinniVignetteMassiveStarMass,ChiefNavigatorSinniVignette_sinni_massive_star_mass,,,"""Mass.""
+Sinni reaches beneath her console and produces her tea flask. She gives it a shake. Empty. She looks over her shoulder.
 
-Sinni brings up a model of the stellar interior.
+""Messenger."" A young rating comes to attention. ""Please fetch hot water from the galley.""",,"Sinni giant or massive star vignette; supplied November 30, 2026."
+chiefNavigatorSinniVignetteGiantDiscussion,ChiefNavigatorSinniVignette_sinni_giant_discussion,,,,"0:sinni_giant_optics_why:""Why were the opticals on?""
+10:sinni_giant_sightseeing:""More sightseeing?""","Sinni giant or massive star vignette option group; supplied November 30, 2026."
+chiefNavigatorSinniVignetteGiantOpticsWhy,ChiefNavigatorSinniVignette_sinni_giant_optics_why,,FireAll ChiefNavigatorSinniVignette_sinni_giant_convection,"""I wanted to see something, Captain.""",,"Sinni giant or massive star vignette; supplied November 30, 2026."
+chiefNavigatorSinniVignetteGiantSightseeing,ChiefNavigatorSinniVignette_sinni_giant_sightseeing,,FireAll ChiefNavigatorSinniVignette_sinni_giant_convection,"""A little.""",,"Sinni giant or massive star vignette; supplied November 30, 2026."
+chiefNavigatorSinniVignetteGiantImageRed,ChiefNavigatorSinniVignette_sinni_giant_image,$chiefNavigatorSinniStarColor != blue,"ChiefNavigatorSinniIllustrationCMD chief_navigator_sinni_red_supergiant ""Artist's impression of the red supergiant Antares"" ""Image: ESO/M. Kornmesser (eso1726b), CC BY 4.0""",,,"Sinni giant or massive star vignette illustration for red and orange giants; supplied November 30, 2026."
+chiefNavigatorSinniVignetteGiantImageBlue,ChiefNavigatorSinniVignette_sinni_giant_image,$chiefNavigatorSinniStarColor == blue,"ChiefNavigatorSinniIllustrationCMD chief_navigator_sinni_blue_supergiant ""Artist's impression of Antares, recolored blue"" ""Image: ESO/M. Kornmesser (eso1726b), CC BY 4.0, modified""",,,"Sinni giant or massive star vignette illustration for blue giants and blue supergiants; recolored copy of the Antares picture. Supplied November 30, 2026."
+chiefNavigatorSinniVignetteGiantConvection,ChiefNavigatorSinniVignette_sinni_giant_convection,,FireAll ChiefNavigatorSinniVignette_sinni_giant_image,"Sinni calls up an image of the primary on her display and begins to reduce its magnification. For some time there is no appreciable change. Presently, a fine crescent of black appears at its edge, widens, and admits a few rather unremarkable stars into view.
 
-""More mass means more pressure in the core.""
+Only now, with something of the surrounding heavens restored to the image, does the enormity of the thing become apparent. There are stars whose surfaces the eye can comfortably traverse from one limb to the other. Here, even at this considerable distance, one has to look about as one might look about a landscape. There are lighter and darker provinces of this great expanse of $chiefNavigatorSinniStarColor, and in places long, ill-defined boundaries where one gives way to another.",0:sinni_giant_convection_2:Continue.,"Sinni giant or massive star vignette; supplied November 30, 2026. Page 1/3."
+chiefNavigatorSinniVignetteGiantConvection2,ChiefNavigatorSinniVignette_sinni_giant_convection_2,,,"Sinni brings up a second image alongside the first. To your eye they are more or less identical, though the latter bears a timestamp some thirty hours more recent than the former. With her finger she traces the outline of an irregular patch of darker $chiefNavigatorSinniStarColor on the first image. Its counterpart on the second is considerably diminished, having been encroached upon by a brighter region to its south.",0:sinni_giant_convection_3:Continue.,"Sinni giant or massive star vignette; supplied November 30, 2026. Page 2/3."
+chiefNavigatorSinniVignetteGiantConvection3,ChiefNavigatorSinniVignette_sinni_giant_convection_3,,,"She sets the images in motion. The surface of the primary boils in accelerated time. Great rafts of incandescent material larger than Chicomoztoc well up from the interior, spread out, and disappear beneath one another. On the surface the temperature is surely unimaginable, the violence inconceivable. It is a silent hell of such extraordinary proportions that its disturbances, seen from here, assume an almost pastoral tranquility. One might as well be watching the passage of clouds over the countryside.","0:sinni_giant_moving:""It's moving.""","Sinni giant or massive star vignette; supplied November 30, 2026. Page 3/3."
+chiefNavigatorSinniVignetteGiantMoving,ChiefNavigatorSinniVignette_sinni_giant_moving,,ChiefNavigatorPeopleCMD show sinni,"""Convection. Hot material rises from beneath the photosphere, cools, and sinks again.""
 
-The fusion rate climbs.
+Sinni restores the feed to its natural speed. The surface of the star becomes, for all practical purposes, immobile.
 
-""More pressure means faster fusion.""
+""I've been following this particular cell since we entered the system. I had hoped to see it disappear before we departed.""","0:sinni_giant_end:""Don't put the entire bridge to sleep next time.""","Sinni giant or massive star vignette; supplied November 30, 2026."
+chiefNavigatorSinniVignetteGiantEndTea,ChiefNavigatorSinniVignette_sinni_giant_end,$chiefNavigatorSinniGiantTeaRequested,,"""Aye, Captain.""
 
-She gestures toward the luminosity estimate.
+Sinni closes the recording and restores her navigational plot.
 
-""More energy. More light.""
+The bridge has by now recovered much of its usual industry.
 
-The estimated lifetime appears beside it.
+The messenger returns from the galley with a kettle and is waylaid at several stations on his way to Sinni's.
 
-It is much shorter than you expected.","0:sinni_massive_star_short:""And a shorter life.""",Sinni stellar-system vignette dialogue.
-chiefNavigatorSinniVignetteMassiveStarShortRedSupergiant,ChiefNavigatorSinniVignette_sinni_massive_star_short,$chiefNavigatorSinniSystemSubtype == red_supergiant,,"""Much shorter.""
+Your nav settles back into her chair and closes her eyes again.
 
-She points toward the swollen outer envelope.
+A few moments pass.",0:sinni_giant_inbound:Continue.,"Sinni giant or massive star vignette; supplied November 30, 2026. Tea requested."
+chiefNavigatorSinniVignetteGiantEnd,ChiefNavigatorSinniVignette_sinni_giant_end,!$chiefNavigatorSinniGiantTeaRequested,,"""Aye, Captain.""
 
-""This one is already late.""
+Sinni closes the recording and restores her navigational plot.
 
-""The core has moved on to heavier fuel. The outer layers expanded and cooled.""","0:sinni_massive_star_end:""What eventually kills it?""",Sinni stellar-system vignette dialogue.
-chiefNavigatorSinniVignetteMassiveStarShortBlueGiant,ChiefNavigatorSinniVignette_sinni_massive_star_short,$chiefNavigatorSinniSystemSubtype == blue_giant,,"""Much shorter.""
+The bridge has by now recovered much of its usual industry.
 
-She checks the radiation forecast.
+Your nav settles back into her chair and closes her eyes again.
 
-""Hot enough to flood the system with ultraviolet.""
+A few moments pass.",0:sinni_giant_inbound:Continue.,"Sinni giant or massive star vignette; supplied November 30, 2026."
+chiefNavigatorSinniVignetteGiantInbound,ChiefNavigatorSinniVignette_sinni_giant_inbound,,,"""Captain.""
 
-Another stellar-wind warning appears.
+Her eyes open.
 
-""And the wind isn't pleasant.""","0:sinni_massive_star_end:""What eventually kills it?""",Sinni stellar-system vignette dialogue.
-chiefNavigatorSinniVignetteMassiveStarShortBlueSupergiant,ChiefNavigatorSinniVignette_sinni_massive_star_short,$chiefNavigatorSinniSystemSubtype == blue_supergiant,,"""Much shorter.""
+""Small enemy formation inbound.""
 
-She looks toward the brilliant star.
+Even as she speaks, your sensors chirp a warning.","0:complete_giant_star:""All hands to battle stations!""","Sinni giant or massive star vignette; supplied November 30, 2026."
+chiefNavigatorSinniVignetteTrinary,ChiefNavigatorSinniVignette_sinni_trinary,,,"You see Enya's notification on your TriPad before you see her. Something to do with an appendix to the Domain Navigational Handbook, the authority of which she evidently feels has been called into question. There follows a considerable body of text that extends well beyond the confines of the notification box.
 
-""Very massive. Very luminous.""
+This is the sixth informal complaint you've received from Enya this month. Groaning, you round the corner to see what it is this time.",0:sinni_trinary_2:Continue.,"Sinni trinary vignette; supplied November 30, 2026. Page 1/3."
+chiefNavigatorSinniVignetteTrinary2,ChiefNavigatorSinniVignette_sinni_trinary_2,,,"You find your former navigator standing over your current one, a dataslate in one hand and the other planted firmly on the edge of the plotting table. Sinni sits with one leg folded beneath her, attending to a cup of tea. A similar cup has been provided for Enya, along with a little plate of translucent white confections of some Eventide provenance. Neither appears to have been touched.
 
-""It spends fuel at a rate smaller stars can't.""","0:sinni_massive_star_end:""What eventually kills it?""",Sinni stellar-system vignette dialogue.
-chiefNavigatorSinniVignetteMassiveStarEnd,ChiefNavigatorSinniVignette_sinni_massive_star_end,,,"Sinni advances the stellar model.
-
-Concentric layers appear inside the star.
-
-""Massive stars keep finding new fuel.""
-
-She points inward.
-
-""Hydrogen. Helium. Carbon. Oxygen.""
-
-More layers appear.
-
-""Heavier elements.""
-
-The sequence stops.
-
-""Iron.""","0:sinni_massive_star_iron:""What's special about iron?""",Sinni stellar-system vignette dialogue.
-chiefNavigatorSinniVignetteMassiveStarIron,ChiefNavigatorSinniVignette_sinni_massive_star_iron,,,"""Fusing it doesn't give the core more energy.""
-
-The model holds for a moment.
-
-Then collapses.
-
-""So gravity wins.""
-
-A shock front tears outward across the display.
-
-You watch the simulated star come apart.","0:sinni_massive_star_supernova:""Supernova.""",Sinni stellar-system vignette dialogue.
-chiefNavigatorSinniVignetteMassiveStarSupernova,ChiefNavigatorSinniVignette_sinni_massive_star_supernova,,,"""Yes.""
-
-The simulation continues.
-
-The expelled material spreads into the surrounding system.
-
-Sinni watches it.","0:sinni_massive_star_shame:""Shame we won't be here for it.""",Sinni stellar-system vignette dialogue.
-chiefNavigatorSinniVignetteMassiveStarShame,ChiefNavigatorSinniVignette_sinni_massive_star_shame,,,"Her eyes remain on the slowly expanding model.
-
-After a moment, she returns it to the present.
-
-The enormous star reappears.
-
-""Still worth seeing now.""
-
-[skill gained: changing seas: -1% survey cost.]",0:complete_giant_star:Continue.,Sinni stellar-system vignette dialogue.
-chiefNavigatorSinniVignetteTrinary,ChiefNavigatorSinniVignette_sinni_trinary,,,"You arrive at the navigation hub in the middle of an argument.
-
-Your former chief navigator is standing over the plotting table, the elderly woman's face red with frustration, while Sinni sits opposite her, one leg folded beneath her, tea in one hand and snacks in the other.
-
-Enya has a cup and plate of snacks too, but both remain untouched. Between them hangs a model of the system.",0:chief_navigator_auto_page_chief_navigator_sinni_vignette_trinary_2:Continue.,Sinni stellar-system vignette dialogue. Auto-paged 1/3.
-chiefNavigatorSinniVignetteTrinaryPage2,ChiefNavigatorSinniVignette_chief_navigator_auto_page_chief_navigator_sinni_vignette_trinary_2,,,"Three suns move around a common center of mass, their projected paths twisting through one another like some elaborate piece of clockwork.
-
-Your previous chief navigator points toward a highlighted trajectory.
-
-""I followed procedure. Done this maneuver a thousand times.""
+Between the two women hangs a miniature firmament. Three suns describe their respective circuits about one another, attended by a considerable apparatus of dotted lines, figures, and handwritten annotations. The greater part of the annotations are in one color and in a rather hurried scrawl. Here and there are little corrections in another, considerably neater hand.",0:sinni_trinary_3:Continue.,"Sinni trinary vignette; supplied November 30, 2026. Page 2/3."
+chiefNavigatorSinniVignetteTrinary3,ChiefNavigatorSinniVignette_sinni_trinary_3,,,"""Followed procedure. Done this maneuver a thousand times.""
 
 Sinni takes a sip.
 
-""Understood.""",0:chief_navigator_auto_page_chief_navigator_sinni_vignette_trinary_3:Continue.,Automatic runtime continuation 2/3 for chiefNavigatorSinniVignetteTrinary.
-chiefNavigatorSinniVignetteTrinaryPage3,ChiefNavigatorSinniVignette_chief_navigator_auto_page_chief_navigator_sinni_vignette_trinary_3,,,"""Current ephemerides. Domain-standard propagation. Twelve percent reserve on drive-field tolerance.""
+""Yes.""
 
-""Understood.""
-
-The old navigator's jaw tightens.
-
-""Then... 'Chief Navigator'. What exactly is wrong with it?""","0:sinni_trinary_problem:""I'd also like to know.""
-10:sinni_trinary_getting_along:""Enya, Sinni is your ranking officer. Treat her like it.""
-20:sinni_trinary_problem_silent:Let Sinni answer.",Automatic runtime continuation 3/3 for chiefNavigatorSinniVignetteTrinary.
-chiefNavigatorSinniVignetteTrinaryProblemSilent,ChiefNavigatorSinniVignette_sinni_trinary_problem_silent,,FireAll ChiefNavigatorSinniVignette_sinni_trinary_problem,,,Unique option ID for an authored converging response.
-chiefNavigatorSinniVignetteTrinaryGettingAlong,ChiefNavigatorSinniVignette_sinni_trinary_getting_along,,,"""Sir,"" your former navigator says flatly.
-
-A pause.
-
-""Apo... logies.""
-
-""Mm."" Sinni nods.","0:sinni_trinary_problem:""Right. What's wrong with the route?""",Sinni stellar-system vignette dialogue.
-chiefNavigatorSinniVignetteTrinaryProblem,ChiefNavigatorSinniVignette_sinni_trinary_problem,,,"Sinni reaches across the table. The approved navigation solution shrinks to one side. Another set of trajectories appears beside it.
-
-They look almost identical.
-
-Almost.","0:sinni_trinary_custom:""What's that?""",Sinni stellar-system vignette dialogue.
-chiefNavigatorSinniVignetteTrinaryCustom,ChiefNavigatorSinniVignette_sinni_trinary_custom,,,"""My simulation.""
-
-Your former navigator looks at her.
-
-""Your what?""
-
-""A propagator.""
-
-Sinni expands a block of equations.
-
-Then another. Then several pages of numerical output.
-
-Enya stares at them.
-
-""This is a three-body solver?""
+""Current ephemerides. Domain-standard propagation. Twelve percent reserve on drive-field tolerance.""
 
 ""Yes.""
 
-A pause from Sinni.
+The old navigator's jaw tightens.
 
-""I wrote this one.""","0:sinni_trinary_why:""Why?""",Sinni stellar-system vignette dialogue.
-chiefNavigatorSinniVignetteTrinaryWhy,ChiefNavigatorSinniVignette_sinni_trinary_why,,,"Enya leans closer.
+""Then what the hell is wrong with it? 'Chief'?""","0:sinni_trinary_problem:""I'd also like to know.""
+10:sinni_trinary_getting_along:""You're talking to your ranking officer. Treat her like it.""
+20:sinni_trinary_problem_silent:Let Sinni answer.","Sinni trinary vignette; supplied November 30, 2026. Page 3/3."
+chiefNavigatorSinniVignetteTrinaryProblemSilent,ChiefNavigatorSinniVignette_sinni_trinary_problem_silent,,FireAll ChiefNavigatorSinniVignette_sinni_trinary_problem,,,"Sinni stellar-system vignette option alias; supplied November 30, 2026."
+chiefNavigatorSinniVignetteTrinaryGettingAlong,ChiefNavigatorSinniVignette_sinni_trinary_getting_along,,,"Enya draws herself up.
 
-""What did you change?""
+""Apologies... Chief.""
 
-Sinni closes most of the trajectory equations. Another model opens underneath them.
+Sinni inclines her head.
 
-Fluid cells spread across all three stellar bodies, each sun subtly deforming under the gravity of the other two.
+""Accepted.""","0:sinni_trinary_problem:""Now, what's wrong with the route?""","Sinni trinary vignette; supplied November 30, 2026."
+chiefNavigatorSinniVignetteTrinaryProblem,ChiefNavigatorSinniVignette_sinni_trinary_problem,,,"Sinni sets down her cup and reaches into the firmament. With two fingers she enlarges a little cluster of figures in Enya's hand, beside which she has written a set of her own.
 
-""Navier-Stokes-Garcia. I've modified the inputs to the equations.""
+""Here, Lieutenant Commander.""
 
-Enya's expression changes slightly.","0:sinni_trinary_garcia:""The fluid model?""
-10:sinni_trinary_garcia_silent:Let Enya follow.",Sinni stellar-system vignette dialogue.
-chiefNavigatorSinniVignetteTrinaryGarciaSilent,ChiefNavigatorSinniVignette_sinni_trinary_garcia_silent,,FireAll ChiefNavigatorSinniVignette_sinni_trinary_garcia,,,Unique option ID for an authored converging response.
-chiefNavigatorSinniVignetteTrinaryGarcia,ChiefNavigatorSinniVignette_sinni_trinary_garcia,,,"Sinni nods.
+""We've been over that.""
 
-""Garcia applies the relativistic correction after the fluid step.""
+""Yes.""
+
+""That's the solution given by the Domain propagator.""
+
+Sinni nods.
+
+""I disagree with the propagator.""","0:sinni_trinary_custom:""On what grounds?""
+10:sinni_trinary_problem_opt2:""Something wrong with the software?""
+20:sinni_trinary_snack:Help yourself to one of the confections.","Sinni trinary vignette; supplied November 30, 2026."
+chiefNavigatorSinniVignetteTrinaryProblemOpt2,ChiefNavigatorSinniVignette_sinni_trinary_problem_opt2,,FireAll ChiefNavigatorSinniVignette_sinni_trinary_custom,,,"Sinni stellar-system vignette option alias; supplied November 30, 2026."
+chiefNavigatorSinniVignetteTrinarySnack,ChiefNavigatorSinniVignette_sinni_trinary_snack,,"$chiefNavigatorSinniTrinarySnack1 = true
+FireAll ChiefNavigatorSinniVignette_sinni_trinary_custom","It is pleasantly chewy, with a rather delicate floral sweetness.
+
+Sinni moves the plate a little closer to you.",,"Sinni trinary vignette; supplied November 30, 2026."
+chiefNavigatorSinniVignetteTrinaryCustom,ChiefNavigatorSinniVignette_sinni_trinary_custom,,,"Sinni brings up a second model of the system alongside the first. The three suns resume their respective circuits in duplicate.
+
+""Whose propagator is that?"" Enya asks.
+
+""Mine.""
+
+Enya looks up from the table.
+
+""Yours?""
+
+""Yes. I wrote it.""","0:sinni_trinary_why:""Something wrong with the Domain one?""
+10:sinni_trinary_custom_opt2:""You wrote your own navigational software?""","Sinni trinary vignette; supplied November 30, 2026."
+chiefNavigatorSinniVignetteTrinaryCustomOpt2,ChiefNavigatorSinniVignette_sinni_trinary_custom_opt2,,FireAll ChiefNavigatorSinniVignette_sinni_trinary_why,,,"Sinni stellar-system vignette option alias; supplied November 30, 2026."
+chiefNavigatorSinniVignetteTrinaryWhy,ChiefNavigatorSinniVignette_sinni_trinary_why,,,"Sinni enlarges one of the suns until it occupies most of the plotting table. Its surface is divided into a great number of little cells, each furnished with an arrow indicating the direction of flow.
+
+Enya bends over the table.
+
+""Einstein-Infeld-Hoffmann?""
+
+""Yes.""
+
+""Relativity is already accounted for in Domain Standard.""
+
+""In their orbital mechanics, Lieutenant Commander. Not in their internal dynamics.""",0:sinni_trinary_why_2:Continue.,"Sinni trinary vignette; supplied November 30, 2026. Page 1/2."
+chiefNavigatorSinniVignetteTrinaryWhy2,ChiefNavigatorSinniVignette_sinni_trinary_why_2,,,"Sinni peels away a section of the primary's surface. Beneath it are several concentric layers of cells, each considerably finer than the last.
+
+""Navier-Stokes-Garcia.""
+
+Enya gives her an incredulous look.
+
+""You're solving for the interiors of all three stars?""
+
+""Approximately.""","0:sinni_trinary_garcia:""The fluid model?""
+10:sinni_trinary_fluid:""What's Navier-Stokes...?""
+20:sinni_trinary_why_opt3:Eat more snacks.","Sinni trinary vignette; supplied November 30, 2026. Page 2/2."
+chiefNavigatorSinniVignetteTrinaryWhyOpt3Snacked,ChiefNavigatorSinniVignette_sinni_trinary_why_opt3,$chiefNavigatorSinniTrinarySnack1,"$chiefNavigatorSinniTrinarySnack2 = true
+FireAll ChiefNavigatorSinniVignette_sinni_trinary_garcia",,,"Sinni stellar-system vignette option alias; records the second snack after the first. Supplied November 30, 2026."
+chiefNavigatorSinniVignetteTrinaryWhyOpt3,ChiefNavigatorSinniVignette_sinni_trinary_why_opt3,!$chiefNavigatorSinniTrinarySnack1,FireAll ChiefNavigatorSinniVignette_sinni_trinary_garcia,,,"Sinni stellar-system vignette option alias; supplied November 30, 2026."
+chiefNavigatorSinniVignetteTrinaryFluid,ChiefNavigatorSinniVignette_sinni_trinary_fluid,,FireAll ChiefNavigatorSinniVignette_sinni_trinary_garcia_2,"""Captain."" Sinni picks out another snack. ""It is a fluid approximation model. Written about four hundred cycles ago.""",,"Sinni trinary vignette; supplied November 30, 2026."
+chiefNavigatorSinniVignetteTrinaryGarcia,ChiefNavigatorSinniVignette_sinni_trinary_garcia,,FireAll ChiefNavigatorSinniVignette_sinni_trinary_garcia_2,Sinni nods.,,"Sinni trinary vignette; supplied November 30, 2026."
+chiefNavigatorSinniVignetteTrinaryGarcia2,ChiefNavigatorSinniVignette_sinni_trinary_garcia_2,,,"""Garcia applies the relativistic correction after each fluid step.""
 
 Enya folds her arms.
 
 ""Of course. The difference is negligible.""
 
-""For most problems, yes. But for here...""
+""Ordinarily.""
 
 Sinni opens her version beside the standard model.
 
-""In a three-body system, it doesn't stay negligible.""","0:sinni_trinary_relativity:""So you took relativity into account earlier.""
+""I incorporated the correction into the fluid step itself.""
+
+She advances both models.
+
+""Here, the difference does not remain negligible.""","0:sinni_trinary_relativity:""So you took relativity into account earlier.""
 10:sinni_trinary_relativity_lost:""I'm lost.""
-20:sinni_trinary_relativity_groan:Groan and rub your head. It hurts even looking at these equations.",Sinni stellar-system vignette dialogue.
-chiefNavigatorSinniVignetteTrinaryRelativityLost,ChiefNavigatorSinniVignette_sinni_trinary_relativity_lost,,FireAll ChiefNavigatorSinniVignette_sinni_trinary_relativity,,,Unique option ID for an authored converging response.
-chiefNavigatorSinniVignetteTrinaryRelativityGroan,ChiefNavigatorSinniVignette_sinni_trinary_relativity_groan,,FireAll ChiefNavigatorSinniVignette_sinni_trinary_relativity,,,Unique option ID for an authored converging response.
-chiefNavigatorSinniVignetteTrinaryRelativity,ChiefNavigatorSinniVignette_sinni_trinary_relativity,,,"Sinni advances both models.
+20:sinni_trinary_relativity_snack:Eat more snacks.","Sinni trinary vignette; supplied November 30, 2026."
+chiefNavigatorSinniVignetteTrinaryRelativityLost,ChiefNavigatorSinniVignette_sinni_trinary_relativity_lost,,FireAll ChiefNavigatorSinniVignette_sinni_trinary_relativity,,,"Sinni stellar-system vignette option alias; supplied November 30, 2026."
+chiefNavigatorSinniVignetteTrinaryRelativitySnackFull,ChiefNavigatorSinniVignette_sinni_trinary_relativity_snack,$chiefNavigatorSinniTrinarySnack2,"$chiefNavigatorSinniTrinaryFull = true
+FireAll ChiefNavigatorSinniVignette_sinni_trinary_relativity",,,"Sinni stellar-system vignette option alias; the third snack after the first two unlocks the full-snack option. Supplied November 30, 2026."
+chiefNavigatorSinniVignetteTrinaryRelativitySnack,ChiefNavigatorSinniVignette_sinni_trinary_relativity_snack,!$chiefNavigatorSinniTrinarySnack2,FireAll ChiefNavigatorSinniVignette_sinni_trinary_relativity,,,"Sinni stellar-system vignette option alias; supplied November 30, 2026."
+chiefNavigatorSinniVignetteTrinaryRelativity,ChiefNavigatorSinniVignette_sinni_trinary_relativity,,"ChiefNavigatorSinniIllustrationCMD chief_navigator_sinni_trinary ""Artist's impression of the triple-star system TIC 470710327"" ""Image: Nora Eisner / NASA, Planet Hunters TESS""","Sinni overlays the gravitational fields of the three stars. Three immensely deep wells appear, moving about one another. She restores the projected course of your fleet and advances the simulation to your arrival at the jump point.
 
-At first, the three stars look identical in each. But then, the inner pair make a close passage. Their outer envelopes deform.
+Two little fleet markers come to rest at considerably different addresses in the heavens.","0:sinni_trinary_difference:""That's a pretty big difference.""","Sinni trinary vignette; supplied November 30, 2026."
+chiefNavigatorSinniVignetteTrinaryDifference,ChiefNavigatorSinniVignette_sinni_trinary_difference,,,"""Yes. The Domain solution puts us here.""
 
-The difference is impossible to see until Sinni magnifies it.
+Sinni traces the distance between the two markers with her finger.
 
-""Relativity changes the pressure gradient.""
+""I expect us to arrive here.""
 
-Another timestep.
+Enya draws the projection towards herself and takes several measurements, occasionally soliciting a figure from Sinni.
 
-""That changes the flow.""
+""Four hundred hours clear of the stellar turbulence,"" she mutters.
 
-Another.
+The redness has gone from the old woman's face.","0:sinni_trinary_bad:""When did you write this?""","Sinni trinary vignette; supplied November 30, 2026."
+chiefNavigatorSinniVignetteTrinaryBad,ChiefNavigatorSinniVignette_sinni_trinary_bad,,,"""For my thesis in Celestial Physics at Eventide University, Captain.""
 
-""The next step starts from a different star.""
+She helps herself to another confection.
 
-Enya has stopped looking angry. The old woman steps closer to the display.","0:sinni_trinary_gravity:""And that changes our route?""",Sinni stellar-system vignette dialogue.
-chiefNavigatorSinniVignetteTrinaryGravity,ChiefNavigatorSinniVignette_sinni_trinary_gravity,,,"Sinni overlays the stars' mass distributions.
+Your former navigator stares at the model for a long while before taking up her stylus and striking out her own annotations, consulting the little figures in Sinni's model as she makes her amendments.","0:sinni_trinary_old_nav:""That's it?""","Sinni trinary vignette; supplied November 30, 2026."
+chiefNavigatorSinniVignetteTrinaryOldNav,ChiefNavigatorSinniVignette_sinni_trinary_old_nav,,FireAll ChiefNavigatorSinniVignette_sinni_trinary_old_nav_options,"""Hmph."" Enya strikes out another part of her notes. ""I know my betters when I see them.""
 
-The difference looks trivial. Then she overlays their gravitational fields. Three immensely deep wells appear, moving around one another.
+""I am not your better, Lieutenant Commander."" Sinni gestures towards the amended course. ""Just the route.""
 
-The divergence accelerates.","0:sinni_trinary_difference:""That's a pretty big difference.""",Sinni stellar-system vignette dialogue.
-chiefNavigatorSinniVignetteTrinaryDifference,ChiefNavigatorSinniVignette_sinni_trinary_difference,,,"""Yes.""
+""Hmph.""
 
-Sinni points toward the old solution.
+Sinni rises from her seat and, bringing her hands together within her wide sleeves, affords Enya a deep bow.
 
-""Because it puts us here.""
+""I look forward to continuing to learn from you, Lieutenant Commander.""
 
-Then to hers.
+Enya looks no less grouchy for the courtesy.",,"Sinni trinary vignette; supplied November 30, 2026."
+chiefNavigatorSinniVignetteTrinaryOldNavOptions,ChiefNavigatorSinniVignette_sinni_trinary_old_nav_options,,,,"0:sinni_trinary_replaced:""You could learn a thing or two as well, Enya.""
+10:sinni_trinary_both:""Good work. Both of you.""","Sinni trinary vignette option group; supplied November 30, 2026."
+chiefNavigatorSinniVignetteTrinaryOldNavSnack,ChiefNavigatorSinniVignette_sinni_trinary_old_nav_options,!$chiefNavigatorSinniTrinaryFull,,,20:sinni_trinary_end:Help yourself to another snack.,"Sinni trinary vignette option group; shown unless every snack was taken. Supplied November 30, 2026."
+chiefNavigatorSinniVignetteTrinaryOldNavFull,ChiefNavigatorSinniVignette_sinni_trinary_old_nav_options,$chiefNavigatorSinniTrinaryFull,,,20:sinni_trinary_end:You're full. Help yourself to another snack.,"Sinni trinary vignette option group; shown after every snack was taken. Supplied November 30, 2026."
+chiefNavigatorSinniVignetteTrinaryReplaced,ChiefNavigatorSinniVignette_sinni_trinary_replaced,,FireAll ChiefNavigatorSinniVignette_sinni_trinary_end,"""Captain, I liked you better before this new Chief Nav got here.""
 
-""We would actually be here.""
+Sinni takes another sip.",,"Sinni trinary vignette; supplied November 30, 2026."
+chiefNavigatorSinniVignetteTrinaryBoth,ChiefNavigatorSinniVignette_sinni_trinary_both,,FireAll ChiefNavigatorSinniVignette_sinni_trinary_end,"Enya shrugs, and Sinni inclines her head.",,"Sinni trinary vignette; supplied November 30, 2026."
+chiefNavigatorSinniVignetteTrinaryEnd,ChiefNavigatorSinniVignette_sinni_trinary_end,,,"The amended course propagates across the fleet to a succession of acknowledgement pings. Enya gathers her dataslate, casting one last look at Sinni's equations.
 
-The two markers are separated by an uncomfortable distance.
-
-""It's safer too,"" Enya mutters. ""We'd miss the worst of the stellar turbulence by almost four hundred hours.""
-
-The redness has gone from the elderly woman's face.","0:sinni_trinary_bad:""When did you write this?""",Sinni stellar-system vignette dialogue.
-chiefNavigatorSinniVignetteTrinaryBad,ChiefNavigatorSinniVignette_sinni_trinary_bad,,,"""When this humble navigator did her thesis at Eventide."" Sinni bows her head. ""Celestial physics. I enjoyed it.""
-
-Enya stares at her. A look of resignation spreads across the Lieutenant's face.
-
-Sinni reaches for a snack.","0:sinni_trinary_old_nav:""Of course you did.""",Sinni stellar-system vignette dialogue.
-chiefNavigatorSinniVignetteTrinaryOldNav,ChiefNavigatorSinniVignette_sinni_trinary_old_nav,,,"Your former chief navigator looks back at the approved route. Then at the one Sinni calculated.
-
-Enya is silent for several seconds.
-
-Then she deletes her route.","0:sinni_trinary_no_argument:""That's it? No argument?""",Sinni stellar-system vignette dialogue.
-chiefNavigatorSinniVignetteTrinaryNoArgument,ChiefNavigatorSinniVignette_sinni_trinary_no_argument,,,"Enya gives you an irritated look.
-
-""Changing course, commander.""
-
-She gestures toward Sinni's calculations.
-
-""I'm not stupid. I know when someone's better once I see it.""
-
-Sinni lowers her cup slightly.
-
-""I am not your better, Lieutenant Commander.""
-
-Sinni gestures toward the two routes.
-
-""Just the route.""
-
-""Hmph."" Enya grumbles.
-
-Sinni gets up from her seat and raises her wide canton sleeves, bowing her head deeply.
-
-""I look forward to continuing to learn from you, Lieutenant Commander. Senior partner.""","0:sinni_trinary_replaced:""You could learn a thing or two as well, Enya.""
-10:sinni_trinary_both:""Good work. Both of you.""
-20:sinni_trinary_math:""I understood none of that.""",Sinni stellar-system vignette dialogue.
-chiefNavigatorSinniVignetteTrinaryReplaced,ChiefNavigatorSinniVignette_sinni_trinary_replaced,,FireAll ChiefNavigatorSinniVignette_sinni_trinary_end,"Enya scowls, rolling her eyes.
-
-""Kid, I liked you better before this new Chief Nav got here.""
-
-Sinni takes another sip.
-
-""Mm.""",,Sinni stellar-system vignette dialogue.
-chiefNavigatorSinniVignetteTrinaryBoth,ChiefNavigatorSinniVignette_sinni_trinary_both,,FireAll ChiefNavigatorSinniVignette_sinni_trinary_end,"Enya shrugs.
-
-Sinni inclines her head.
-
-Neither says anything else.",,Sinni stellar-system vignette dialogue.
-chiefNavigatorSinniVignetteTrinaryMath,ChiefNavigatorSinniVignette_sinni_trinary_math,,FireAll ChiefNavigatorSinniVignette_sinni_trinary_end,"Sinni looks at you.
-
-""Three suns.""
-
-She points toward the old route.
-
-""Official math.""
-
-Then toward hers.
-
-""Optimized.""",,Sinni stellar-system vignette dialogue.
-chiefNavigatorSinniVignetteTrinaryEnd,ChiefNavigatorSinniVignette_sinni_trinary_end,,,"The corrected route propagates across the fleet.
-
-Acknowledgement pings from the other ships' navigators flicker on the nav console. Outside the command opticals, three suns continue their slow dance around one another.
-
-Enya gathers her dataslate.
-
-Before leaving, she glances once more at Sinni's equations.
-
-""Send me the source, Chief Nav.""
-
-Sinni bows her head again.
+""Send me the source, Chief.""
 
 ""Of course, Lieutenant Commander.""
 
-Enya looks down, picks up the plate of snacks and stomps out of the room.
+Enya snatches up the plate of confections and stomps out of the room. Sinni watches her go, exchanges a look with you, and reaches across the table for Enya's untouched tea.
 
-Sinni watches her go, then locks eyes with you.
+[skill gained: three-body propagation: -10% survey cost.]",0:complete_trinary:Continue.,"Sinni trinary vignette; supplied November 30, 2026."
+chiefNavigatorSinniVignetteAllTypesComplete,ChiefNavigatorSinniVignette_sinni_all_types_complete,,,"Everyone has their favorite spot on the ship. On starships where hundreds, even thousands of people are crammed into a volume that could barely fit a tenth of them comfortably, space is at a premium. So the crew get both creative and territorial. Deckhands plant themselves in 'their spot' in the mess hall. Officers while away the hours in their marked spots in the ship's gymnasium. Even you, the Captain, barely have enough space to stretch your legs in your private quarters. In the less frequented recesses of the ship, choice little patches of deck change hands through an entirely unofficial system of inheritance. A retiring petty officer might bequeath his favorite alcove to a junior rating, who would defend his newfound estate with considerable zeal. Sailing through these unknown seas, your 'space' is your home, your sanctuary and your treasure.",0:chief_navigator_auto_page_chief_navigator_sinni_vignette_all_types_complete_2:Continue.,Sinni stellar-system vignette dialogue. Auto-paged 1/5.
+chiefNavigatorSinniVignetteAllTypesCompletePage2,ChiefNavigatorSinniVignette_chief_navigator_auto_page_chief_navigator_sinni_vignette_all_types_complete_2,,,"Which is why you know where to find Sinni. This is her spot.
 
-She then reaches across the table to take Enya's untouched cup of tea.",0:complete_trinary:Continue.,Sinni stellar-system vignette dialogue.
-chiefNavigatorSinniVignetteAllTypesComplete,ChiefNavigatorSinniVignette_sinni_all_types_complete,,,"Later, you find Sinni at the navigation hub.
+You find her sitting in a dusty alcove on the observation deck, attending to something on her dataslate. The shipboard property market places remarkably little value on this particular piece of real estate. It's a circuitous walk from the mess hall, farther still from the crew quarters, and the less said of the trips to the nearest head, the better.
 
-Her personal chart is open on the console.
+The opticals overhead do afford a remarkable view, however.",0:chief_navigator_auto_page_chief_navigator_sinni_vignette_all_types_complete_3:Continue.,Automatic runtime continuation 2/5 for chiefNavigatorSinniVignetteAllTypesComplete.
+chiefNavigatorSinniVignetteAllTypesCompletePage3,ChiefNavigatorSinniVignette_chief_navigator_auto_page_chief_navigator_sinni_vignette_all_types_complete_3,,,"Sinni has made herself quite at home here. Her shoes are neatly arranged against the bulkhead, her flask within arm's reach. Above her dataslate hangs a familiar chart, considerably more elaborate than when you first saw it.
 
 Nebula.
 
@@ -1060,171 +1077,108 @@ Main-sequence star.
 
 Giant star.
 
-Trinary system.
+Trinary system.",0:chief_navigator_auto_page_chief_navigator_sinni_vignette_all_types_complete_4:Continue.,Automatic runtime continuation 3/5 for chiefNavigatorSinniVignetteAllTypesComplete.
+chiefNavigatorSinniVignetteAllTypesCompletePage4,ChiefNavigatorSinniVignette_chief_navigator_auto_page_chief_navigator_sinni_vignette_all_types_complete_4,,,"Beside each entry is a system name, a date, and a little link to her personal logs. Some have accumulated a considerable body of supplementary material: sketches, photographs, observations of a decidedly unprofessional nature.
 
-Beside each entry is a system name, a date, and a small link to her personal logs.
-
-Sinni adds the last one.
-
-She stares at the completed list for a while.","0:sinni_all_types_all:""That's all of them.""
+Sinni fills in the last entry and lays her stylus across her lap. For once, she seems content to leave a chart alone.","0:sinni_all_types_all:""That's all of them.""
 10:sinni_all_types_finished:""You finally finished it.""
-20:sinni_all_types_silent:Say nothing.",Sinni stellar-system vignette dialogue.
+20:sinni_all_types_silent:Say nothing.",Automatic runtime continuation 4/5 for chiefNavigatorSinniVignetteAllTypesComplete.
 chiefNavigatorSinniVignetteAllTypesAll,ChiefNavigatorSinniVignette_sinni_all_types_all,,,"""Yes.""
 
-Sinni looks over the list again.","0:sinni_all_types_happy:""Happy?""",Sinni stellar-system vignette dialogue.
+Her eyes wander back up the list.","0:sinni_all_types_happy:""Happy?""",Sinni stellar-system vignette dialogue.
 chiefNavigatorSinniVignetteAllTypesFinished,ChiefNavigatorSinniVignette_sinni_all_types_finished,,,"""Mm.""
 
 She runs a finger down the entries.
 
 ""Every kind I wanted.""","0:sinni_all_types_happy:""Happy?""",Sinni stellar-system vignette dialogue.
-chiefNavigatorSinniVignetteAllTypesSilent,ChiefNavigatorSinniVignette_sinni_all_types_silent,,,"You remain beside her.
-
-After a while, Sinni speaks.
+chiefNavigatorSinniVignetteAllTypesSilent,ChiefNavigatorSinniVignette_sinni_all_types_silent,,,"For a while the two of you regard the little chart in silence.
 
 ""Done.""
 
 There is unmistakable satisfaction in her voice.","0:sinni_all_types_happy:""Happy?""",Sinni stellar-system vignette dialogue.
 chiefNavigatorSinniVignetteAllTypesHappy,ChiefNavigatorSinniVignette_sinni_all_types_happy,,,"""Very.""
 
-She says it immediately.
+The answer comes with a promptness ordinarily reserved for matters of navigation.
 
-Then she looks at you.
-
-The silence that follows lasts long enough to become slightly awkward.","0:sinni_all_types_thanks:""You're welcome.""
+She turns her head towards you. For a woman ordinarily untroubled by silence, she seems to be having some difficulty with this one.","0:sinni_all_types_thanks:""You're welcome.""
 10:sinni_all_types_thanks_2:""You can just say thank you, Sinni.""
 20:sinni_all_types_worth:""Worth the detour?""",Sinni stellar-system vignette dialogue.
 chiefNavigatorSinniVignetteAllTypesThanksAlias,ChiefNavigatorSinniVignette_sinni_all_types_thanks_2,,FireAll ChiefNavigatorSinniVignette_sinni_all_types_thanks,,,Unique option ID for an authored converging response.
-chiefNavigatorSinniVignetteAllTypesThanks,ChiefNavigatorSinniVignette_sinni_all_types_thanks,,,"Sinni turns toward you and clasps her hands before her.
-
-Then she bows deeply.
+chiefNavigatorSinniVignetteAllTypesThanks,ChiefNavigatorSinniVignette_sinni_all_types_thanks,,,"Sinni puts aside her slate and gets to her feet. Bringing her hands together within her sleeves, she affords you a deeper bow than is customary even for her.
 
 ""$chiefNavigatorSinniPlayerTitle... my deepest gratitude.""
 
-A pause.
+When she raises her head, she meets your eyes.
 
-""For all of them.""
+""For all of them. It has been my honor to be in your service.""
 
-She raises her head.
-
-""It has been my honor to be in your service.""","0:sinni_all_types_end:""Then what's next?""",Sinni stellar-system vignette dialogue.
-chiefNavigatorSinniVignetteAllTypesWorth,ChiefNavigatorSinniVignette_sinni_all_types_worth,,,"""Yes.""
-
-No hesitation.
-
-She looks toward the final entry.
-
-""Very.""","0:sinni_all_types_end:""Then what's next?""",Sinni stellar-system vignette dialogue.
+Her gaze returns to the little collection of places and dates.","0:sinni_all_types_end:""Then what's next?""",Sinni stellar-system vignette dialogue.
+chiefNavigatorSinniVignetteAllTypesWorth,ChiefNavigatorSinniVignette_sinni_all_types_worth,,FireAll ChiefNavigatorSinniVignette_sinni_all_types_thanks,"""Yes.""",,Sinni stellar-system vignette dialogue.
 chiefNavigatorSinniVignetteAllTypesEnd,ChiefNavigatorSinniVignette_sinni_all_types_end,,FireAll ChiefNavigatorSinniVignette_sinni_all_types_end_options,"""Next...""
 
-Sinni hesitates.
+Sinni considers the question for a while. Her attention wanders from the chart to the stars beyond the observation ports.
 
-Then she looks back at the chart.
-
-""I'd like to explore more. By your will, of course.""
-
-She runs a finger over the list.
+""I'd like to explore more.""
 
 ""Every system is different. Every star. Even two of the same kind aren't the same place.""
 
-Her gaze drifts toward the command opticals.
+She looks out upon the firmament.
 
-""Then... I'd like to go beyond the Sector.""
-
-A pause.
-
-""New lands.""",,Sinni stellar-system vignette dialogue.
+""And then... beyond the Sector. New worlds.""",,Sinni stellar-system vignette dialogue.
 chiefNavigatorSinniVignetteAllTypesEndOptions,ChiefNavigatorSinniVignette_sinni_all_types_end_options,,,,"0:sinni_explore:""I want to see that too.""
 20:sinni_fob_ithaca:""There's the Orion Knot. We'll figure out its secrets.""
 30:sinni_stay:""First, we have work to do in the Persean Sector.""",Ordinary completion responses.
-chiefNavigatorSinniVignetteAllTypesEndSecret,ChiefNavigatorSinniVignette_sinni_all_types_end_options,$chiefNavigatorSinniDevouredRingPathKnown == true,,,"10:sinni_explore_2:""Beyond even the Orion Knot. We'll see the entire universe. (Sinni Story Quest Completed).""",Secret response available only after recovering the Devoured Ring route information; never advertised by Intel.
-chiefNavigatorSinniVignetteExplore,ChiefNavigatorSinniVignette_sinni_explore,,FireAll ChiefNavigatorSinniVignette_sinni_all_types_close,"Sinni's expression brightens.
-
-Not dramatically. With her, it never is.
-
-But the slightest of smiles stays.
+chiefNavigatorSinniVignetteAllTypesEndSecret,ChiefNavigatorSinniVignette_sinni_all_types_end_options,$chiefNavigatorSinniDevouredRingPathKnown == true,,,"10:sinni_explore_2:""Beyond even the Orion Knot. We'll see the entire universe.""",Secret response available only after recovering the Devoured Ring route information; never advertised by Intel.
+chiefNavigatorSinniVignetteExplore,ChiefNavigatorSinniVignette_sinni_explore,,FireAll ChiefNavigatorSinniVignette_sinni_all_types_close,"The corners of Sinni's mouth lift a little, and for once the expression persists.
 
 ""Then I hope to remain your navigator for a long time.""
 
-She looks back toward the command opticals.
+She looks out through the observation ports.
 
-""There are still many systems in the Sector I have never seen.""
+""There are still many systems in the Sector I have never seen. And after those...""
 
-A pause.
-
-""And after those...""
-
-She leaves the sentence unfinished.",,Sinni stellar-system vignette dialogue.
-chiefNavigatorSinniVignetteExplore2,ChiefNavigatorSinniVignette_sinni_explore_2,,FireAll ChiefNavigatorSinniVignette_sinni_all_types_close,"You can't see Sinni's face.
-
-Then there is a blur of brown and silver that lurches toward you.
-
-Sinni's wide sleeves envelop your head. You can't see, you can barely hear... all you can sense is the smell of osmanthus.
+She leaves the thought unfinished.",,Sinni stellar-system vignette dialogue.
+chiefNavigatorSinniVignetteExplore2,ChiefNavigatorSinniVignette_sinni_explore_2,,FireAll ChiefNavigatorSinniVignette_sinni_all_types_close,"You don't quite catch the expression on Sinni's face before a blur of brown and silver comes lurching towards you. Her wide sleeves envelop your head. For a moment there is little else to your world but the smell of osmanthus.
 
 ""Captain... thank you.""
 
-When she pulls back, you swear you catch the flash of a wide, genuine smile.
+When she pulls away, you catch a glimpse of a broad smile. By the time she has arranged her hands within her sleeves, her usual composure has more or less returned.
 
-And then Sinni is back to clasping her hands, her face passive.",,Sinni stellar-system vignette dialogue.
-chiefNavigatorSinniVignetteFobIthaca,ChiefNavigatorSinniVignette_sinni_fob_ithaca,,,"Sinni nods.
+But there is an unmistakable glint in her eyes.",,Sinni stellar-system vignette dialogue.
+chiefNavigatorSinniVignetteFobIthaca,ChiefNavigatorSinniVignette_sinni_fob_ithaca,,,"""The Orion Knot.""
 
-""The Orion Knot.""
+Sinni moves her personal chart aside and opens a considerably older one beside it. Hundreds of navigational fixes describe a broken passage through the deep hyperspace beyond the Persean Sector.
 
-The completed chart disappears.
+You have seen this chart before.
 
-In its place, another opens.
-
-Old.
-
-Very old.
-
-Hundreds of navigational fixes trace a broken path away from the Persean Sector, scattered across hyperspace like breadcrumbs.",0:chief_navigator_auto_page_chief_navigator_sinni_vignette_fob_ithaca_2:Continue.,Sinni stellar-system vignette dialogue. Auto-paged 1/2.
-chiefNavigatorSinniVignetteFobIthacaPage2,ChiefNavigatorSinniVignette_chief_navigator_auto_page_chief_navigator_sinni_vignette_fob_ithaca_2,,,"You have seen this chart before.
-
-Helen's route.
-
-Sinni runs two fingers along the line.
+Helen Argyros's route.
 
 ""She sailed it the other way.""
 
-The path terminates at a point far beyond the Sector.
+Sinni follows the old navigational fixes with two fingers until she arrives at the farthest extremity of the chart.
 
-FOB ITHACA.
+FOB ITHACA.","0:sinni_fob_ithaca_2:""And we'd be following her route home.""",Sinni stellar-system vignette dialogue.
+chiefNavigatorSinniVignetteFobIthaca2,ChiefNavigatorSinniVignette_sinni_fob_ithaca_2,,FireAll ChiefNavigatorSinniVignette_sinni_all_types_close,"""In her footsteps. Backwards through time.""
 
-Sinni studies the name.","0:sinni_fob_ithaca_2:""And we'd be following her route home.""",Automatic runtime continuation 2/2 for chiefNavigatorSinniVignetteFobIthaca.
-chiefNavigatorSinniVignetteFobIthaca2,ChiefNavigatorSinniVignette_sinni_fob_ithaca_2,,FireAll ChiefNavigatorSinniVignette_sinni_fob_ithaca_4,"""In her footsteps. Backwards through time.""
+Sinni regards the old chart with a little smile.
 
-Sinni traces the route toward Ithaca.
+""I like that.""
 
-A faint smile.
+She enlarges the first surviving navigational fix along the route: the Orion Knot. You recognize in her expression the rather abrupt transition from recreation to matters of professional interest.
 
-""I like that.""",,Sinni stellar-system vignette dialogue.
-chiefNavigatorSinniVignetteFobIthaca4,ChiefNavigatorSinniVignette_sinni_fob_ithaca_4,,FireAll ChiefNavigatorSinniVignette_sinni_all_types_close,"She zooms in on the first surviving point along the route.
-
-The Orion Knot.
-
-For a moment, all trace of her earlier relaxation is gone.
-
-Your chief navigator is back at work.
-
-""I'll prepare the passage.""",,Sinni stellar-system vignette dialogue.
+""I've already begun plotting a course.""",,Sinni stellar-system vignette dialogue.
 chiefNavigatorSinniVignetteStay,ChiefNavigatorSinniVignette_sinni_stay,,FireAll ChiefNavigatorSinniVignette_sinni_all_types_close,"""Of course.""
 
-There is no disappointment in her voice.
-
-Sinni looks back toward the completed chart.
-
-A pause.
+There is no disappointment in her voice. She returns her attention to the completed chart, evidently content with how far you've come already.
 
 ""We have time.""",,Sinni stellar-system vignette dialogue.
-chiefNavigatorSinniVignetteAllTypesClose,ChiefNavigatorSinniVignette_sinni_all_types_close,,,"Sinni closes the chart.
+chiefNavigatorSinniVignetteAllTypesClose,ChiefNavigatorSinniVignette_sinni_all_types_close,,,"You chat a little while longer before taking your leave. Sinni closes her charts.
 
-Then, after a moment, opens it again.
-
-You pretend not to notice.
+As you round the corner, you catch a glimpse of her opening her personal chart again.
 
 [Quest completed: ONE MORE HORIZON]
 
-[Reward gained: +1 base Burn level. In hyperspace, your fleet's burn can exceed the usual limit of 20, up to 30.]",0:complete_one_more_horizon:Continue.,Sinni stellar-system vignette dialogue.
+[Reward gained: +2 base Burn level. Hyperspace burn limit raised to 30.]",0:complete_one_more_horizon:Continue.,Sinni stellar-system vignette dialogue.
 chiefNavigatorSinniVignetteNebulaNavigate,ChiefNavigatorSinniVignette_sinni_nebula_navigate,,,"""The sea. This.""
 
 She indicates a series of faint lines.
@@ -1235,7 +1189,7 @@ Another bank of dust rolls across the enhanced opticals, swallowing several dist
 
 ""We stride forward by the last light in our path.""
 
-+[skill gained: nebula plotting: -1% sensor profile.]",100:complete_nebula:Continue.,Sinni stellar-system vignette dialogue.
++[skill gained: nebula plotting: -10% sensor profile.]",100:complete_nebula:Continue.,Sinni stellar-system vignette dialogue.
 chiefNavigatorSinniVignetteBlackHoleFarSide,ChiefNavigatorSinniVignette_sinni_black_hole_far_side,,,"""Behind it.""
 
 She traces the arc with one finger.
@@ -5118,9 +5072,9 @@ chiefNavigatorBudaiSalvageExtractChief,ChiefNavigatorBudaiSalvage_extract_salvag
 
 A single modularized Heavy Adjudicator is transferred to the fleet's weapon stores. Its improvised mounting frame is jerry-rigged to fit standard large ballistic hardpoints.",0:complete:Continue.,Awards exactly one mountable Heavy Adjudicator without Isa's assistance.
 chiefNavigatorBudaiSalvageComplete,ChiefNavigatorBudaiSalvage_complete,,DismissDialog,,,Closes the one-time post-Budai salvage scene.
-
-
 chiefNavigatorHegemonyBaseDenied,ChiefNavigatorHegemonyBaseDenied,,ShowDefaultVisual,"The Hegemony Expeditionary Fleet denies your ship entry to its forward base.","0:leave:Leave.",Occupied expedition base placeholder.
+
+
 chiefNavigatorMenelausLaborFourReportEating,DialogOptionSelected,$option == chief_navigator_menelaus_labor_four_report_eating,FireAll ChiefNavigatorMenelausLaborFourReportUncertain,,,"Supplied Labor IV debrief / Labor V dialogue, November 11, 2026."
 chiefNavigatorMenelausLaborFourReportDoing,DialogOptionSelected,$option == chief_navigator_menelaus_labor_four_report_doing,FireAll ChiefNavigatorMenelausLaborFourReportUncertain,,,"Supplied Labor IV debrief / Labor V dialogue, November 11, 2026."
 chiefNavigatorMenelausLaborFourReportUncertain,ChiefNavigatorMenelausLaborFourReportUncertain,,,"""Deconstructing. That is their modus operandi.""

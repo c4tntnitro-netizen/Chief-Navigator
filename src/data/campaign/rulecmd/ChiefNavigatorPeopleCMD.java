@@ -1,6 +1,7 @@
 package data.campaign.rulecmd;
 
 import chiefnavigator.quest.AviciHabitatEncounter;
+import chiefnavigator.quest.BudaiSalvageDialogPlugin;
 import chiefnavigator.quest.ConversationPortraits;
 import chiefnavigator.quest.FobIthacaContacts;
 import chiefnavigator.quest.MenelausTrial;
@@ -59,6 +60,8 @@ public final class ChiefNavigatorPeopleCMD extends BaseCommandPlugin {
                 person = Global.getSector().getPlayerPerson();
             } else if ("sara".equals(role)) {
                 person = saraPortrait();
+            } else if ("isa".equals(role)) {
+                person = BudaiSalvageDialogPlugin.createIsaPortrait();
             } else if ("contact".equals(role)) {
                 Object context = dialog.getPlugin() == null
                         ? null : dialog.getPlugin().getContext();

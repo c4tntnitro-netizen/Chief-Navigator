@@ -43,6 +43,54 @@ M. Robberto (STScI). The full composite credit above is also displayed directly
 below the artwork in the dialogue UI. This third-party image is excluded from
 the project's MIT grant; retain its attribution and source when distributing.
 
+## Sinni's stellar navigation illustrations
+
+These astronomical illustrations are used in Sinni's black hole, neutron star,
+white dwarf and main-sequence encounters. The first three originals and their
+conversion notes are in
+`graphics/source/sinni_stellar_vignettes_20261123`. They are excluded from the
+project's MIT grant; retain their attribution, sources and licences when
+distributing.
+
+**Black hole** (`graphics/illustrations/chief_navigator_sinni_black_hole.png`)
+"Black Hole with Accretion Disk Visualization" (2024)
+Credit: NASA/JPL-Caltech/R. Hurt (IPAC)
+Source: [svs.gsfc.nasa.gov/14619](https://svs.gsfc.nasa.gov/14619)
+Usage: [NASA Image and Media Usage Guidelines](https://www.nasa.gov/nasa-brand-center/images-and-media/)
+
+**Neutron star** (`graphics/illustrations/chief_navigator_sinni_neutron_star.png`)
+"Artist's impression of merging neutron stars" (2017)
+Credit: ESO/L. Calçada/M. Kornmesser
+Source: [eso.org/public/images/eso1733a](https://www.eso.org/public/images/eso1733a/)
+License: [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/).
+Changes: converted from WebP to PNG and resized to 777 × 512.
+
+**White dwarf** (`graphics/illustrations/chief_navigator_sinni_white_dwarf.png`)
+"Polluted White Dwarf (Artist's Concept)", PIA22084
+Credit: NASA/JPL-Caltech
+Source: [photojournal.jpl.nasa.gov/catalog/PIA22084](https://photojournal.jpl.nasa.gov/catalog/PIA22084)
+Usage: [NASA Image and Media Usage Guidelines](https://www.nasa.gov/nasa-brand-center/images-and-media/)
+
+**Main-sequence star** (`graphics/illustrations/chief_navigator_sinni_main_sequence.jpg`)
+"Artist's impression of a Sun-like star" (a planet orbiting a solar-type star in Messier 67, ESO eso1402a)
+Credit: ESO/L. Calçada
+License: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+Source: [ESO eso1402a](http://www.eso.org/public/images/eso1402a/)
+Changes: cropped to 8:5 and resized to 1600 x 1000. The original is `graphics/source/main_sequence_star_20261126/eso1402a_artist_impression_original.jpg`. The previous NASA SDO image is kept at `graphics/source/main_sequence_star_20261126/nasa_sdo_aia_previous_illustration_source.jpg`.
+
+**Giant or massive star** (`graphics/illustrations/chief_navigator_sinni_red_supergiant.png` and `chief_navigator_sinni_blue_supergiant.png`)
+"Artist's impression of the red supergiant star Antares" (ESO eso1726b)
+Credit: ESO/M. Kornmesser
+License: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+Source: [ESO eso1726b](https://www.eso.org/public/images/eso1726b/)
+Changes: cropped to 8:5 and resized to 819 x 512. The blue copy, shown for blue giants and blue supergiants, is recolored to a single blue hue with reduced saturation. Built by `tools/build_sinni_giant_trinary_illustrations.py` from the supplied copy at `graphics/source/sinni_giant_trinary_20261130/red_sun_supplied.png`.
+
+**Trinary star system** (`graphics/illustrations/chief_navigator_sinni_trinary.png`)
+Artist's impression of the triple-star system TIC 470710327
+Credit: Nora Eisner
+Source: NASA / Planet Hunters TESS, [science.nasa.gov](https://science.nasa.gov/science-research/astrophysics/puzzling-triple-star-system-found-by-citizen-scientists-working-on-planet-hunters-tess/)
+Changes: cropped to 8:5 (778 x 486). Built by `tools/build_sinni_giant_trinary_illustrations.py` from the supplied copy at `graphics/source/sinni_giant_trinary_20261130/trinary_supplied.png`.
+
 ## Music
 
 All music in `sounds/music/`, including runtime Ogg files, retained MP3s,

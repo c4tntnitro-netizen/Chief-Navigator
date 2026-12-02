@@ -122,29 +122,6 @@ public final class SinniVignetteOverlapRegression {
                 "The census must stay independent of completion state");
     }
 
-    static void checkMainSequenceRewardOverlap() throws Exception {
-        SinniKiteRewardRegression.Fixture f = new SinniKiteRewardRegression.Fixture();
-        StarSystemAPI original = f.home.api;
-        f.home.api = (StarSystemAPI) Proxy.newProxyInstance(
-                StarSystemAPI.class.getClassLoader(), new Class<?>[] {StarSystemAPI.class},
-                (proxy, method, args) -> {
-                    if (method.getName().equals("getSecondary")
-                            || method.getName().equals("getTertiary")) return f.home.star;
-                    return method.invoke(original, args);
-                });
-        f.player.location = f.home.api;
-        SinniSystemVignetteScript.invalidateSightseeingCache();
-        check(SinniSystemVignetteScript.getRequiredSightseeingCount() == 2,
-                "Three main-sequence stars must count Main Sequence once alongside Trinary");
-        f.saved.values.remove(f.spawned);
-        f.saved.values.put("$chief_navigator_sinni_vignette_complete_main_sequence", true);
-        f.tick();
-        check(Boolean.TRUE.equals(f.saved.values.get(f.spawned))
-                        && Boolean.TRUE.equals(f.saved.values.get(f.invalid))
-                        && f.factoryCalls == 0,
-                "Main-sequence reward must recognize a trinary match and preserve its existing-claim guard");
-    }
-
     static void checkNebulaCenters() {
         enter(SinniSystemVignetteRegression.system("native_nebula",
                 "nebula_center_average", true, false, false,
@@ -187,7 +164,6 @@ public final class SinniVignetteOverlapRegression {
             checkMixedTrinary();
             checkNebulaCenters();
             checkBespokeAndCoreIsolation();
-            checkMainSequenceRewardOverlap();
             System.out.println("Overlapping category selection, committed progress, census, reload and reward checks passed.");
         } finally {
             Global.setSettings(settings);
