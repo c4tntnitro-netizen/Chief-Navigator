@@ -32,7 +32,6 @@ The illustrations are credited under each picture, in the README and in `THIRD_P
 ## Known issues
 
 - Lieutenant Enya is created with the rank Lieutenant while the trinary scene calls her Lieutenant Commander.
-- The two burn-push issues listed for 0.6.6 remain.
 
 ## Verification
 
