@@ -56,7 +56,7 @@ def main():
 
     selected = {"mod_info.json", "README.md", "LICENSE", "THIRD_PARTY_NOTICES.md",
                 "jars/ChiefNavigator.jar", "sounds/chief_navigator/AUDIO_SOURCES.md",
-                "chief_navigator.version"}
+                "chief_navigator.version", "changelog.txt"}
     # Version Checker and LunaLib compare this file with the copy on GitHub
     # main, so it must name the version being released.
     version_file = json.loads(content("chief_navigator.version").decode("utf-8-sig"))

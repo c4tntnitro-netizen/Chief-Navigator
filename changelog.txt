@@ -1,0 +1,39 @@
+Version 0.6.7
+- Rewrote Sinni's stellar vignettes and added new ones, with illustrations.
+- New and stronger vignette rewards.
+
+Version 0.6.6
+- One More Horizon lets hyperspace burn go up to 30.
+- Faster Sanzu clouds, with a LunaLib setting to turn them off.
+- New nebula vignette.
+
+Version 0.6.5
+- Performance fixes.
+
+Version 0.6.4
+- Performance fixes.
+- One More Horizon is now a checklist.
+- Research components can't be sold or stored by mistake.
+
+Version 0.6.3
+- Reworked the Ithaca Odyssey into a carrier.
+
+Version 0.6.2
+- Added the Onslaught (ITH), claimed from Aias Kleon after Labor V.
+- New Bouvo Olympus visuals.
+
+Version 0.6.1
+- Budai fixes.
+
+Version 0.6.0
+- New requirements for recruiting Sinni, and she starts with two unique skills.
+- Rewrote most of the story dialogue.
+- Renamed three systems: Lacedaemon, Anatolia and Bouvo Olympus.
+- New Avici enemies, a seventh research station and a new Ithaca upgrade.
+- Labor V fixes.
+- Many bug and compatibility fixes.
+
+Version 0.5.1
+- Can be added to an existing campaign.
+- Smaller download.
+- Bug fixes.
