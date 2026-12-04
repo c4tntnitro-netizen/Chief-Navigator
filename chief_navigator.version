@@ -1,6 +1,8 @@
 {
   "masterVersionFile": "https://raw.githubusercontent.com/c4tntnitro-netizen/Chief-Navigator/main/chief_navigator.version",
   "modName": "Chief Navigator",
+  "modThreadId": "36134",
+  "directDownloadURL": "https://github.com/c4tntnitro-netizen/Chief-Navigator/releases/latest",
   "changelogURL": "https://raw.githubusercontent.com/c4tntnitro-netizen/Chief-Navigator/main/changelog.txt",
   "modVersion": {
     "major": 0,
