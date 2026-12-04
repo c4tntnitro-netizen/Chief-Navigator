@@ -1,0 +1,9 @@
+{
+  "masterVersionFile": "https://raw.githubusercontent.com/c4tntnitro-netizen/Chief-Navigator/main/chief_navigator.version",
+  "modName": "Chief Navigator",
+  "modVersion": {
+    "major": 0,
+    "minor": 6,
+    "patch": 7
+  }
+}

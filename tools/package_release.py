@@ -55,7 +55,16 @@ def main():
         return data
 
     selected = {"mod_info.json", "README.md", "LICENSE", "THIRD_PARTY_NOTICES.md",
-                "jars/ChiefNavigator.jar", "sounds/chief_navigator/AUDIO_SOURCES.md"}
+                "jars/ChiefNavigator.jar", "sounds/chief_navigator/AUDIO_SOURCES.md",
+                "chief_navigator.version"}
+    # Version Checker and LunaLib compare this file with the copy on GitHub
+    # main, so it must name the version being released.
+    version_file = json.loads(content("chief_navigator.version").decode("utf-8-sig"))
+    mv = version_file["modVersion"]
+    checker_version = f'{mv["major"]}.{mv["minor"]}.{mv["patch"]}'
+    if checker_version != metadata["version"]:
+        raise SystemExit(f"chief_navigator.version says {checker_version}, "
+                         f"mod_info.json says {metadata['version']}")
     selected.update(name for name in committed if name.startswith("data/"))
     selected.update(name for name in committed if name.startswith("docs/") and name.endswith(".md"))
     images = set()
