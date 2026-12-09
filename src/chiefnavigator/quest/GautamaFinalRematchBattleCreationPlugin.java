@@ -708,7 +708,7 @@ public final class GautamaFinalRematchBattleCreationPlugin
             extends ThreatShipConstructionScript {
         private MirrorConstructionSmoke(
                 ShipAPI mirror, ShipAPI swarm, float duration) {
-            super(null, swarm, 0f, duration);
+            super(null, -1f, swarm, 0f, duration); // RC10: -1 CR = vanilla default
             ship = mirror;
         }
 

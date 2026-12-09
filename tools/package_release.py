@@ -30,7 +30,8 @@ def main():
                     "history", "HEAD"], cwd=ROOT, check=True)
     metadata = json.loads((ROOT / "mod_info.json").read_text(encoding="utf-8-sig"))
     version = metadata["version"]
-    if not re.fullmatch(r"\d+\.\d+\.\d+", version):
+    # Hotfixes add a fourth number (0.6.7.1); Version Checker carries it in "patch".
+    if not re.fullmatch(r"\d+\.\d+\.\d+(?:\.\d+)?", version):
         raise SystemExit("A numeric release version is required")
     if metadata["jars"] != ["jars/ChiefNavigator.jar"]:
         raise SystemExit("Build the stable release jar before packaging")

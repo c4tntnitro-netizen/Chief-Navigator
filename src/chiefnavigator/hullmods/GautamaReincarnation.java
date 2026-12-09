@@ -553,7 +553,7 @@ public final class GautamaReincarnation {
     private static final class GautamaConstruction extends ThreatShipConstructionScript {
         private GautamaConstruction(String variantId, ShipAPI source,
                 float delay, float fadeInTime) {
-            super(variantId, source, delay, fadeInTime);
+            super(variantId, -1f, source, delay, fadeInTime); // RC10: -1 CR = vanilla default
         }
 
         @Override

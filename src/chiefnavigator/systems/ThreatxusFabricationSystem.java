@@ -140,7 +140,7 @@ public final class ThreatxusFabricationSystem extends BaseShipSystemScript {
             cloud.addMembers(cloud.getParams().initialMembers);
             // Only the disposable construction carrier becomes protected by the
             // native script. The Threatxus parent stays vulnerable and mobile.
-            ThreatShipConstructionScript construction = new ThreatShipConstructionScript(variant, carrier, 0f, CONSTRUCTION_TIME);
+            ThreatShipConstructionScript construction = new ThreatShipConstructionScript(variant, -1f, carrier, 0f, CONSTRUCTION_TIME); // RC10: -1 CR = vanilla default
             unit = construction.getShip();
             unit.getLocation().set(loc);
             unit.getVelocity().set(parent.getVelocity());

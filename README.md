@@ -1,5 +1,7 @@
 # Chief Navigator
 
+**Starsector RC10 hotfix (0.6.7.1):** Starsector 0.98.5a-RC10 changed how Threat ships are constructed. Gautama's reincarnation, Ungaikyo's reflections and Tetsu Kannon's factory now use the new construction call, which fixes the crash when Gautama is destroyed in the final Labor. This version requires Starsector 0.98.5a-RC10. See the [0.6.7.1 release notes](docs/RELEASE_NOTES_0.6.7.1.md).
+
 **Sinni's vignettes update (0.6.7):** Sinni's black hole, neutron star, white dwarf, main-sequence, giant and trinary scenes are rewritten, each with an illustration credited below it, and One More Horizon has a new closing scene. Every vignette reward is larger: Main Sequence now pays Gramato Sales income, Trinary lowers survey cost, a giant-star system sends pirates after you with a pristine Kite as the prize, and One More Horizon gives +2 base Burn. See the [0.6.7 release notes](docs/RELEASE_NOTES_0.6.7.md).
 
 **Hyperspace burn and Sanzu update (0.6.6):** Completing One More Horizon now lets your fleet's burn exceed 20 in hyperspace, up to 30. Ithaca's wall modules stay in place, Sanzu's clouds render about twice as fast with an optional LunaLib switch to turn them off, and Sinni's nebula vignette is a new scene ending with a NASA nebula image. See the [0.6.6 release notes](docs/RELEASE_NOTES_0.6.6.md).
@@ -12,10 +14,10 @@
 
 **Threat boss systems:** All three Gautama configurations retain native Extraction Protocol. Threatxus uses assault fabrication, while its special units carry Exodus Plague: twin tapered streams, independent jitter, 400 packets per activation, kinetic impacts and Defabricate conversion, with a twenty-second cooldown. The former standalone stream weapon and its old mission remain removed. See [system settings and verification](docs/EXODUS_PLAGUE.md).
 
-**Version 0.6.7 — Starsector 0.98.5a-RC7.**
+**Version 0.6.7.1 (hotfix) — Starsector 0.98.5a-RC10.**
 
-[Download Chief Navigator 0.6.7](https://github.com/c4tntnitro-netizen/Chief-Navigator/releases/tag/v0.6.7).
-See the [0.6.7 release notes](docs/RELEASE_NOTES_0.6.7.md).
+[Download Chief Navigator 0.6.7.1](https://github.com/c4tntnitro-netizen/Chief-Navigator/releases/tag/v0.6.7.1-hotfix).
+See the [0.6.7.1 release notes](docs/RELEASE_NOTES_0.6.7.1.md).
 
 **Peerless Skills is optional.** When it is enabled, finishing Menelaus's final Labor debrief grants one Peerless point. Train using **Peerless skills...** above vanilla skill reassignment or **Intel > Contacts > [your character] - Peerless training**. SiC uses the contact route; Menelaus and Sinni do not offer training.
 
@@ -40,7 +42,7 @@ The inherited concept and its decision boundaries are recorded in [docs/CONCEPT.
 ## Included content
 
 - Newly created Sinni starts at level 2 with an eight-level officer cap and her two permanent, initially non-elite skills. **Adept of the Waves** grants +50% maneuverability and +70/+40/+30/+25 su/second flat speed for frigates/destroyers/cruisers/capital ships; elite adds another +15 su/second and the native Helmsmanship-style zero-flux boost at any flux level while not generating flux or while venting/overloaded. **Adept of the Stars** reduces shield, armor and hull damage taken by 15%; elite grants +1 system charge, +25% charge regeneration, +25% system range and -33% system cooldown. Both stack with Helmsmanship and Systems Expertise, and support the normal officer elite upgrade. Existing saved Sinni characters retain their level, XP, skills, points and cap; no load-time skill or stat migration is applied.
-- Starsector `0.98.5a-RC7` compatibility
+- Starsector `0.98.5a-RC10` compatibility
 - Java mod plugin and priority bar quest introducing Sinni
 - Sinni's proposal appears at market bars after integrating a Janus Device into the fleet, completing the vanilla Hyperspace Topography ability tree (Generate Slipsurge at 700 points), and installing the THREAT-detection sensor calibration during the Onslaught Mk.I investigation. Carrying an unintegrated Janus Device does not qualify. It then remains an always-shown native `PortsideBarEvent` until accepted, with the normal thirty-day timeout after declining. Its creator is registered and repaired with the same lifecycle used by Hall of Triumph, while all dialogue remains authored in `rules.csv`; accepting adds her directly to the player's officer roster, creates a permanent callable Contacts-menu entry, and marks a private tea meeting at Eventide. Her contact briefing names the live quest objective and system and supplies a compass course from the player's current location. After the expedition arrives in the Orion Knot, her contact can launch a full-size custom chart menu of its six systems using the same dialog pattern as Hall of Triumph's Ship Gallery, without creating or selecting another Intel entry. The Eventide office briefing reveals the expedition details and marks Waypoint Troy only after the meeting is complete
 - A bounds-independent Orion Knot chart launched from Sinni's contact after arrival, drawn from the six authored systems' relative campaign coordinates and showing the player's position while inside the Knot
@@ -86,14 +88,14 @@ The inherited concept and its decision boundaries are recorded in [docs/CONCEPT.
 
 ## Installation
 
-Download `Chief-Navigator-0.6.7.zip` from
-[the 0.6.7 release](https://github.com/c4tntnitro-netizen/Chief-Navigator/releases/tag/v0.6.7)
+Download `Chief-Navigator-0.6.7.1.zip` from
+[the 0.6.7.1 hotfix release](https://github.com/c4tntnitro-netizen/Chief-Navigator/releases/tag/v0.6.7.1-hotfix)
 and extract its `Chief Navigator` folder into `Starsector/mods`.
 The mod folder must contain `mod_info.json` directly. When updating, replace
 the previous mod folder with the new one rather than merging its files.
 Install GraphicsLib 1.10.2 or newer and Combat Chatter 1.15.0 or newer, then
 enable Chief Navigator and those dependencies in the Starsector launcher.
-The included `jars/ChiefNavigator.jar` is already compiled for Starsector 0.98.5a-RC7 (Java 17).
+The included `jars/ChiefNavigator.jar` is already compiled for Starsector 0.98.5a-RC10 (Java 17).
 
 Chief Navigator can be enabled in an existing campaign. On its first load, the
 mod installs Waypoint Troy and the Orion Knot once, then saves a permanent

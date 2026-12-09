@@ -1,3 +1,7 @@
+Version 0.6.7.1 (hotfix)
+- Updated for Starsector 0.98.5a-RC10.
+- Fixed a crash when Gautama is destroyed in the final Labor.
+
 Version 0.6.7
 - Rewrote Sinni's stellar vignettes and added new ones, with illustrations.
 - New and stronger vignette rewards.
