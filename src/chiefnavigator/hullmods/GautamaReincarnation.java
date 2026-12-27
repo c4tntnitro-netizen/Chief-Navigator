@@ -1,5 +1,6 @@
 package chiefnavigator.hullmods;
 
+import chiefnavigator.compat.ThreatConstruction;
 import chiefnavigator.quest.BudaiMusic;
 import chiefnavigator.quest.FinalLaborMusic;
 import chiefnavigator.quest.OdysseyPredatorScript;
@@ -211,7 +212,7 @@ public final class GautamaReincarnation {
                     ConstructionSwarmSystemScript.BASE_CONSTRUCTION_TIME
                     + deploymentPoints
                     * ConstructionSwarmSystemScript.CONSTRUCTION_TIME_DP_MULT;
-            construction = new GautamaConstruction(
+            construction = GautamaConstruction.reincarnate(
                             GAUTAMA_VARIANT_ID,
                             constructionSwarm,
                             0f,
@@ -431,8 +432,7 @@ public final class GautamaReincarnation {
             state.musicStarted = true;
             BudaiMusic.playGautamaReincarnation();
         }
-        // The shared cue controller retries once after startup, not every
-        // frame. Construction and the live hull share this battle-local latch.
+        // Construction and the live hull share one start, even during deployment.
         BudaiMusic.maintainBattleMusic();
     }
 
@@ -550,10 +550,22 @@ public final class GautamaReincarnation {
     }
 
     /** Keeps vanilla construction intact but builds Gautama's effective armor linearly. */
-    private static final class GautamaConstruction extends ThreatShipConstructionScript {
+    private static final class GautamaConstruction extends ThreatConstruction {
+        private static GautamaConstruction reincarnate(String variantId, ShipAPI source,
+                float delay, float fadeInTime) {
+            return HAS_SHIP_CR
+                    ? new GautamaConstruction(variantId, DEFAULT_CR, source, delay, fadeInTime)
+                    : new GautamaConstruction(variantId, source, delay, fadeInTime);
+        }
+
+        private GautamaConstruction(String variantId, float cr, ShipAPI source,
+                float delay, float fadeInTime) {
+            super(variantId, cr, source, delay, fadeInTime);
+        }
+
         private GautamaConstruction(String variantId, ShipAPI source,
                 float delay, float fadeInTime) {
-            super(variantId, -1f, source, delay, fadeInTime); // RC10: -1 CR = vanilla default
+            super(variantId, source, delay, fadeInTime);
         }
 
         @Override

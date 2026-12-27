@@ -1,6 +1,7 @@
 package data.campaign.rulecmd;
 
 import chiefnavigator.quest.OdysseyExpanseSystem;
+import chiefnavigator.quest.FobIthacaContacts;
 import chiefnavigator.quest.PostLaborHuntIntel;
 import chiefnavigator.quest.PostLaborHuntIntel.Target;
 import com.fs.starfarer.api.campaign.InteractionDialogAPI;
@@ -23,7 +24,7 @@ public final class ChiefNavigatorPostLaborHuntCMD extends BaseCommandPlugin {
         if (!(context instanceof PersonAPI)) return false;
         PersonAPI person = (PersonAPI) context;
         MemoryAPI local = memoryMap.get(MemKeys.LOCAL);
-        if (!PostLaborHuntIntel.isKleon(person)
+        if (!FobIthacaContacts.isSpartanCommander(person)
                 || local != person.getMemoryWithoutUpdate()) return false;
         String action = params.get(0).getString(memoryMap);
         if ("budaiAvailable".equals(action)) return PostLaborHuntIntel.isAvailable(Target.BUDAI);

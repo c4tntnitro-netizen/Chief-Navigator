@@ -29,8 +29,8 @@
                             "contrailSize":  64,
                             "length":  92,
                             "location":  [
-                                             -42,
-                                             -19
+                                             -36,
+                                             -9
                                          ],
                             "style":  "THREAT",
                             "width":  16
@@ -40,8 +40,8 @@
                             "contrailSize":  64,
                             "length":  72,
                             "location":  [
-                                             -39,
-                                             18
+                                             -30,
+                                             17
                                          ],
                             "style":  "THREAT",
                             "width":  12

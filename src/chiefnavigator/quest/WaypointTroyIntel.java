@@ -1,6 +1,5 @@
 package chiefnavigator.quest;
 
-import chiefnavigator.config.ChiefNavigatorSettings;
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.campaign.SectorEntityToken;
 import com.fs.starfarer.api.campaign.TextPanelAPI;
@@ -90,9 +89,8 @@ public final class WaypointTroyIntel extends BaseIntelPlugin {
             info.addPara("Sinni has guided the expedition through the Troy Terminus and marked FOB Ithaca in Lacedaemon. Reach the installation and establish contact with whoever still commands it.", 10f);
         } else if (!Global.getSector().getMemoryWithoutUpdate().getBoolean(
                 OdysseyExpanseSystem.ENTERED)) {
-            info.addPara("Sinni has joined your expedition under a cooperative charter. Travel to the expedition anchorage in Waypoint Troy, use its free storage for any ships and cargo you do not intend to bring, and open the route with a fleet worth no more than "
-                    + TroyDepartureInteraction.formatDP(ChiefNavigatorSettings.getTroyFleetDPLimit())
-                    + " deployment points.", 10f);
+            info.addPara("Sinni has joined your expedition under a cooperative charter. "
+                    + "Travel to the expedition anchorage in Waypoint Troy.", 10f);
         } else {
             info.addPara("The expedition has reached the Orion Knot. This "
                     + "entry tracks Sinni's journey and the struggle for FOB "
@@ -106,8 +104,10 @@ public final class WaypointTroyIntel extends BaseIntelPlugin {
         }
         SinniNavigationGuidance.Guidance guidance =
                 SinniNavigationGuidance.getCurrentGuidance();
-        info.addPara("Objective: %s", 10f, Misc.getTextColor(),
-                Misc.getHighlightColor(), guidance.getObjective());
+        if (!guidance.getObjective().isBlank()) {
+            info.addPara("Objective: %s", 10f, Misc.getTextColor(),
+                    Misc.getHighlightColor(), guidance.getObjective());
+        }
         info.addButton("Ask Sinni where to go next",
                 BUTTON_SINNI_RECOMMENDATION, width, 20f, 10f);
         if (Global.getSector().getMemoryWithoutUpdate().getBoolean(
@@ -138,7 +138,10 @@ public final class WaypointTroyIntel extends BaseIntelPlugin {
 
     private String getStatus() {
         if (!SinniEventideIntel.isBriefed()) {
-            return "Meet Sinni at Eventide";
+            return SinniEventideIntel.canBrief() ? "Meet Sinni at Eventide" : "Prepare for the Eventide briefing";
+        }
+        if (SinniNavigationGuidance.needsTroyReturn()) {
+            return "Return to the Orion Knot Sector";
         }
         if (Global.getSector().getMemoryWithoutUpdate().getBoolean(
                 OdysseyExpanseSystem.ENTERED)
@@ -155,9 +158,7 @@ public final class WaypointTroyIntel extends BaseIntelPlugin {
                 OdysseyExpanseSystem.ENTERED)
                 && Global.getSector().getMemoryWithoutUpdate()
                 .getBoolean(TreadmillEntryScript.ARRIVAL_NOTICE_SHOWN)) {
-            return "Prepare at the Troy anchorage ("
-                    + TroyDepartureInteraction.formatDP(ChiefNavigatorSettings.getTroyFleetDPLimit())
-                    + " DP maximum)";
+            return "Prepare at the Troy anchorage";
         }
         if (!Global.getSector().getMemoryWithoutUpdate().getBoolean(
                 OdysseyExpanseSystem.ENTERED)) {
@@ -165,6 +166,7 @@ public final class WaypointTroyIntel extends BaseIntelPlugin {
         }
 
         int stage = MenelausTrial.getCurrentLaborStage();
+        if (LaborEventIntel.needsPoints(stage)) return LaborEventIntel.guidance(stage);
         if (MenelausTrial.isLaborReportPending(stage)) {
             return "Return to Menelaus at FOB Ithaca";
         }
@@ -211,7 +213,7 @@ public final class WaypointTroyIntel extends BaseIntelPlugin {
     }
 
     @Override public String getName() {
-        return "Adept of the Stars and Waves";
+        return SinniEventideIntel.isBriefed() ? "Adept of the Stars and Waves" : "Tea at Eventide";
     }
 
     @Override

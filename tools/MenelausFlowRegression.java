@@ -22,7 +22,6 @@ import com.fs.starfarer.api.impl.campaign.rulecmd.SetTextHighlights;
 import com.fs.starfarer.api.impl.campaign.rulecmd.PlaySound;
 import com.fs.starfarer.api.util.Misc;
 import com.fs.starfarer.campaign.rules.Memory;
-import com.fs.starfarer.campaign.rules.A;
 import com.fs.starfarer.campaign.CampaignEngine;
 import com.fs.starfarer.campaign.CampaignClock;
 import data.campaign.rulecmd.ChiefNavigatorMenelausCMD;
@@ -92,6 +91,31 @@ public final class MenelausFlowRegression {
     }
 
     /** Native expression's static package inventory needs a headless settings document. */
+    // Some game builds give this class a Java keyword as its obfuscated name.
+    // Resolve it from the native rule's condition list in the test JVM only.
+    static ExpressionAPI expression(String line) {
+        try {
+            var list = (java.lang.reflect.ParameterizedType) com.fs.starfarer.campaign.rules.ooOO.class
+                    .getMethod("getConditions").getGenericReturnType();
+            Class<?> type = (Class<?>) list.getActualTypeArguments()[0];
+            return (ExpressionAPI) type.getConstructor(String.class).newInstance(line);
+        } catch (ReflectiveOperationException ex) {
+            throw new AssertionError(line, ex);
+        }
+    }
+
+    static boolean matchesCondition(String line, String id, InteractionDialogAPI dialog,
+                                    Map<String, MemoryAPI> memory) {
+        ExpressionAPI condition = expression(line);
+        try {
+            return (boolean) condition.getClass()
+                    .getMethod("isTrueFor", String.class, InteractionDialogAPI.class, Map.class)
+                    .invoke(condition, id, dialog, memory);
+        } catch (ReflectiveOperationException ex) {
+            throw new AssertionError(line, ex);
+        }
+    }
+
     static void initializeExpressions() throws Exception {
         JSONObject settings = new JSONObject().put("ruleCommandPackages", new JSONArray()
                 .put("com.fs.starfarer.api.impl.campaign.rulecmd").put("data.campaign.rulecmd"));
@@ -117,11 +141,11 @@ public final class MenelausFlowRegression {
         // Crucially, zero is an immediate-expiry interval, not a persistent flag.
         Memory proof = new Memory();
         Map<String, MemoryAPI> scope = Map.of(MemKeys.LOCAL, proof, MemKeys.GLOBAL, proof);
-        new A("$global.expiring = true 0").execute("expiry_proof", null, scope);
+        expression("$global.expiring = true 0").execute("expiry_proof", null, scope);
         check(proof.getBoolean("$expiring"), "Native assignment must initially exist");
         proof.advance(0.1f);
         check(!proof.contains("$expiring"), "Native trailing zero must expire after unpause");
-        new A("$global.durable = true").execute("durability_proof", null, scope);
+        expression("$global.durable = true").execute("durability_proof", null, scope);
         proof.advance(100f);
         check(proof.getBoolean("$durable"), "Native omitted duration must be durable");
     }
@@ -161,7 +185,7 @@ public final class MenelausFlowRegression {
                 } else {
                     check(line.startsWith("$") || line.startsWith("!$"),
                             "Unrecognized condition in tested authored graph: " + id + ": " + line);
-                    if (!new A(line).isTrueFor(id, f.dialog, memory)) return false;
+                    if (!matchesCondition(line, id, f.dialog, memory)) return false;
                 }
             }
             return true;
@@ -212,7 +236,10 @@ public final class MenelausFlowRegression {
         final Map<String, MemoryAPI> scope = new LinkedHashMap<>();
         final Map<String, Memory> castMemory = new LinkedHashMap<>();
         final Map<String, PersonAPI> castPeople = new LinkedHashMap<>();
+        final List<ImportantPeopleAPI.PersonDataAPI> registeredPeople = new ArrayList<>();
         final Map<String, String> options = new LinkedHashMap<>();
+        final Map<String, String> tooltips = new HashMap<>();
+        final Set<String> disabledOptions = new HashSet<>();
         final List<String> applied = new ArrayList<>(), history = new ArrayList<>();
         final List<IntelInfoPlugin> intel = new ArrayList<>();
         int dismissals, directoryOpens;
@@ -242,6 +269,8 @@ public final class MenelausFlowRegression {
             Memory memory = new Memory();
             castMemory.put(id, memory);
             PersonAPI result = mock(PersonAPI.class, (name, args) -> {
+                if (name.equals("getStats")) return mock(com.fs.starfarer.api.characters.MutableCharacterStatsAPI.class,
+                        (method, values) -> method.equals("getSkillLevel") ? 0f : null);
                 if (name.equals("getId")) return id;
                 if (name.equals("getName")) return new FullName(first, last, FullName.Gender.ANY);
                 if (name.equals("getNameString")) return last.isEmpty() ? first : first + " " + last;
@@ -265,7 +294,16 @@ public final class MenelausFlowRegression {
             return null;
         });
         final OptionPanelAPI optionPanel = mock(OptionPanelAPI.class, (name, args) -> {
-            if (name.equals("clearOptions")) options.clear();
+            if (name.equals("clearOptions")) {
+                options.clear();
+                tooltips.clear();
+                disabledOptions.clear();
+            }
+            if (name.equals("setEnabled")) {
+                if ((boolean) args[1]) disabledOptions.remove(args[0]);
+                else disabledOptions.add((String) args[0]);
+            }
+            if (name.equals("setTooltip")) tooltips.put((String) args[0], (String) args[1]);
             if (name.equals("addOption")) {
                 String prior = options.put((String) args[1], (String) args[0]);
                 check(prior == null, "Overlapping rules added duplicate option: " + args[1]);
@@ -287,7 +325,11 @@ public final class MenelausFlowRegression {
             }
             return null;
         });
-        final VisualPanelAPI visual = mock(VisualPanelAPI.class, (name, args) -> null);
+        Object displayed;
+        final VisualPanelAPI visual = mock(VisualPanelAPI.class, (name, args) -> {
+            if (name.equals("showPersonInfo") || name.equals("showFleetMemberInfo")) displayed = args[0];
+            return null;
+        });
         final CommDirectoryAPI directory = mock(CommDirectoryAPI.class, (name, args) -> null);
         final MarketAPI carrier = mock(MarketAPI.class, (name, args) -> name.equals("getCommDirectory") ? directory : null);
         final InteractionDialogAPI dialog = mock(InteractionDialogAPI.class, (name, args) -> {
@@ -330,7 +372,7 @@ public final class MenelausFlowRegression {
                     if (personMethod.equals("getName")) return new FullName("Other", "", FullName.Gender.ANY);
                     return null;
                 });
-                if (name.equals("getPeopleCopy")) return List.of();
+                if (name.equals("getPeopleCopy")) return List.copyOf(registeredPeople);
                 return null;
             });
             CargoAPI cargo = mock(CargoAPI.class, (name, args) -> {
@@ -407,6 +449,9 @@ public final class MenelausFlowRegression {
                 if (name.equals("getImportantPeople")) return people;
                 if (name.equals("getStarSystems") || name.equals("getAllLocations")) return List.of();
                 if (name.equals("getIntelManager")) return manager;
+                if (name.equals("getListenerManager")) return mock(
+                        com.fs.starfarer.api.campaign.listeners.ListenerManagerAPI.class, (n,a) -> null);
+                if (name.equals("getClock")) return mock(CampaignClockAPI.class, (n,a) -> null);
                 if (name.equals("getRules")) return rules;
                 return null;
             }));
@@ -415,7 +460,7 @@ public final class MenelausFlowRegression {
         void runScript(Row row, Map<String, MemoryAPI> memory) {
             for (String line : row.script.split("\\R")) {
                 if (line.isBlank()) continue;
-                if (line.startsWith("$")) new A(line).execute(row.id, dialog, memory);
+                if (line.startsWith("$")) expression(line).execute(row.id, dialog, memory);
                 else if (line.startsWith("FireAll ")) FireAll.fire(row.id, dialog, memory, line.substring(8));
                 else if (line.startsWith("FireBest ")) FireBest.fire(row.id, dialog, memory, line.substring(9));
                 else if (line.startsWith("SetTextHighlightColors ")) {
@@ -462,6 +507,8 @@ public final class MenelausFlowRegression {
         void settle() { global.advance(0.5f); local.advance(0.5f); entity.advance(0.5f); }
 
         void stage(int stage, boolean complete, boolean briefed) throws Exception {
+            // Dialogue fixtures isolate report routing. LaborEventRegression exercises the point gates.
+            global.set("$chief_navigator_labor_event_field", 400);
             global.set(INTRO, true); global.set(MenelausTrial.ACCEPTED, true);
             if (stage != MenelausTrial.LABOR_MOTHERSHIPS) {
                 global.set(MenelausTrial.MOTHERSHIPS_CLEARED, true); global.set(REPORTED + "i_reported_v1", true);
@@ -627,7 +674,52 @@ public final class MenelausFlowRegression {
         check(index == expectedChoices.length, "Voss must not skip a reviewed Continue boundary before " + target);
     }
 
-    private static void verifyVossConfrontation() throws Exception {
+    /** Enter through Labor II with only its required 200 points and an existing event. */
+    private static void finishResearch(Fixture f, boolean wallDown, boolean acknowledged, int field) throws Exception {
+        f.stage(MenelausTrial.LABOR_RESEARCH, true, false);
+        f.global.set("$chief_navigator_labor_event_field", field);
+        if (wallDown) {
+            f.global.set(MenelausTrial.WALL_FRIENDLY, true);
+            f.global.set("$chief_navigator_drifting_wall_cleared_early_v1", true);
+        }
+        f.install();
+        if (acknowledged) MenelausTrial.acknowledgeEarlyWall();
+        MenelausTrialIntel.syncProgress(false);
+        f.fire("ChiefNavigatorFobIthaca");
+        if (wallDown && !acknowledged) f.choose("chief_navigator_menelaus_early_wall_continue");
+        check(f.applied.contains("chiefNavigatorFobIthacaResearchReport")
+                        && !MenelausTrial.isLaborReported(MenelausTrial.LABOR_RESEARCH)
+                        && !MenelausTrial.isLaborReported(MenelausTrial.LABOR_WALL)
+                        && !f.global.getBoolean("$chief_navigator_hegemony_ithaca_command_scene_shown"),
+                "The Labor II report must precede Voss and the Wall report");
+        f.choose("chief_navigator_menelaus_report_research");
+    }
+
+    private static void verifyWallHandoff() throws Exception {
+        Fixture normal = new Fixture();
+        finishResearch(normal, false, false, 140);
+        check(normal.applied.contains("chiefNavigatorFobIthacaWallBriefing")
+                        && !normal.applied.contains("chiefNavigatorHegemonyIthacaArrival"),
+                "A standing Wall still gets its ordinary Labor III briefing");
+        normal.global.set(MenelausTrial.WALL_FRIENDLY, true);
+        MenelausTrialIntel.syncProgress(false);
+        check(LaborEventIntel.remaining(MenelausTrial.LABOR_WALL) == 40
+                        && !MenelausTrial.isLaborReportPending(MenelausTrial.LABOR_WALL),
+                "A victory during Labor III retains its ordinary field point requirement");
+        for (int field : List.of(140, 157, 180, 205)) {
+            Fixture f = new Fixture();
+            finishResearch(f, true, false, field);
+            check(f.applied.contains("chiefNavigatorHegemonyIthacaArrival")
+                            && !f.applied.contains("chiefNavigatorFobIthacaWallBriefing")
+                            && MenelausTrial.isLaborReported(MenelausTrial.LABOR_WALL),
+                    "An early Wall win must go straight from Labor II to Voss at " + field + ": " + f.applied);
+            MenelausTrialIntel.syncProgress(false);
+            check(LaborEventIntel.current().getProgress() == Math.max(300, field + 120),
+                    "Keep surplus points without double credit");
+        }
+    }
+
+    private static void verifyVossConfrontation(boolean earlyWall) throws Exception {
         String[] rankChoices = {"salute", "charge", "boss"};
         String[] navigationChoices = {"better", "safer", "skill"};
         String[] defeatedChoices = {"heard", "food", "silent"};
@@ -642,8 +734,12 @@ public final class MenelausFlowRegression {
                             Fixture f = new Fixture();
                             f.hegemonyRelationship = relationships[reputation];
                             f.global.set("$chief_navigator_sara_dead", saraDead);
-                            f.stage(MenelausTrial.LABOR_WALL, true, false);
-                            f.fire("ChiefNavigatorFobIthaca");
+                            if (earlyWall) {
+                                finishResearch(f, true, true, 140);
+                            } else {
+                                f.stage(MenelausTrial.LABOR_WALL, true, false);
+                                f.fire("ChiefNavigatorFobIthaca");
+                            }
                             check(f.applied.contains("chiefNavigatorFobIthacaWallReport")
                                             && f.applied.contains("chiefNavigatorHegemonyIthacaArrival")
                                             && f.global.getBoolean(REPORTED + "iii_reported_v1"),
@@ -731,6 +827,11 @@ public final class MenelausFlowRegression {
                         && String.join("\n", f.history).contains("Thank you, Captain.")
                         && String.join("\n", f.history).contains("Your labors are done. But our battles never end."),
                 "The supplied victory acknowledgement leads directly to its closing departure");
+        String grant = "Menelaus grants you augmented Domain Interstellar Navigation Access and sends you the star charts for Orion Knot Sector - Superior.";
+        check(String.join("\n", f.history).contains("see what your labors have wrought.")
+                        && String.join("\n", f.history).contains(grant)
+                        && Arrays.equals(f.textHighlights, new String[] {grant}),
+                "Menelaus grants the access denied by Sinni's archive at the farewell");
         check(!MenelausTrial.isComplete() && !f.global.getBoolean(MenelausCompletionDialogPlugin.PENDING),
                 "Reading the victory text cannot commit completion or queue the ending");
         f.settle(); f.fire("ChiefNavigatorFobIthaca");
@@ -1363,8 +1464,19 @@ public final class MenelausFlowRegression {
                 return;
             }
             if (Arrays.asList(args).contains("--voss")) {
-                verifyVossConfrontation();
-                System.out.println("PASS: 162 native Voss paths across reputation, Sara continuity and all response aliases; Labor III entry, pagination, aftermath highlight and Labor IV handoff ("
+                Fixture early = new Fixture();
+                early.stage(MenelausTrial.LABOR_WALL, true, false);
+                early.global.set(HegemonyExpeditionQuest.DEFEATED, true);
+                early.fire("ChiefNavigatorFobIthaca");
+                check(early.applied.contains("chiefNavigatorHefEarlyWallReport")
+                        && !early.applied.contains("chiefNavigatorHegemonyIthacaArrival")
+                        && early.global.getBoolean(REPORTED + "iii_reported_v1")
+                        && MenelausTrial.getCurrentLaborStage() == MenelausTrial.LABOR_SENSOR,
+                        "an early HEF victory goes straight from the Wall report to Labor IV");
+                verifyWallHandoff();
+                verifyVossConfrontation(true);
+                verifyVossConfrontation(false);
+                System.out.println("PASS: 324 native Voss paths across reputation, Sara continuity and all response aliases; early and ordinary Wall entry, pagination, aftermath highlight and Labor IV handoff ("
                         + pagesVisited + " authored rules executed).");
                 return;
             }

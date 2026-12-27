@@ -1,18 +1,25 @@
 package chiefnavigator.quest;
 
+import chiefnavigator.campaign.OdysseyAbyssHolePlugin;
+import chiefnavigator.campaign.OrionArm;
+import com.fs.starfarer.api.impl.campaign.terrain.HyperspaceAbyssPlugin;
+import com.fs.starfarer.api.impl.campaign.terrain.HyperspaceTerrainPlugin;
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.SettingsAPI;
+import com.fs.starfarer.api.SoundPlayerAPI;
 import com.fs.starfarer.api.campaign.*;
+import com.fs.starfarer.api.campaign.econ.MarketAPI;
 import com.fs.starfarer.api.campaign.rules.MemoryAPI;
 import com.fs.starfarer.api.graphics.SpriteAPI;
-import com.fs.starfarer.api.impl.campaign.terrain.HyperspaceTerrainPlugin;
+import com.fs.starfarer.api.input.InputEventAPI;
+import com.fs.starfarer.api.impl.campaign.procgen.StarAge;
 import com.fs.starfarer.api.ui.*;
 import java.awt.Color;
 import java.lang.reflect.*;
 import java.util.*;
 import org.lwjgl.util.vector.Vector2f;
 
-/** Headless checks of live chart geometry, stock icons, and bounded atlas crops. */
+/** Headless checks of live chart geometry, stock icons, system terrain, and the Abyss boundary. */
 public final class OrionKnotChartRegression {
     interface Call { Object invoke(String name, Object[] args); }
 
@@ -72,8 +79,8 @@ public final class OrionKnotChartRegression {
     static final class SpriteRecord {
         final String path;
         Color color;
-        float width, height;
-        int rendered;
+        float width, height, firstX, firstY, angle;
+        int rendered, additive, regions;
         final SpriteAPI sprite;
 
         SpriteRecord(String path) {
@@ -83,34 +90,20 @@ public final class OrionKnotChartRegression {
                 if (name.equals("setSize")) {
                     width = (Float) args[0]; height = (Float) args[1];
                 }
-                if (name.equals("renderAtCenter")) rendered++;
+                if (name.equals("setAngle")) angle = (float) args[0];
+                if (name.equals("renderAtCenter") && rendered++ == 0) {
+                    firstX = (float) args[0];
+                    firstY = (float) args[1];
+                }
+                if (name.equals("setAdditiveBlend")) additive++;
+                if (name.equals("renderRegionAtCenter")) {
+                    near((float) args[4], .25f, "One atlas column");
+                    near((float) args[5], .25f, "One atlas row");
+                    regions++;
+                }
                 if (name.equals("getTexWidth") || name.equals("getTexHeight")) return 1f;
                 return null;
             });
-        }
-    }
-
-    static final class TestTerrain extends HyperspaceTerrainPlugin {
-        int[][] grid = new int[256][256];
-        final SectorEntityToken token;
-        int samplesRead;
-
-        TestTerrain() {
-            token = mock(SectorEntityToken.class, (name, args) -> {
-                readOnly(name);
-                return name.equals("getLocation") ? new Vector2f(150000f, -94000f) : null;
-            });
-            fill(3);
-        }
-
-        void fill(int value) { for (int[] column : grid) Arrays.fill(column, value); }
-        @Override public SectorEntityToken getEntity() { return token; }
-        @Override public int[][] getTiles() { return grid; }
-        @Override public float getTileSize() { return 400f; }
-        @Override public float getTileRenderSize() { return 1000f; }
-        @Override public int getNumMapSamples() { samplesRead++; return 5; }
-        @Override public void advance(float amount) {
-            throw new AssertionError("Chart must not advance terrain");
         }
     }
 
@@ -118,23 +111,39 @@ public final class OrionKnotChartRegression {
         final List<StarSystemAPI> systems = new ArrayList<>();
         final List<Vector2f> locations = new ArrayList<>();
         final Map<SpriteAPI, SpriteRecord> sprites = new IdentityHashMap<>();
-        final TestTerrain terrain = new TestTerrain();
-        final List<CampaignTerrainAPI> terrainList = new ArrayList<>();
+        final List<CampaignTerrainAPI> localTerrain = new ArrayList<>();
+        final List<SectorEntityToken> jumps = new ArrayList<>();
+        final List<PlanetAPI> planets = new ArrayList<>();
+        final List<SectorEntityToken> courses = new ArrayList<>();
+        SectorEntityToken destination, step;
+        final CampaignUIAPI ui = mock(CampaignUIAPI.class, (name, args) -> switch (name) {
+            case "getUltimateCourseTarget" -> destination;
+            case "getCurrentCourseTarget" -> step;
+            default -> null;
+        });
+        TooltipMakerAPI.TooltipCreator hoverTip;
         final LocationAPI hyperspace;
         LocationAPI playerLocation;
         final Vector2f playerPosition = new Vector2f(154250f, -96250f);
         CampaignFleetAPI player;
+        boolean completed, accessSeen;
+        final Map<String,ButtonAPI> buttons = new HashMap<>();
         int dismissed, canceled;
         Object[] shown;
 
         Fixture() {
-            terrainList.add(mock(CampaignTerrainAPI.class, (name, args) -> {
-                readOnly(name);
-                return name.equals("getPlugin") ? terrain : null;
-            }));
+            HyperspaceTerrainPlugin terrain = new HyperspaceTerrainPlugin() {
+                @Override public void advance(float amount) { throw new AssertionError("Terrain advanced"); }
+                @Override public int[][] getTiles() { throw new AssertionError("Tiles are not regular space"); }
+            };
+            terrain.setAbyssPlugin(mock(HyperspaceAbyssPlugin.class, (n,a) ->
+                    n.equals("getAbyssalDepth") ? 1f : null));
+            OdysseyAbyssHolePlugin.install(terrain, 150000f, -94000f, 7400f, 9600f);
+            CampaignTerrainAPI hyper = mock(CampaignTerrainAPI.class, (name, args) ->
+                    name.equals("getPlugin") ? terrain : null);
             hyperspace = mock(LocationAPI.class, (name, args) -> {
                 readOnly(name);
-                return name.equals("getTerrainCopy") ? terrainList : null;
+                return name.equals("getTerrainCopy") ? List.of(hyper) : null;
             });
             playerLocation = hyperspace;
             player = mock(CampaignFleetAPI.class, (name, args) -> {
@@ -147,6 +156,8 @@ public final class OrionKnotChartRegression {
                 if (name.equals("getColor")) return Color.CYAN;
                 if (name.equals("getScreenWidth")) return 1600f;
                 if (name.equals("getScreenHeight")) return 1080f;
+                if (name.equals("getScreenScaleMult")) return 1f;
+                if (name.equals("getBoolean")) return "enableCampaignMapGridLines".equals(args[0]);
                 if (name.equals("getSprite")) {
                     String path = (String) args[args.length - 1];
                     SpriteRecord sprite = new SpriteRecord(path);
@@ -157,10 +168,25 @@ public final class OrionKnotChartRegression {
             }));
             Global.setSector(mock(SectorAPI.class, (name, args) -> {
                 readOnly(name);
+                if (name.equals("layInCourseFor")) {
+                    destination = (SectorEntityToken) args[0];
+                    courses.add(destination);
+                    return null;
+                }
+                if (name.equals("getMemoryWithoutUpdate")) return mock(MemoryAPI.class, (n,a) -> {
+                    if (n.equals("getBoolean") && a[0].equals(MenelausTrial.FINAL_DEBRIEF_COMPLETE)) return completed;
+                    if (a != null && a.length > 0 && OrionKnotChartPanelPlugin.ACCESS_SEEN.equals(a[0])) {
+                        if (n.equals("set")) accessSeen = (boolean) a[1];
+                        if (n.equals("getBoolean")) return accessSeen;
+                    }
+                    return null;
+                });
                 if (name.equals("getPlayerFaction")) return mock(FactionAPI.class,
-                        (called, values) -> called.equals("getBaseUIColor") ? Color.CYAN : null);
+                        (called, values) -> called.endsWith("UIColor") ? Color.CYAN : null);
                 if (name.equals("getStarSystems")) return systems;
+                if (name.equals("getSeedString")) return "MN-123456789";
                 if (name.equals("getPlayerFleet")) return player;
+                if (name.equals("getCampaignUI")) return ui;
                 if (name.equals("getHyperspace")) return hyperspace;
                 return null;
             }));
@@ -180,21 +206,45 @@ public final class OrionKnotChartRegression {
         }
 
         StarSystemAPI system(String id, String title, Vector2f point, String icon, Color color) {
+            SectorEntityToken anchor = mock(SectorEntityToken.class, (n,a) ->
+                    n.equals("getContainingLocation") ? hyperspace : null);
             MemoryAPI memory = mock(MemoryAPI.class, (name, args) -> {
                 readOnly(name); return name.equals("getBoolean") ? true : null;
             });
             PlanetSpecAPI spec = "null-spec".equals(icon) ? null : mock(PlanetSpecAPI.class, (name, args) -> {
                 readOnly(name);
                 if (name.equals("getIconTexture")) return icon;
+                if (name.equals("getScaleMultStarscapeIcon") || name.equals("getScaleMultMapIcon")) return 1f;
+                if (name.equals("isNebulaCenter")) return id.equals(OdysseyExpanseSystem.SYSTEM_ID);
+                if (name.equals("getStarscapeIcon") && id.equals(OdysseyExpanseSystem.SYSTEM_ID)) {
+                    return "graphics/starscape/nebula_center.png";
+                }
                 if (name.equals("getIconColor")) return color;
                 return null;
             });
             PlanetAPI star = icon == null ? null : mock(PlanetAPI.class, (name, args) -> {
-                readOnly(name); return name.equals("getSpec") ? spec : null;
+                readOnly(name);
+                if (name.equals("getLocation")) return new Vector2f();
+                if (name.equals("getName")) return title;
+                if (name.equals("getRadius")) return 450f;
+                if (name.equals("isStar")) return true;
+                if (name.equals("getId")) return id + "_primary";
+                return name.equals("getSpec") ? spec : null;
             });
             return mock(StarSystemAPI.class, (name, args) -> {
                 readOnly(name);
+                if (name.equals("getTags")) return id.startsWith("outer") ?
+                        Set.of(OrionKnotChartPanelPlugin.WIDER_KNOT) : Set.of();
+                boolean expanse = id.equals(OdysseyExpanseSystem.SYSTEM_ID);
+                if (name.equals("getJumpPoints")) return jumps;
+                if (name.equals("getPlanets")) return star == null || expanse ? planets : List.of(star);
+                if (name.equals("getTerrainCopy")) return localTerrain;
+                if (name.equals("hasSystemwideNebula")) return expanse || id.equals(OdysseyExpanseSystem.ASHEN_VERGE_ID);
+                if (name.equals("getAge")) return expanse ? StarAge.OLD : StarAge.YOUNG;
+                if (name.equals("getMapGridWidthOverride")) return 36000f;
+                if (name.equals("getMapGridHeightOverride")) return 30000f;
                 if (name.equals("getOptionalUniqueId")) return id;
+                if (name.equals("getHyperspaceAnchor")) return anchor;
                 if (name.equals("getName")) return title;
                 if (name.equals("getLocation")) return point;
                 if (name.equals("getStar")) return star;
@@ -204,14 +254,35 @@ public final class OrionKnotChartRegression {
         }
 
         CustomPanelAPI panel() {
-            LabelAPI label = mock(LabelAPI.class, (name, args) -> null);
+            LabelAPI label = mock(LabelAPI.class, (name, args) ->
+                    name.equals("computeTextWidth") ? ((String) args[0]).length() * 6f : null);
             TooltipMakerAPI tooltip = mock(TooltipMakerAPI.class,
-                    (name, args) -> name.startsWith("add") ? label : null);
+                    (name, args) -> {
+                        if (name.equals("addTooltipTo")) {
+                            if (args[1] instanceof ButtonAPI) return null;
+                            hoverTip = (TooltipMakerAPI.TooltipCreator) args[0];
+                            check(args[1] instanceof CustomPanelAPI && args[2] == TooltipMakerAPI.TooltipLocation.ABOVE,
+                                    "Use a native tooltip above the marker");
+                            return null;
+                        }
+                        if (name.equals("addAreaCheckbox") || name.equals("addButton")) {
+                            boolean[] state = {false};
+                            ButtonAPI button = mock(ButtonAPI.class, (n,a) -> {
+                                if (n.equals("setChecked")) state[0]=(boolean)a[0];
+                                if (n.equals("isChecked")) return state[0];
+                                return null;
+                            });
+                            buttons.put((String)args[1],button);
+                            return button;
+                        }
+                        return name.startsWith("add") || name.equals("createLabel") ? label : null;
+                    });
             final PositionAPI[] position = new PositionAPI[1];
             position[0] = mock(PositionAPI.class, (name, args) -> position[0]);
             return mock(CustomPanelAPI.class, (name, args) -> {
                 if (name.equals("createUIElement")) return tooltip;
-                if (name.equals("addUIElement")) return position[0];
+                if (name.equals("createCustomPanel")) return mock(CustomPanelAPI.class, (n,a) -> null);
+                if (name.equals("addUIElement") || name.equals("addComponent")) return position[0];
                 return null;
             });
         }
@@ -281,7 +352,7 @@ public final class OrionKnotChartRegression {
                     float.class, float.class}, node, 500f, 400f, 1f);
             check(sprite.color.equals(field(node, "iconColor")) && sprite.rendered == 1,
                     "The stock map glyph renders with its selected icon color");
-            near(sprite.width, i == 5 ? 52f : 40f, "Legible map glyph size");
+            near(sprite.width, i == 5 ? 26f : 18f, "Legible map glyph size");
         }
         fixture.systems.set(0, fixture.system(OdysseyExpanseSystem.SYSTEM_ID, "Fallback",
                 fixture.locations.get(0), "", null));
@@ -298,52 +369,130 @@ public final class OrionKnotChartRegression {
                 "A primary with no spec safely uses the regional fallback icon and color");
     }
 
-    static void checkClouds(Fixture fixture) throws Exception {
-        OrionKnotChartPanelPlugin chart = fixture.chart();
-        List<Object> clouds = list(chart, "clouds");
-        check(!clouds.isEmpty() && clouds.size() < 300,
-                "Cache visible terrain only, not the 65,536-cell sector");
-        float[] first = new float[9];
-        String[] fields = {"left","bottom","right","top","u0","v0","u1","v1","alpha"};
-        for (int i = 0; i < fields.length; i++) first[i] = number(clouds.get(0), fields[i]);
-        for (Object cloud : clouds) {
-            check(number(cloud,"left") >= 36f && number(cloud,"right") <= 964f
-                            && number(cloud,"bottom") >= 50f && number(cloud,"top") <= 750f,
-                    "Cloud geometry cannot escape the inset map border");
-            check(number(cloud,"u0") >= .75f - .00001f && number(cloud,"u1") <= 1f + .00001f
-                            && number(cloud,"v0") >= -.00001f && number(cloud,"v1") <= .25f + .00001f,
-                    "Each cloud samples only its selected atlas cell");
-            near(number(cloud,"alpha"), .67f, "Full sample opacity matches native map density");
+    static void checkClouds() throws Exception {
+        Fixture f = new Fixture();
+        var before = f.chart();
+        var locked = field(before, "regularSpace");
+        float[][] depths = (float[][])field(locked, "depth");
+        int mid = depths.length / 2;
+        float spacing = number(locked, "step");
+        int sx = mid - Math.round(16000f / spacing), sy = mid - Math.round(8000f / spacing);
+        near(depths[sx][sy], 1f, "Superior is black until Menelaus's debrief");
+        near(depths[mid][mid], 0f, "Core remains visible");
+        check(!(boolean)field(before, "superiorUnlocked"), "Superior label locked");
+        f.completed = true;
+        f.accessSeen = true;
+        OrionKnotChartPanelPlugin chart = f.chart();
+        Object field = field(chart,"regularSpace");
+        float[][] depth = (float[][])field(field, "depth");
+        float step = number(field, "step");
+        int center = depth.length / 2;
+        near(depth[center][center], 0f, "The pocket is cloudy ordinary space");
+        near(depth[0][0], 1f, "Northwest and southeast margins are black");
+        near(depth[0][center*2], 1f, "NW Abyss");
+        near(depth[center*2][0], 1f, "SE Abyss");
+        near(depth[center - Math.round(16000f / step)][center - Math.round(8000f / step)], 0f, "SW arm");
+        near(depth[center + Math.round(10500f / step)][center + Math.round(8300f / step)], 0f, "NE arm");
+        float transition = depth[center + Math.round(9700f / step)][center];
+        check(transition > .1f && transition < .9f, "Feather the real campaign boundary");
+        List<Object> cells = list(field,"cells");
+        check(cells.size() > 3500 && cells.size() < 8500, "Bounded regular-space cloud field");
+        check(f.sprites.get(field(field,"atlas")).path.equals("deep_hyperspace_map"),
+                "Use the stock blue hyperspace map texture");
+        Object reopened = field(f.chart(),"regularSpace");
+        List<Object> again = list(reopened,"cells");
+        check(cells.equals(again), "The texture stays fixed between chart opens");
+        float[][] opacity = new float[depth.length][depth.length];
+        for (Object cell : cells) {
+            int i = center + Math.round((number(cell,"x") - 150000f) / step);
+            int j = center + Math.round((number(cell,"y") + 94000f) / step);
+            check(depth[i][j] < 1f,
+                    "No cloud seeds in the surrounding Abyss");
+            opacity[i][j] = number(cell, "opacity");
+            check(opacity[i][j] > 0f && opacity[i][j] <= 1f, "Valid map tile opacity");
         }
-        chart = fixture.chart();
-        for (int i = 0; i < fields.length; i++) near(number(list(chart,"clouds").get(0), fields[i]),
-                first[i], "Cloud snapshots are deterministic across chart opens");
-        for (int[] column : fixture.terrain.grid) for (int tile : column)
-            check(tile == 3, "Opening a chart must not edit terrain tiles");
-        fixture.terrain.fill(-1);
-        check(list(fixture.chart(),"clouds").isEmpty(), "Empty terrain remains clear");
-        fixture.terrain.grid[128][128] = 10;
-        clouds = list(fixture.chart(),"clouds");
-        check(clouds.size() == 1, "One occupied native tile produces one coarse cloud sample");
-        near(number(clouds.get(0),"alpha"), .67f / 25f, "Sparse sample preserves true occupancy");
-        fixture.terrainList.clear();
-        check(list(fixture.chart(),"clouds").isEmpty(), "Missing hyperspace terrain fails closed");
+        // Measure entire patches so isolated dim tiles can't pass for a broad clearing.
+        int clear = 0, dense = 0;
+        for (int i = 3; i < depth.length - 3; i++) {
+            for (int j = 3; j < depth.length - 3; j++) {
+                float sum = 0f;
+                boolean interior = true;
+                for (int x = i - 3; x <= i + 3; x++) {
+                    for (int y = j - 3; y <= j + 3; y++) {
+                        if (depth[x][y] > 0f) interior = false;
+                        sum += opacity[x][y];
+                    }
+                }
+                if (!interior) continue;
+                if (sum / 49f < 0.055f) clear++;
+                if (sum / 49f > 0.42f) dense++;
+            }
+        }
+        check(clear > 20 && dense > 20, "Broad clearings and dense storm banks inside the arm");
+        for (Vector2f loc : f.locations) {
+            // Regular space between stars must remain cloudy too.
+            for (int i = 0; i <= 10; i++) {
+                float x = 150000f + (loc.x - 150000f) * i / 10f;
+                float y = -94000f + (loc.y + 94000f) * i / 10f;
+                boolean covered = false;
+                for (Object cell : cells) {
+                    if (Math.hypot(number(cell,"x")-x,number(cell,"y")-y) <= number(cell,"radius")) {
+                        covered = true;
+                        break;
+                    }
+                }
+                check(covered, "Gap in regular-space cloud field");
+            }
+        }
+        Object nw = field(chart,"northwest"), se = field(chart,"southeast"), sw = field(chart,"orion");
+        check(field(nw,"name").equals("Persean-Orion Abyss") && number(nw,"dx") < 0 && number(nw,"dy") > 0,
+                "Persean-Orion name at the upper left");
+        check(field(se,"name").equals("Orion-Sagittarius Abyss") && number(se,"dx") > 0 && number(se,"dy") < 0,
+                "Orion-Sagittarius name at the lower right");
+        near(OrionArm.abyssFraction(number(se,"dx"),number(se,"dy")),1f,"Sagittarius label in the Abyss");
+        check(field(sw,"name").equals("Orion Knot Sector - Superior") && number(sw,"dx") < 0 && number(sw,"dy") < 0,
+                "Superior name at the lower left");
+        near(OrionArm.abyssFraction(number(sw,"dx"),number(sw,"dy")),0f,"Superior label in regular space");
+        f.playerPosition.set(135000f,-102000f);
+        check(field(f.chart(),"playerX") != null, "Keep the player visible along the new southwest route");
     }
 
-    static void checkAtlasCrop() throws Exception {
-        Class<?> tile = Class.forName("chiefnavigator.quest.OrionKnotChartPanelPlugin$CloudTile");
-        Method crop = tile.getDeclaredMethod("crop", float.class,float.class,float.class,int.class,
-                float.class,float.class,float.class,float.class,float.class);
-        crop.setAccessible(true);
-        Object clipped = crop.invoke(null, 0f, 0f, 100f, 6, .67f, 0f, 0f, 25f, 25f);
-        near(number(clipped,"left"), 0f, "Clip left");
-        near(number(clipped,"right"), 25f, "Clip right");
-        near(number(clipped,"u0"), .625f, "Left crop advances U within cell 6");
-        near(number(clipped,"u1"), .6875f, "Right crop truncates U within cell 6");
-        near(number(clipped,"v0"), .375f, "Bottom crop advances V within cell 6");
-        near(number(clipped,"v1"), .4375f, "Top crop truncates V within cell 6");
-        check(crop.invoke(null, -100f,-100f,10f,6,1f,0f,0f,25f,25f) == null,
-                "Completely hidden cells do not enter the render cache");
+    static void checkArm() {
+        for (String id : List.of(OdysseyExpanseSystem.SYSTEM_ID, OdysseyExpanseSystem.PAGASAE_ID,
+                OdysseyExpanseSystem.MESSINA_ID, OdysseyExpanseSystem.ASHEN_VERGE_ID,
+                OdysseyExpanseSystem.DEVOURED_REACH_ID, OdysseyExpanseSystem.SILENT_WAKE_ID,
+                OdysseyExpanseSystem.LAST_LIGHT_ID)) {
+            float[] p = OdysseyExpanseSystem.getAuthoredHyperspaceOffset(id);
+            near(OrionArm.abyssFraction(p[0],p[1]),0f,id + " primary in ordinary space");
+            for (int i=0;i<OdysseyExpanseSystem.getAuthoredHyperspaceEndpointCount(id);i++) {
+                float[] offset = OdysseyExpanseSystem.getStableHyperspaceEndpointOffset(id,i);
+                near(OrionArm.abyssFraction(p[0]+offset[0],p[1]+offset[1]),0f,id + " jump " + i);
+            }
+        }
+        near(OrionArm.abyssFraction(-12000,5500),1f,"Outside the NW curve");
+        near(OrionArm.abyssFraction(12000,-8000),1f,"Outside the opposite curve");
+        near(OrionArm.abyssFraction(-16300,-10700),0f,"Orion Sector approach");
+        near(OrionArm.abyssFraction(-32000,-20000),0f,"Expanded Superior interior");
+        near(OrionArm.abyssFraction(150000,80000),1f,"Distant terrain is unchanged");
+        int n=201;
+        int[][] tiles = new int[n][n];
+        for(int i=0;i<n;i++) for(int j=0;j<n;j++) {
+            tiles[i][j] = Math.hypot(i-100,j-100)*400 < 9600 ? -1 : 7;
+        }
+        Vector2f center = new Vector2f(150000,-94000);
+        OdysseyExpanseSystem.shapeArmTiles(tiles,400,center,center,true);
+        check(tiles[60][80]==-1 && tiles[125][120]==-1, "New arm cleared in both directions");
+        check(tiles[85][115]==7, "Former circular clearing restored on the NW side");
+        check(tiles[0][0]==7 && tiles[200][200]==7, "Migration stays within the arm");
+        int hash = Arrays.deepHashCode(tiles);
+        OdysseyExpanseSystem.shapeArmTiles(tiles,400,center,center,true);
+        check(hash == Arrays.deepHashCode(tiles), "Reapplying arm migration is stable");
+        for (int i=0;i<360;i++) {
+            Vector2f point = new Vector2f(center.x+70000f*(float)Math.cos(i),center.y+70000f*(float)Math.sin(i));
+            Vector2f staged = OrionArm.clamp(center,point,OrionArm.OUTER+2250f);
+            check(OrionArm.clearance(staged.x-center.x,staged.y-center.y) >= -OrionArm.OUTER-2250f,
+                    "Staged fleet inside the arm buffer");
+        }
     }
 
     static void checkMissing(Fixture fixture) throws Exception {
@@ -355,12 +504,319 @@ public final class OrionKnotChartRegression {
         near(number(node,"y"), 414f, "A lone system is centered in the vertical plot");
         fixture.systems.clear();
         OrionKnotChartPanelPlugin chart = fixture.chart();
-        check(list(chart,"nodes").isEmpty() && list(chart,"clouds").isEmpty()
+        check(list(chart,"nodes").isEmpty() && field(chart,"regularSpace") == null
                         && field(chart,"playerX") == null,
                 "No owned systems produces a safe empty chart");
     }
 
-    static void checkDialog(Fixture fixture) {
+    static void checkAccessReveal() throws Exception {
+        Fixture f = new Fixture();
+        f.systems.add(f.system("outer","Outer",new Vector2f(141000,-105000),null,null));
+        check(Boolean.FALSE.equals(field(f.chart(),"revealing")), "No access before final debrief");
+        f.completed = true;
+        OrionKnotChartPanelPlugin first = f.chart();
+        first.advance(1f);
+        var clouds = field(first, "regularSpace");
+        int mid = ((float[][])field(clouds,"depth")).length / 2;
+        float step = number(clouds,"step");
+        int x = mid - Math.round(16000f / step), y = mid - Math.round(8000f / step);
+        var mask = new Class<?>[]{int.class, int.class, float.class};
+        var grant = (NavigationAdvisory)field(first, "advisory");
+        near((float)call(clouds,"maskDepth",mask,x,y,grant.terrainVisibility()),1f,"Grant pending");
+        near((float)call(clouds,"maskDepth",mask,x,y,0.5f),0.5f,"Terrain fades in");
+        near((float)call(clouds,"maskDepth",mask,x,y,1f),0f,"Superior revealed");
+        List<Object> nodes = list(first, "nodes");
+        Object outer = nodes.get(nodes.size()-1);
+        Class<?>[] signature = {outer.getClass()};
+        near((float)call(first,"visibility",signature,outer),0f,"New stars hidden during grant");
+        near((float)call(first,"visibility",signature,nodes.get(0)),1f,"Original stars stay visible");
+        check(!f.accessSeen,"Closing early keeps the grant pending");
+        OrionKnotChartPanelPlugin retry = f.chart();
+        check(Boolean.TRUE.equals(field(retry,"revealing")), "Replay interrupted grant");
+        retry.advance(29.9f);
+        var loading = (NavigationAdvisory)field(retry, "advisory");
+        near(loading.terrainVisibility(), 0f, "Terminal runs for thirty seconds");
+        retry.advance(0.4f);
+        check(loading.terrainVisibility() > 0f, "Terrain reveal starts after thirty seconds");
+        check(!f.accessSeen && Boolean.TRUE.equals(field(retry, "revealing")), "Hold grant before plotting");
+        retry.advance(2f);
+        check(f.accessSeen && Boolean.FALSE.equals(field(f.chart(),"revealing")), "Persist completed reveal");
+        near((float)call(retry,"visibility",signature,outer),1f,"Outer star visible after grant");
+    }
+
+    static void checkAdvisory() throws Exception {
+        Fixture f = new Fixture();
+        f.completed = true;
+        for (int i = 0; i < 30; i++) {
+            f.systems.add(f.system("outer" + i, "Superior " + i,
+                    new Vector2f(120000f + 300 * i, -102000f - 250 * i), null, null));
+        }
+        var old = Global.getSoundPlayer();
+        List<String> sounds = new ArrayList<>();
+        String loading = "chief_navigator_superior_data_loading";
+        int[] stops = {0};
+        var handle = mock(com.fs.starfarer.api.SoundAPI.class, (name, args) -> {
+            if (name.equals("stop")) stops[0]++;
+            return null;
+        });
+        Global.setSoundPlayer(mock(SoundPlayerAPI.class, (name, args) -> {
+            if (name.equals("playUISound")) {
+                sounds.add((String)args[0]);
+                if (loading.equals(args[0])) {
+                    near((float)args[1], 1f, "Keep loading audio at native speed");
+                    return handle;
+                }
+            }
+            return null;
+        }));
+        try {
+            for (int fps : new int[]{24, 60, 144}) {
+                f.accessSeen = false;
+                sounds.clear();
+                OrionKnotChartPanelPlugin chart = f.chart();
+                NavigationAdvisory a = (NavigationAdvisory)field(chart, "advisory");
+                List<Object> nodes = list(chart, "nodes");
+                check((int)field(nodes.get(35), "revealIndex") == 0
+                        && (int)field(nodes.get(6), "revealIndex") == 29, "Southeast first");
+                int lit = 0;
+                for (int frame = 0; frame < 38 * fps; frame++) {
+                    chart.advance(1f / fps);
+                    if (f.accessSeen) break;
+                    int visible = 0;
+                    for (int i = 0; i < 30; i++) if (a.visibility(i) > 0f) visible++;
+                    check(visible == lit || visible == lit + 1, "Reveal one system at a time");
+                    if (frame == fps) check(sounds.isEmpty(), "Quiet opening");
+                    if (frame == 15 * fps) {
+                        var intro = (org.histidine.chatter.combat.ChatterCombatDrawer.FleetIntro)field(a, "intro");
+                        near(intro.getAlphaMult(), 1f, "Crest remains visible during loading");
+                        near(intro.getSizeMult(), 1f, "Authorization remains expanded during loading");
+                    }
+                    if (frame == 30 * fps - 3) check(sounds.equals(List.of(loading)), "One uninterrupted loading cue");
+                    if (frame == 30 * fps + 2) check(sounds.size() == 2, "Access flash at 30 seconds");
+                    if (frame < 31 * fps) check(visible == 0, "Stars wait for grant");
+                    lit = visible;
+                }
+                check(f.accessSeen && lit == 30 && sounds.size() == 32
+                        && sounds.get(0).equals(loading)
+                        && sounds.get(1).equals("ui_discovered_entity")
+                        && Collections.frequency(sounds, "ui_button_mouseover") == 30,
+                        "Timed Superior sounds at " + fps + " fps");
+            }
+            f.accessSeen = false;
+            OrionKnotChartPanelPlugin skip = f.chart();
+            skip.positionChanged(mock(PositionAPI.class, (n,a) -> null));
+            skip.advance(3f);
+            int stopped = stops[0];
+            int before = sounds.size();
+            skip.processInput(List.of(mock(com.fs.starfarer.api.input.InputEventAPI.class, (n,a) ->
+                    n.equals("isMouseEvent") || n.equals("isLMBDownEvent") ? true : null)));
+            skip.advance(12f);
+            check(f.accessSeen && sounds.size() == before && field(skip,"advisory") == null && stops[0] == stopped + 1,
+                    "Skipping ends sounds and marks the unlock complete");
+            var replay = routingChart(f);
+            check(field(replay, "advisory") == null, "Completed save opens the chart normally");
+            replay.processInput(List.of(mock(InputEventAPI.class, (name,args) -> switch(name) {
+                case "isKeyDownEvent" -> true;
+                case "getEventValue" -> org.lwjgl.input.Keyboard.KEY_R;
+                default -> null;
+            })));
+            replay.advance(0.01f);
+            check(f.accessSeen && field(replay,"advisory") != null, "R replays without resetting a saved grant");
+            replay.closeAdvisory();
+            for (boolean cancel : new boolean[]{false, true}) {
+                f.accessSeen = false;
+                var delegate = openDialog(f);
+                delegate.createCustomDialog(f.panel(), null);
+                var chart = (OrionKnotChartPanelPlugin)delegate.getCustomPanelPlugin();
+                chart.advance(10f);
+                stopped = stops[0];
+                if (cancel) delegate.customDialogCancel(); else delegate.customDialogConfirm();
+                check(!f.accessSeen && stops[0] == stopped + 1, "Close stops playback and keeps grant pending");
+            }
+        } finally {
+            Global.setSoundPlayer(old);
+        }
+    }
+
+    static void checkControls() throws Exception {
+        Fixture f = new Fixture();
+        f.systems.add(f.system(OdysseyExpanseSystem.PAGASAE_ID,"Pagasae",new Vector2f(148500,-90400),"graphics/warroom/icon_star.png",Color.YELLOW));
+        f.systems.add(f.system("outer","Outer",new Vector2f(141000,-105000),null,null));
+        OrionKnotChartPanelPlugin chart = f.chart();
+        check(list(chart,"nodes").size()==7,"outer systems hidden before final debrief");
+        check(f.buttons.keySet().equals(Set.of("Sector","System","Starscape","Fuel range","Exploration",
+                "Names","Constellations")), "map controls");
+        f.buttons.get("Names").setChecked(false);
+        chart.buttonPressed("Names");
+        check(Boolean.FALSE.equals(field(list(chart,"nodes").get(0),"showName")),"hide names");
+        chart.buttonPressed("System");
+        chart.advance(.01f);
+        check(list(chart,"nodes").size()==1 && field(chart,"regularSpace") == null,"live local system");
+        f.completed = true;
+        chart.buttonPressed("Sector");
+        chart.advance(.01f);
+        check(list(chart,"nodes").size()==8,"wider sector after completion");
+        check(!f.buttons.get("Names").isChecked(),"filter survives tab change");
+        chart.positionChanged(mock(PositionAPI.class,(n,a)->null));
+        chart.processInput(List.of(mock(com.fs.starfarer.api.input.InputEventAPI.class,(n,a)->switch(n){
+            case "getX","getY" -> 400;
+            case "getEventValue" -> 1;
+            case "isMouseEvent","isMouseScrollEvent" -> true;
+            default -> null;
+        })));
+        near(number(chart,"zoom"),1.25f,"wheel zoom");
+    }
+
+    static void checkNativeMapDetails() throws Exception {
+        Fixture f = new Fixture();
+        MarketAPI market = mock(MarketAPI.class, (n,a) -> switch (n) {
+            case "getSurveyLevel" -> MarketAPI.SurveyLevel.SEEN;
+            case "isPlanetConditionMarketOnly" -> true;
+            default -> null;
+        });
+        PlanetSpecAPI spec = mock(PlanetSpecAPI.class, (n,a) -> n.equals("getIconTexture") ? "planet" : null);
+        f.planets.add(mock(PlanetAPI.class, (n,a) -> switch (n) {
+            case "getName" -> "Test II";
+            case "getTypeNameWithWorld" -> "Barren World";
+            case "getLocation" -> new Vector2f(4000f, 0f);
+            case "getMarket" -> market;
+            case "getSpec" -> spec;
+            case "getRadius" -> 180f;
+            default -> null;
+        }));
+        f.jumps.add(mock(JumpPointAPI.class, (n,a) -> switch (n) {
+            case "getName" -> "Outer Jump-point";
+            case "getLocation" -> new Vector2f(-4000f, 0f);
+            default -> null;
+        }));
+        f.jumps.add(mock(JumpPointAPI.class, (n,a) -> n.equals("isDiscoverable") ? true : null));
+        f.jumps.add(mock(JumpPointAPI.class, (n,a) -> switch (n) {
+            case "hasSensorProfile", "isVisibleToPlayerFleet" -> true;
+            case "getVisibilityLevelToPlayerFleet" -> SectorEntityToken.VisibilityLevel.SENSOR_CONTACT;
+            default -> null;
+        }));
+        OrionKnotChartPanelPlugin chart = f.chart();
+        chart.positionChanged(mock(PositionAPI.class,(n,a) -> null));
+        List<String> lines = new ArrayList<>();
+        TooltipMakerAPI tip = mock(TooltipMakerAPI.class, (n,a) -> {
+            if (n.equals("addPara")) lines.add((String)a[0]);
+            return null;
+        });
+        Object system = list(chart, "nodes").get(0);
+        call(chart, "updateHover", new Class<?>[]{float.class,float.class,boolean.class},
+                number(system,"x"), number(system,"y"), false);
+        f.hoverTip.createTooltip(tip, false, null);
+        check(lines.equals(List.of("System 0", "System unexplored")), "Keep unexplored system details private");
+        chart.buttonPressed("System");
+        chart.advance(.01f);
+        List<Object> nodes = list(chart, "nodes");
+        check(nodes.size() == 3, "Show public jumps remotely, hide undiscovered and sensor contacts");
+        Object planet = nodes.get(1), jump = nodes.get(2);
+        check(f.sprites.get(field(jump,"icon")).path.equals("icon_jump_point")
+                && Color.MAGENTA.equals(field(jump,"iconColor")), "Vanilla jump marker");
+        check(number(planet, "labelY") < 820f - number(planet, "y"), "Place clear labels above bodies");
+        check(!((boolean)field(jump,"showName")), "Jump names are hover-only");
+        Class<?>[] grid = {int.class, float.class};
+        near((float)call(chart,"gridOpacity",grid,3,100f),160f / 255f,"Third grid line");
+        near((float)call(chart,"gridOpacity",grid,-1,100f),100f / 255f,"Minor grid line");
+        f.buttons.get("Names").setChecked(false);
+        chart.buttonPressed("Names");
+        f.buttons.get("Exploration").setChecked(true);
+        chart.buttonPressed("Exploration");
+        check((boolean)field(planet,"showName") && !(boolean)field(nodes.get(0),"showName"),
+                "Show survey symbols independently of names");
+        int x = Math.round(number(planet,"x")), y = Math.round(number(planet,"y"));
+        chart.processInput(List.of(mock(com.fs.starfarer.api.input.InputEventAPI.class,(n,a)->switch(n){
+            case "getX" -> x;
+            case "getY" -> y;
+            case "isMouseEvent","isMouseMoveEvent" -> true;
+            default -> null;
+        })));
+        lines.clear();
+        f.hoverTip.createTooltip(tip, false, null);
+        check(lines.equals(List.of("Test II, barren world", "Unsurveyed")), "Planet hover details");
+        call(chart,"updateHover",new Class<?>[]{float.class,float.class,boolean.class},0f,0f,false);
+        check((int)field(chart,"hover") == -1, "Clear hover beyond plot");
+    }
+
+    static void checkLocalTerrainAndStarscape() throws Exception {
+        Fixture f = new Fixture();
+        List<String> passes = new ArrayList<>();
+        CampaignTerrainPlugin terrain = mock(CampaignTerrainPlugin.class, (method, args) -> {
+            readOnly(method);
+            if (method.equals("hasMapIcon")) return true;
+            if (method.startsWith("renderOnMap")) {
+                near((float) args[0], 620f / 30000f, "Terrain uses the local chart scale");
+                near((float) args[1], .8f, "Map alpha reaches the terrain plugin");
+                if (args.length > 2) check(Boolean.FALSE.equals(args[2]), "Map pass, not radar");
+                passes.add(method);
+            }
+            return null;
+        });
+        f.localTerrain.add(mock(CampaignTerrainAPI.class, (name, args) ->
+                name.equals("getPlugin") ? terrain : null));
+        f.localTerrain.add(mock(CampaignTerrainAPI.class, (name, args) -> switch (name) {
+            case "getPlugin" -> terrain;
+            case "isDiscoverable" -> true;
+            default -> null;
+        }));
+        OrionKnotChartPanelPlugin chart = f.chart();
+        chart.buttonPressed("System");
+        chart.advance(.01f);
+        Object primary = list(chart, "nodes").get(0);
+        check(field(primary, "body") == f.systems.get(0).getStar(), "Include a detached nebula primary");
+        near(number(primary,"x"), 500f, "Local origin X");
+        near(number(primary,"y"), 414f, "Local origin Y");
+        call(chart, "drawSystemGlyph", new Class<?>[]{primary.getClass(), float.class,
+                float.class, float.class}, primary, 500f, 414f, 1f);
+        SpriteRecord center = f.sprites.get(field(primary,"icon"));
+        check(center.width >= 36f && center.rendered == 1, "Visible nebula center on the System tab");
+        for (boolean above : new boolean[]{false,true}) {
+            call(chart, "drawTerrainPass", new Class<?>[]{float.class,boolean.class}, .8f, above);
+        }
+        check(passes.equals(List.of("renderOnMap","renderOnMapAbove")), "Both terrain layers, visible only");
+
+        f.buttons.get("Starscape").setChecked(true);
+        chart.buttonPressed("Starscape");
+        chart.advance(.01f);
+        check(list(chart,"systemTerrain").isEmpty() && field(chart,"regularSpace") != null && list(chart,"nebulae").size() == 3,
+                "Starscape shows only system nebulae and the Sanzu current");
+        List<Object> nodes = list(chart,"nodes");
+        check(nodes.size() == 6, "Starscape from System opens the sector");
+        Map<Object,Object> nebulae = new IdentityHashMap<>();
+        for (Object cloud : list(chart,"nebulae")) nebulae.put(field(cloud,"node"),cloud);
+        Object old = nebulae.get(nodes.get(0));
+        SpriteRecord amber = f.sprites.get(field(old, "atlas"));
+        check(amber.path.equals("nebula_amber"), "Old systems use vanilla amber clouds");
+        check(f.sprites.get(field(nebulae.get(nodes.get(3)),"atlas")).path.equals("nebula_blue"),
+                "Young systems use vanilla blue clouds");
+        check(!nebulae.containsKey(nodes.get(4)), "Clear systems stay clear in Starscape");
+        check(f.sprites.get(field(nebulae.get(nodes.get(2)),"atlas")).path.equals("sanzu_combat_nebula"),
+                "Sanzu shows its own current");
+        call(old,"draw",new Class<?>[]{float.class,float.class,float.class,float.class},500f,414f,.01f,1f);
+        check(amber.regions == 1, "Only the chosen nebula cell renders");
+        check(f.sprites.get(field(nodes.get(0),"starscape")).path.equals("graphics/starscape/nebula_center.png"),
+                "Respect special Starscape icons");
+        Object sun = nodes.get(2);
+        SpriteRecord sprite = f.sprites.get(field(sun,"starscape"));
+        call(chart,"drawSystemGlyph",new Class<?>[]{sun.getClass(),float.class,float.class,float.class},
+                sun,500f,414f,1f);
+        check("map_star".equals(sprite.path) && sprite.rendered == 2 && sprite.additive == 1,
+                "Ordinary stars use the vanilla normal and additive passes");
+        f.buttons.get("Starscape").setChecked(false);
+        chart.buttonPressed("Starscape");
+        chart.advance(.01f);
+        check(field(chart,"regularSpace") != null && list(chart,"nebulae").isEmpty(), "Return to regular space");
+
+        f.playerLocation = f.systems.get(2);
+        chart = f.chart();
+        chart.buttonPressed("System");
+        chart.advance(.01f);
+        check(list(chart,"nodes").size() == 1 && field(list(chart,"nodes").get(0),"body")
+                == f.systems.get(2).getStar(), "A primary in getPlanets appears just once");
+    }
+
+    static CustomDialogDelegate openDialog(Fixture fixture) {
         InteractionDialogAPI dialog = mock(InteractionDialogAPI.class, (name, args) -> {
             if (name.equals("showCustomDialog")) fixture.shown = args;
             if (name.equals("dismiss")) fixture.dismissed++;
@@ -368,18 +824,176 @@ public final class OrionKnotChartRegression {
             return null;
         });
         OrionKnotMapDialog.show(dialog);
-        near(((Number) fixture.shown[0]).floatValue(),1000f,"Full-size chart width contract");
-        near(((Number) fixture.shown[1]).floatValue(),820f,"Full-size chart height contract");
+        near(((Number) fixture.shown[0]).floatValue(),1516f,"Full-size chart width contract");
+        near(((Number) fixture.shown[1]).floatValue(),934f,"Full-size chart height contract");
         CustomDialogDelegate delegate = (CustomDialogDelegate) fixture.shown[2];
         check("Close chart.".equals(delegate.getConfirmText()) && !delegate.hasCancelButton(),
                 "Retain the existing single Close chart action");
         check(delegate.getCustomPanelPlugin() instanceof OrionKnotChartPanelPlugin,
                 "Dialog retains the bounds-independent panel");
+        return delegate;
+    }
+
+    static void checkDialog(Fixture fixture) {
+        CustomDialogDelegate delegate = openDialog(fixture);
         delegate.createCustomDialog(fixture.panel(), null);
         delegate.customDialogConfirm();
         delegate.customDialogCancel();
         check(fixture.dismissed == 1 && fixture.canceled == 1,
                 "Existing confirm and cancel dismissal behavior remains unchanged");
+    }
+
+    static OrionKnotChartPanelPlugin routingChart(Fixture f) {
+        CustomDialogDelegate delegate = openDialog(f);
+        delegate.createCustomDialog(f.panel(), option -> {
+            throw new AssertionError("Routing must keep the chart open");
+        });
+        var chart = (OrionKnotChartPanelPlugin) delegate.getCustomPanelPlugin();
+        chart.positionChanged(mock(PositionAPI.class, (n,a) -> switch (n) {
+            case "getX" -> 38f;
+            case "getY" -> 54f;
+            default -> null;
+        }));
+        return chart;
+    }
+
+    static void click(OrionKnotChartPanelPlugin chart, Object node, String action) throws Exception {
+        int x = 38 + (node == null ? 12 : Math.round(number(node, "x")));
+        int y = 54 + (node == null ? 42 : Math.round(number(node, "y")));
+        boolean[] consumed = {false};
+        chart.processInput(List.of(mock(InputEventAPI.class,(n,a) -> switch (n) {
+            case "getX" -> x;
+            case "getY" -> y;
+            case "isMouseEvent" -> true;
+            case "consume" -> consumed[0] = true;
+            default -> n.equals(action);
+        })));
+        check(consumed[0], "chart consumes " + action);
+    }
+
+    static void rightClick(OrionKnotChartPanelPlugin chart, Object node) throws Exception {
+        click(chart, node, "isRMBDownEvent");
+        click(chart, node, "isRMBUpEvent");
+    }
+
+    static SpriteRecord arrows(Fixture f, OrionKnotChartPanelPlugin chart) throws Exception {
+        SpriteRecord sprite = f.sprites.get(field(chart, "courseArrow"));
+        check("graphics/warroom/ship_arrow.png".equals(sprite.path), "Vanilla course sprite");
+        sprite.rendered = 0;
+        call(chart, "drawCourse", new Class<?>[]{float.class, float.class, float.class}, 38f, 54f, 1f);
+        return sprite;
+    }
+
+    static void checkLeg(Fixture f, OrionKnotChartPanelPlugin chart, Object target) throws Exception {
+        SpriteRecord sprite = arrows(f, chart);
+        check(sprite.rendered > 1 && Color.CYAN.equals(sprite.color), "Moving player-color arrows");
+        float x = number(chart, "playerX"), y = number(chart, "playerY");
+        float dx = number(target, "x") - x, dy = number(target, "y") - y;
+        near(sprite.angle, (float) Math.toDegrees(Math.atan2(dy, dx)) - 90f, "Point to target");
+        float start = sprite.width + 5f;
+        float length = (float) Math.hypot(dx, dy);
+        near(sprite.firstX, 38f + x + start * dx / length, "Start at the fleet, including panel offset");
+        near(sprite.firstY, 54f + y + start * dy / length, "Follow the plotted course");
+        chart.advance(.05f);
+        arrows(f, chart);
+        float travel = .05f * 1000f * number(chart, "worldScale");
+        near(sprite.firstX, 38f + x + (start + travel) * dx / length, "Arrow motion X");
+        near(sprite.firstY, 54f + y + (start + travel) * dy / length, "Arrow motion Y");
+    }
+
+    static void checkRouting() throws Exception {
+        Fixture f = new Fixture();
+        StarSystemAPI outer = f.system("outer_route", "Superior", new Vector2f(144000,-98000), null, null);
+        f.systems.add(outer);
+        var chart = routingChart(f);
+        List<Object> nodes = list(chart, "nodes");
+        check(nodes.size() == 6, "locked Superior has no route targets");
+        f.destination = outer.getHyperspaceAnchor();
+        check(arrows(f, chart).rendered == 0, "A course cannot disclose locked Superior");
+        rightClick(chart, null);
+        click(chart, nodes.get(0), "isRMBDownEvent");
+        click(chart, nodes.get(1), "isRMBUpEvent");
+        f.playerLocation = f.systems.get(0);
+        rightClick(chart, nodes.get(0));
+        check(f.courses.isEmpty() && f.dismissed == 0, "empty space, drag and current system preserve course");
+        chart.processInput(List.of(mock(InputEventAPI.class,(n,a) -> switch(n) {
+            case "getX" -> 800;
+            case "getY" -> 520;
+            case "isMouseEvent","isMouseScrollEvent" -> true;
+            case "getEventValue" -> 1;
+            default -> null;
+        })));
+        near(number(chart, "zoom"), 1.25f, "zoom before routing");
+        rightClick(chart, nodes.get(1));
+        check(f.courses.equals(List.of(f.systems.get(1).getHyperspaceAnchor())) && f.dismissed == 0,
+                "right click plots to the anchor once and keeps the chart open");
+        checkLeg(f, chart, nodes.get(1));
+        rightClick(chart, nodes.get(4));
+        check(f.destination == f.systems.get(4).getHyperspaceAnchor(), "Retarget in place");
+        checkLeg(f, chart, nodes.get(4));
+
+        f.playerLocation = f.hyperspace;
+        f.completed = true;
+        chart = routingChart(f);
+        Object marker = list(chart, "nodes").get(6);
+        rightClick(chart, marker);
+        check(f.courses.size() == 2 && f.dismissed == 0 && !f.accessSeen
+                && arrows(f, chart).rendered == 0, "reveal blocks routing");
+        click(chart, marker, "isLMBDownEvent");
+        check(f.accessSeen, "finish the first reveal");
+        rightClick(chart, marker);
+        check(f.courses.get(2) == outer.getHyperspaceAnchor() && f.dismissed == 0,
+                "starless Superior routes after access is granted");
+        checkLeg(f, chart, marker);
+
+        PlanetSpecAPI spec = mock(PlanetSpecAPI.class, (n,a) -> n.equals("getIconTexture") ? "planet" : null);
+        PlanetAPI planet = mock(PlanetAPI.class,(n,a) -> switch (n) {
+            case "getName" -> "Superior II";
+            case "getLocation" -> new Vector2f(4000f, 0f);
+            case "getContainingLocation" -> outer;
+            case "getSpec" -> spec;
+            case "getRadius" -> 180f;
+            default -> null;
+        });
+        f.planets.add(planet);
+        JumpPointAPI entry = mock(JumpPointAPI.class, (n,a) -> switch (n) {
+            case "getName" -> "Entry";
+            case "getLocation" -> new Vector2f(-4000f, 0f);
+            default -> null;
+        });
+        f.jumps.add(entry);
+        chart = routingChart(f);
+        checkLeg(f, chart, list(chart,"nodes").get(6));
+        click(chart, list(chart,"nodes").get(6), "isLMBDownEvent");
+        chart.advance(.01f);
+        check((boolean)field(chart, "systemView") && field(chart, "selected") == outer
+                && f.courses.size() == 3 && f.dismissed == 0, "left click only opens the system");
+        rightClick(chart, list(chart,"nodes").get(0));
+        check(f.courses.size() == 4 && f.courses.get(3) == planet && f.dismissed == 0 && f.canceled == 0,
+                "planet is the actual endpoint after a tab rebuild");
+        check(arrows(f, chart).rendered == 1, "Mark a remote planet until an entry jump is known");
+        f.step = mock(JumpPointAPI.class, (n,a) -> n.equals("getDestinations")
+                ? List.of(new JumpPointAPI.JumpDestination(entry, "Entry")) : null);
+        SpriteRecord leg = arrows(f, chart);
+        check(leg.rendered > 1, "Preview the final leg from the game's entry jump");
+        near(leg.angle, -90f, "Fly east from entry to planet");
+        chart.buttonPressed("Sector");
+        chart.advance(.01f);
+        check(arrows(f, chart).rendered > 1, "Sector route to a planet survives tab switch");
+
+        f.playerLocation = outer;
+        f.playerPosition.set(0f, 3000f);
+        f.step = planet;
+        chart = routingChart(f);
+        chart.buttonPressed("System");
+        chart.advance(.01f);
+        rightClick(chart, list(chart,"nodes").get(0));
+        checkLeg(f, chart, list(chart,"nodes").get(0));
+        f.step = entry;
+        f.destination = f.systems.get(0).getHyperspaceAnchor();
+        check(arrows(f, chart).rendered > 1, "Show local departure jump on an intersystem route");
+        f.destination = null;
+        check(arrows(f, chart).rendered == 0, "Clearing the native course clears arrows");
     }
 
     public static void main(String[] args) throws Exception {
@@ -389,16 +1003,23 @@ public final class OrionKnotChartRegression {
             Fixture fixture = new Fixture();
             checkGeometry(fixture);
             checkIcons(fixture);
-            checkClouds(fixture);
-            checkAtlasCrop();
             checkDialog(fixture);
             checkMissing(fixture);
+            checkRouting();
+            checkArm();
+            checkClouds();
+            checkControls();
+            checkNativeMapDetails();
+            checkAccessReveal();
+            checkAdvisory();
+            checkLocalTerrainAndStarscape();
         } finally {
             Global.setSettings(previousSettings);
             Global.setSector(previousSector);
         }
-        System.out.println("Orion Knot chart regression passed: live six-system geometry, fleet marker, "
-                + "native icons/colors, bounded read-only terrain cache, atlas clipping, missing systems, "
-                + "and existing dialog contract.");
+        System.out.println("Orion Knot chart regression passed: live system geometry, fleet marker, "
+                + "native icons/colors, arm shape, jumps, tile migration, Abyss labels, missing systems, "
+                + "tabs, filters, native tooltips, survey markers, grid weights, jump visibility, "
+                + "system terrain, primary stars, Starscape, zoom, right-click courses, and post-debrief expansion.");
     }
 }

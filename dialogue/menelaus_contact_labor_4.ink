@@ -83,11 +83,10 @@ He turns his attention away from the display and toward Sinni, who has remained 
 "Keep Chief Navigator Koyama at Ithaca."
 
 * ["Why are you asking now?"] -> menelaus_labor_4_sinni_why
+* ["You've never asked me to leave one of my officers behind before."] -> menelaus_labor_4_sinni_why
 
 
 === menelaus_labor_4_sinni_why ===
-
-"You've never asked me to leave one of my officers behind before."
 
 Menelaus offers no explanation. Behind him, the simulated patrol routes continue to shift around Anatolia's outer approaches.
 

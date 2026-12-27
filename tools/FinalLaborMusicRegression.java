@@ -6,13 +6,12 @@ import com.fs.starfarer.api.SettingsAPI;
 import com.fs.starfarer.api.SoundPlayerAPI;
 import com.fs.starfarer.api.combat.ShipAPI;
 import com.fs.starfarer.api.combat.ShipHullSpecAPI;
-import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Headless check for transition-safe Labor V music retries. */
+/** Headless check for single starts and transitions in Labor V and Budai combat. */
 public final class FinalLaborMusicRegression {
-    public static void main(String[] args) throws Exception {
+    public static void main(String[] args) {
         int[] requests = {0};
         int[] suspended = {0};
         int[] released = {0};
@@ -52,13 +51,11 @@ public final class FinalLaborMusicRegression {
                         && cues.get(0).equals(FinalLaborMusic.PERIMETER_FIGHT_ID)
                         && FinalLaborMusic.isGospelPlaying(),
                 "The three Strikes must loop Abyssal and protect it from Gautama");
-        makeVerificationDue();
         for (int frame = 0; frame < 100; frame++) {
             FinalLaborMusic.maintainMissionMusic();
         }
-        WallResearchRegression.check(requests[0] == 2
-                        && cues.get(1).equals(FinalLaborMusic.PERIMETER_FIGHT_ID),
-                "The perimeter keeper must retry Abyssal once, not revert to Gospel");
+        WallResearchRegression.check(requests[0] == 1 && suspended[0] == 1,
+                "Perimeter maintenance must keep the original stream");
         FinalLaborMusic.releaseMissionMusic();
         FinalLaborMusic.releaseMissionMusic();
         WallResearchRegression.check(paused[0] == 1 && released[0] == 1
@@ -95,13 +92,10 @@ public final class FinalLaborMusicRegression {
 
         WallResearchRegression.check(FinalLaborMusic.isGospelPlaying(),
                 "Vocal Gospel cue must be recognized as protected");
-        makeVerificationDue();
         FinalLaborMusic.maintainFinalFightMusic();
-        WallResearchRegression.check(requests[0] == 2,
-                "Final cue must receive one delayed verification request");
         FinalLaborMusic.maintainFinalFightMusic();
-        WallResearchRegression.check(requests[0] == 2,
-                "A verified live final cue must not restart every frame");
+        WallResearchRegression.check(requests[0] == 1 && suspended[0] == 1,
+                "The final cue must keep playing across frames");
 
         FinalLaborMusic.releaseMissionMusic();
         WallResearchRegression.check(released[0] == 1,
@@ -118,11 +112,10 @@ public final class FinalLaborMusicRegression {
         WallResearchRegression.check(requests[0] == 1
                         && suspended[0] == 1,
                 "Budai must take music ownership at battle start");
-        makeBudaiVerificationDue();
         BudaiMusic.maintainBattleMusic();
         BudaiMusic.maintainBattleMusic();
-        WallResearchRegression.check(requests[0] == 2,
-                "Budai must retry once without restarting in a loop");
+        WallResearchRegression.check(requests[0] == 1,
+                "Budai's opening must start exactly once");
 
         float[] hull = {0.6f};
         boolean[] alive = {true};
@@ -139,15 +132,15 @@ public final class FinalLaborMusicRegression {
         });
         hull[0] = 0.1f;
         BudaiMusic.maintainBattleMusic(budai, true);
-        WallResearchRegression.check(requests[0] == 2,
+        WallResearchRegression.check(requests[0] == 1,
                 "An ordinary damaged Maw must not trigger Savor");
         hullId[0] = "chief_navigator_charybdis";
         hull[0] = 0.6f;
         BudaiMusic.maintainBattleMusic(budai, true);
         hull[0] = 0.5f;
         BudaiMusic.maintainBattleMusic(budai, true);
-        WallResearchRegression.check(requests[0] == 2
-                        && cues.get(1).equals(BudaiMusic.BATTLE_ID),
+        WallResearchRegression.check(requests[0] == 1
+                        && cues.get(0).equals(BudaiMusic.BATTLE_ID),
                 "Exactly 50% hull must retain Heart even while combat advances");
         hull[0] = Math.nextDown(0.5f);
         BudaiMusic.maintainBattleMusic(budai, false);
@@ -156,23 +149,22 @@ public final class FinalLaborMusicRegression {
         alive[0] = true;
         hulk[0] = true;
         BudaiMusic.maintainBattleMusic(budai, true);
-        WallResearchRegression.check(requests[0] == 2,
+        WallResearchRegression.check(requests[0] == 1,
                 "Paused combat, dead Budai, and a hulk must not trigger Savor below half");
         hulk[0] = false;
         BudaiMusic.maintainBattleMusic(budai, true);
-        WallResearchRegression.check(requests[0] == 3
-                        && cues.get(2).equals(BudaiMusic.ENRAGED_ID),
+        WallResearchRegression.check(requests[0] == 2
+                        && cues.get(1).equals(BudaiMusic.ENRAGED_ID),
                 "The real advancing Budai must switch at the first float below 50% hull");
-        makeBudaiVerificationDue();
         BudaiMusic.maintainBattleMusic(budai, true);
         hull[0] = 0.9f;
         BudaiMusic.maintainBattleMusic(budai, true);
         alive[0] = false;
         BudaiMusic.maintainBattleMusic(budai, true);
         BudaiMusic.maintainBattleMusic(null, true);
-        WallResearchRegression.check(requests[0] == 4
-                        && cues.get(3).equals(BudaiMusic.ENRAGED_ID),
-                "Savor retries once and stays latched through healing, death, and removal");
+        WallResearchRegression.check(requests[0] == 2
+                        && cues.get(1).equals(BudaiMusic.ENRAGED_ID),
+                "Savor starts once and stays latched through healing, death, and removal");
         BudaiMusic.releaseBattleMusic();
         BudaiMusic.releaseBattleMusic();
         WallResearchRegression.check(paused[0] == 1
@@ -181,19 +173,19 @@ public final class FinalLaborMusicRegression {
                 "Budai combat must hand music back to the campaign");
 
         BudaiMusic.playBattle();
-        WallResearchRegression.check(cues.get(4).equals(BudaiMusic.BATTLE_ID),
+        WallResearchRegression.check(cues.get(2).equals(BudaiMusic.BATTLE_ID),
                 "A new battle must start with Heart again");
         alive[0] = true;
         hull[0] = 0.5f;
         BudaiMusic.maintainBattleMusic(budai, true);
-        WallResearchRegression.check(requests[0] == 5,
+        WallResearchRegression.check(requests[0] == 3,
                 "A fresh battle must not switch at exactly half hull");
         hull[0] = Math.nextDown(0.5f);
         BudaiMusic.maintainBattleMusic(budai, true);
         BudaiMusic.playGautamaReincarnation();
         BudaiMusic.maintainBattleMusic();
-        WallResearchRegression.check(requests[0] == 7
-                        && cues.get(6).equals(BudaiMusic.BATTLE_ID),
+        WallResearchRegression.check(requests[0] == 5
+                        && cues.get(4).equals(BudaiMusic.BATTLE_ID),
                 "Gautama must not inherit Budai's Savor phase");
         BudaiMusic.releaseBattleMusic();
 
@@ -224,22 +216,8 @@ public final class FinalLaborMusicRegression {
                 "SEP's own Hunger must not trigger Budai's music phase");
         BudaiMusic.releaseBattleMusic();
 
-        System.out.println("PASS: Labor V Abyssal perimeter/vocal center cues and retries; "
+        System.out.println("PASS: Labor V Abyssal perimeter/vocal center cues; "
                 + "Budai's strictly-below-half-hull Savor transition, "
-                + "one-shot cue retries, battle reset, Gautama isolation, and campaign handoff.");
-    }
-
-    private static void makeVerificationDue() throws Exception {
-        Field due = FinalLaborMusic.class.getDeclaredField(
-                "verificationAtMillis");
-        due.setAccessible(true);
-        due.setLong(null, 0L);
-    }
-
-    private static void makeBudaiVerificationDue() throws Exception {
-        Field due = BudaiMusic.class.getDeclaredField(
-                "verificationAtMillis");
-        due.setAccessible(true);
-        due.setLong(null, 0L);
+                + "single starts, battle reset, Gautama isolation, and campaign handoff.");
     }
 }

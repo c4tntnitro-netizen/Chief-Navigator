@@ -181,6 +181,41 @@ public final class SinniMapTargetRegression {
         f.expect(hyper,"Outside Troy, cached marker uses its owned hyperspace entrance");
         f.location = troy;
         f.expect(anchorage,"Entering Troy immediately changes marker to the anchorage");
+
+        f.global.values.put(OdysseyExpanseSystem.ENTERED, true);
+        f.location = f.ashen;
+        SinniNavigationGuidance.refreshTroyReturn(f.location, null);
+        var original = SinniNavigationGuidance.getCurrentGuidance();
+        check(original.getTarget() == f.gate, "Unscanned gate in the original Knot");
+        f.location = f.systems.get(0);
+        SinniNavigationGuidance.refreshTroyReturn(f.location, f.ashen);
+        check(SinniNavigationGuidance.needsTroyReturn(), "Outside the Knot, Troy is still the way back");
+
+        StarSystemAPI superior = mock(StarSystemAPI.class, (n,a) -> switch(n) {
+            case "getOptionalUniqueId" -> "chief_navigator_orion_frontier_0";
+            case "getNameWithNoType" -> "Hyria";
+            case "getTags" -> Set.of(OrionKnotChartPanelPlugin.WIDER_KNOT);
+            case "hasTag" -> OrionKnotChartPanelPlugin.WIDER_KNOT.equals(a[0]);
+            default -> null;
+        });
+        f.location = superior;
+        SinniNavigationGuidance.refreshTroyReturn(superior, null);
+        check(!SinniNavigationGuidance.needsTroyReturn(), "Loading in Superior keeps local guidance");
+        f.expect(f.gate, "Superior uses the local Intel objective");
+        var remote = SinniNavigationGuidance.getCurrentGuidance();
+        check(original.getDestination().equals(remote.getDestination())
+                && original.getObjective().equals(remote.getObjective()) && remote.getTarget() == f.gate,
+                "Both parts of the Knot give the same objective");
+        check(remote.getRoute().contains("Hyria"), "Directions start at the actual Superior system");
+
+        f.location = mock(LocationAPI.class,(n,a) -> n.equals("isHyperspace") ? true : null);
+        SinniNavigationGuidance.refreshTroyReturn(f.location, superior);
+        check(!SinniNavigationGuidance.needsTroyReturn(), "Jumping out of Superior before fleet coordinates update");
+        f.expect(f.gate, "Local objective persists on exiting a Superior system");
+        f.gateState.values.put(GateEntityPlugin.GATE_SCANNED, true);
+        f.location = superior;
+        SinniNavigationGuidance.refreshTroyReturn(superior, f.hyperspace);
+        f.expect(f.ithaca, "Entering Superior preserves post-gate hunt guidance");
     }
     public static void main(String[] args) throws Exception {
         SectorAPI oldSector=Global.getSector(); SettingsAPI oldSettings=Global.getSettings();

@@ -381,10 +381,11 @@ public final class SinniSystemVignetteScript implements EveryFrameScript {
 
     private static Candidate classifyBespokeSystem(StarSystemAPI system) {
         if (system == null) return null;
-        // Once the Troy crossing owns this system's first-entry scene, keep
-        // returning the special category even after completion. This prevents
-        // the generic nebula vignette from opening immediately afterward while
-        // leaving that vignette unseen for the next ordinary nebula.
+        // The arrival scene owns Alpha Odyssey once armed: by the Troy crossing,
+        // the goal station, or the first location change into Alpha with Sinni
+        // aboard (CampaignMaintenanceEvents), whichever jump brought the player.
+        // After completion the category keeps owning the system so the generic
+        // nebula vignette does not open here, leaving it for the next nebula.
         if (isAlphaOdysseySystem(system)
                 && isAlphaOdysseyArrivalOwned()) {
             return new Candidate(Category.ALPHA_ODYSSEY, "alpha_odyssey");
@@ -774,7 +775,10 @@ public final class SinniSystemVignetteScript implements EveryFrameScript {
         return Global.getSector().getMemoryWithoutUpdate();
     }
 
-    /** Arms the cinematic only for a committed story-route transit. */
+    /**
+     * Arms the arrival scene. Called for a committed story-route transit and on
+     * the first location change into Alpha Odyssey with Sinni aboard.
+     */
     public static void armAlphaOdysseyArrival() {
         if (Global.getSector() == null
                 || isComplete(Category.ALPHA_ODYSSEY)) {

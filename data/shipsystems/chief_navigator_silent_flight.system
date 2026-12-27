@@ -1,0 +1,9 @@
+{
+  "id": "chief_navigator_silent_flight",
+  "type": "STAT_MOD",
+  "aiType": "CUSTOM",
+  "aiScript": "chiefnavigator.systems.SilentFlight$AI",
+  "statsScript": "chiefnavigator.systems.SilentFlight",
+  "useSound": "system_phase_cloak_activate",
+  "aiHints": {}
+}

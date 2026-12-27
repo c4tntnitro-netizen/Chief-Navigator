@@ -26,7 +26,7 @@ public final class SinniPeerlessRegression {
         }));
         PersonAPI sinni=mock(PersonAPI.class,(n,a)->switch(n) {
             case "getNameString" -> "Sinni";
-            case "getPortraitSprite" -> "graphics/portraits/chief_navigator_sinni_v5.png";
+            case "getPortraitSprite" -> "graphics/portraits/chief_navigator_sinni_v6.png";
             case "getMemoryWithoutUpdate" -> f.memory;
             default -> null;
         });

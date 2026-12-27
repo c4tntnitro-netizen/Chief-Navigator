@@ -91,10 +91,14 @@ public final class NarrativeDialogueRegression {
                 "Voss's custom interaction must dispatch rules dialogue");
         check(!voss.contains("addPara(") && !voss.contains("addOption("),
                 "Voss prose and choices must not be hard-coded in Java");
-        contains(voss, "HEGEMONY_DEMAND_SUPPLIES",
-                "Voss must use the canonical supply demand");
-        contains(voss, "HEGEMONY_DEMAND_FUEL",
-                "Voss must use the canonical fuel demand");
+        contains(voss, "OPEN_SHARE = 0.75f",
+                "Voss takes 75% of whichever store the player does not hide");
+        contains(voss, "HIDDEN_SHARE = 0.15f",
+                "Voss takes 15% of the store the player hides");
+        contains(rules, "chiefNavigatorVossForcedRequisition,ChiefNavigatorVossForcedRequisition",
+                "Inability to pay must offer the forced inspection");
+        contains(rules, "chief_navigator_voss_requisition_confront",
+                "Voss must hear the extortion complaint");
         contains(rules, "chiefNavigatorVossPaid,ChiefNavigatorVossRequisitionPaid",
                 "Voss must acknowledge successful payment");
         contains(rules, "common defense for fourteen days",
@@ -118,8 +122,10 @@ public final class NarrativeDialogueRegression {
                         + "                    HEGEMONY_TRIBUTE_GRACE",
                 "Safe passage must be visible to the whole Hegemony cordon");
         contains(strandedFleets,
-                "configureHegemonyTroyPatrol(patrol, terminus)",
-                "Payment must immediately reconfigure each Foxtrot patrol");
+                "if (isSeededHegemonyPatrol(fleet)) applyHegemonyPassage(fleet);",
+                "Payment must immediately reach each seeded expedition patrol");
+        contains(voss, "OdysseyStrandedFleetsScript.grantHegemonyPassage();",
+                "Voss's requisition must grant passage through the shared grant");
 
         contains(contacts, "KSHAYA_REFUGEE_PERSON_ID",
                 "The rescued Kshaya family must have a persistent contact");

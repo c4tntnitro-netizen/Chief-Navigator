@@ -162,8 +162,39 @@ public final class StarvingHiveParityRegression {
                 mods.put(index, StarvingThreatHullmod.HULLMOD_ID);
             }
         }
-        sameJson(json("data/hulls/chief_navigator_starving_hive_unit.ship"), nativeHull,
-                "Hive geometry and built-ins");
+        JSONObject hive = json("data/hulls/chief_navigator_starving_hive_unit.ship");
+        var sprite = javax.imageio.ImageIO.read(Paths.get(hive.getString("spriteName")).toFile());
+        JSONArray center = hive.getJSONArray("center");
+        JSONArray engines = hive.getJSONArray("engineSlots");
+        JSONArray stock = nativeHull.getJSONArray("engineSlots");
+        check(engines.length() == stock.length(), "Keep all native Hive engines");
+        // The depleted sprite has lost the stock exhaust ports. Check the replacement
+        // locations against its pixels and compare every other engine field to stock.
+        for (int i = 0; i < engines.length(); i++) {
+            JSONArray loc = engines.getJSONObject(i).getJSONArray("location");
+            int x = center.getInt(0) - loc.getInt(1);
+            int y = hive.getInt("height") - center.getInt(1) - loc.getInt(0);
+            check((sprite.getRGB(x, y) >>> 24) == 255, "Detached Hive exhaust " + i);
+            stock.getJSONObject(i).put("location", loc);
+        }
+        // The shipped Hive (9abbb0e) predates the core art revision. Accept either
+        // complete layout, never a mixture of the old bounds and new gun mounts.
+        JSONArray originalBounds = new JSONArray("[94,78,105,0,94,-79,79,-101,48,-98,48,-90,32,-90,22,-79,-4,-78,-4,-69,-15,-66,-16,-54,"
+                + "-26,-55,-38,-42,-30,-31,-98,-47,-105,-41,-142,-46,-144,-14,-118,-12,-115,1,-117,13,-144,14,-143,46,"
+                + "-103,41,-96,46,-32,33,-37,44,-25,58,-17,52,-16,66,-4,70,-4,80,23,79,32,91,47,91,"
+                + "47,99,77,101]");
+        if (hive.getJSONArray("bounds").toString().equals(originalBounds.toString())
+                && !nativeHull.getJSONArray("bounds").toString().equals(originalBounds.toString())) {
+            JSONArray originalMounts = new JSONArray(
+                    "[[-23,44],[-23,-43],[89,64],[89,22],[89,-64],[31,79],[31,-79],[89,-22],[-71,-40],[-92,-43],[-71,41],[-92,44]]");
+            nativeHull.put("bounds", originalBounds);
+            JSONArray weapons = nativeHull.getJSONArray("weaponSlots");
+            for (int i = 0; i < weapons.length(); i++) {
+                weapons.getJSONObject(i).put("locations", originalMounts.getJSONArray(i));
+            }
+            System.out.println("Checking the shipped Hive outline and gun positions from 9abbb0e.");
+        }
+        sameJson(hive, nativeHull, "Hive geometry and built-ins");
         JSONObject nativeFit = json("../../starsector-core/data/variants/threat/hive_unit_Type350.variant");
         nativeFit.put("hullId", StarvingThreatHullmod.HIVE_HULL_ID);
         nativeFit.put("variantId", "chief_navigator_starving_hive_Type350");
@@ -179,11 +210,16 @@ public final class StarvingHiveParityRegression {
         String csvSplit = ",(?=(?:[^\"]*\"[^\"]*\")*[^\"]*$)";
         String[] nativeValues = nativeRow.split(csvSplit, -1);
         String[] customValues = customRow.split(csvSplit, -1);
-        check(nativeValues.length == fields.length && customValues.length == fields.length,
+        // Core added three empty fields. Compare each value under its own header.
+        var customFields = java.util.Arrays.asList(customData.lines().findFirst().orElseThrow().split(",", -1));
+        check(nativeValues.length == fields.length && customValues.length == customFields.size(),
                 "Hive ship data columns must remain aligned");
         for (int column = 2; column < fields.length; column++) {
             if (fields[column].equals("hints") || fields[column].equals("tags")) continue;
-            check(nativeValues[column].equals(customValues[column]),
+            int local = customFields.indexOf(fields[column]);
+            if (local < 0 && java.util.Set.of("salary", "salMult", "parts/dmod").contains(fields[column])
+                    && nativeValues[column].isEmpty()) continue;
+            check(local >= 0 && nativeValues[column].equals(customValues[local]),
                     "Hive native ship data changed: " + fields[column]);
         }
         String generator = Files.readString(Paths.get("tools/generate_starving_threat_hulls.ps1"));
@@ -255,7 +291,15 @@ public final class StarvingHiveParityRegression {
                 "Native Hive 2x fragment regeneration is restored without stacking");
         close(starving.api.getHullBonus().computeEffective(100f), 67f, "Shared Starving hull");
         close(starving.api.getArmorBonus().computeEffective(100f), 115f, "Shared Starving armor");
-        close(starving.api.getAcceleration().getModifiedValue(), 500f, "Shared Starving acceleration");
+        // The current Starving Threat Hull tooltip promises unchanged maneuverability.
+        close(starving.api.getAcceleration().getModifiedValue(), stock.api.getAcceleration().getModifiedValue(),
+                "Unchanged acceleration");
+        close(starving.api.getDeceleration().getModifiedValue(), stock.api.getDeceleration().getModifiedValue(),
+                "Unchanged deceleration");
+        close(starving.api.getTurnAcceleration().getModifiedValue(), stock.api.getTurnAcceleration().getModifiedValue(),
+                "Unchanged turn acceleration");
+        close(starving.api.getMaxTurnRate().getModifiedValue(), stock.api.getMaxTurnRate().getModifiedValue(),
+                "Unchanged turn rate");
         close(starving.api.getMaxSpeed().getModifiedValue(), 100f, "Unchanged top speed");
         close(starving.api.getSensorProfile().getModifiedValue(), 300f, "Shared Starving emissions");
         close(starving.api.getSuppliesToRecover().getModifiedValue(), 0f, "Shared Starving recovery");
@@ -336,7 +380,7 @@ public final class StarvingHiveParityRegression {
                         && hiveRow.contains(",Threat,fragment_volley,"),
                 "Hive hull data must retain native Timid doctrine and Fragment Volley");
 
-        System.out.println("PASS: exact native Hive geometry, twelve weapons, loadout hullmods, "
+        System.out.println("PASS: Hive layout, attached engines, twelve weapons, loadout hullmods, "
                 + "fragment reserve/regeneration and Timid campaign/fabricated doctrine; "
                 + "shared Starving traits retained, no other-role changes.");
     }

@@ -12,7 +12,7 @@ import com.fs.starfarer.api.util.Misc;
 import java.util.ArrayList;
 import java.util.Set;
 
-/** One Intel entry for one stage of Menelaus's sequential Labor chain. */
+/** Legacy save type, reused to render the current objective inside the event. */
 public final class MenelausTrialIntel extends BaseIntelPlugin {
     // Serialized by the former all-in-one Intel entry. Keep these fields until
     // old saves have loaded and the stage-0 entry can retire itself.
@@ -30,99 +30,38 @@ public final class MenelausTrialIntel extends BaseIntelPlugin {
     /** Required for save deserialization; legacy checklist entries use stage 0. */
     public MenelausTrialIntel() { }
 
-    private MenelausTrialIntel(int laborStage) {
-        this.laborStage = laborStage;
-        captureProgress();
+    MenelausTrialIntel(int stage) {
+        laborStage = stage;
+    }
+
+    int stage() { return laborStage; }
+
+    boolean updateProgress(int value) {
+        boolean changed = progressInitialized && lastProgress != value;
+        lastProgress = value;
+        progressInitialized = true;
+        return changed;
     }
 
     public static MenelausTrialIntel ensureExists(TextPanelAPI text) {
-        if (Global.getSector() == null || !MenelausTrial.isAccepted()) {
-            return null;
-        }
-        int stage = MenelausTrial.getCurrentLaborStage();
-        if (!isQuestStage(stage)) return null;
-        if (stage == MenelausTrial.LABOR_GAUTAMA
-                && !MenelausTrial.isFinalLaborBriefed()) {
-            return null;
-        }
-        for (IntelInfoPlugin item : Global.getSector().getIntelManager()
-                .getIntel(MenelausTrialIntel.class)) {
-            if (item instanceof MenelausTrialIntel) {
-                MenelausTrialIntel intel = (MenelausTrialIntel) item;
-                if (!intel.isEnded() && !intel.isEnding()
-                        && intel.laborStage == stage) {
-                    return intel;
-                }
-            }
-        }
-        MenelausTrialIntel intel = new MenelausTrialIntel(stage);
-        Global.getSector().getIntelManager().addIntel(intel, false, text);
-        return intel;
+        if (!MenelausTrial.isAccepted()) return null;
+        LaborEventIntel.sync(text, false);
+        LaborEventIntel event = LaborEventIntel.current();
+        return event == null ? null : event.objective();
     }
 
-    /** Retires a completed quest, creates its successor, and posts progress. */
     public static void syncProgress(boolean announce) {
-        if (Global.getSector() == null || !MenelausTrial.isAccepted()) return;
-        int stage = MenelausTrial.getCurrentLaborStage();
-        MenelausTrialIntel current = null;
+        if (MenelausTrial.isAccepted()) LaborEventIntel.sync(null, announce);
+    }
+
+    static void retireLegacy() {
         for (IntelInfoPlugin item : new ArrayList<IntelInfoPlugin>(
-                Global.getSector().getIntelManager()
-                        .getIntel(MenelausTrialIntel.class))) {
-            if (!(item instanceof MenelausTrialIntel)) continue;
-            MenelausTrialIntel intel = (MenelausTrialIntel) item;
-            if (intel.isEnded() || intel.isEnding()) continue;
-            if (intel.laborStage <= MenelausTrial.LABOR_NONE) {
-                // Replace the old all-in-one checklist without leaving a
-                // duplicate active quest in migrated saves.
-                intel.endImmediately();
-            } else if (intel.laborStage != stage) {
-                if (isStageComplete(intel.laborStage)) {
-                    intel.completed = true;
-                    intel.lastProgress = getTarget(intel.laborStage);
-                    intel.progressInitialized = true;
-                    if (announce) {
-                        intel.sendUpdateIfPlayerHasIntel("completed", false);
-                    }
-                    intel.endAfterDelay();
-                } else {
-                    // Retire stale entries when a save migrates to a newly
-                    // reordered or inserted Labor without claiming success.
-                    intel.endImmediately();
-                }
-            } else {
-                current = intel;
-            }
-        }
-
-        if (isQuestStage(stage) && current == null) {
-            current = ensureExists(null);
-        }
-        if (current == null) return;
-
-        int progress = getProgress(stage);
-        boolean changed = current.progressInitialized
-                && progress != current.lastProgress;
-        current.lastProgress = progress;
-        current.progressInitialized = true;
-        if (announce && changed) {
-            current.sendUpdateIfPlayerHasIntel("progress", false);
+                Global.getSector().getIntelManager().getIntel(MenelausTrialIntel.class))) {
+            Global.getSector().getIntelManager().removeIntel(item);
         }
     }
 
-    private void captureProgress() {
-        lastProgress = getProgress(laborStage);
-        progressInitialized = true;
-    }
-
-    private static boolean isQuestStage(int stage) {
-        return stage == MenelausTrial.LABOR_WALL
-                || stage == MenelausTrial.LABOR_RESEARCH
-                || stage == MenelausTrial.LABOR_MOTHERSHIPS
-                || stage == MenelausTrial.LABOR_SENSOR
-                || stage == MenelausTrial.LABOR_GAUTAMA;
-    }
-
-    private static int getProgress(int stage) {
+    static int getProgress(int stage) {
         if (stage == MenelausTrial.LABOR_WALL) {
             return MenelausTrial.getWallObjectiveProgress();
         }
@@ -130,7 +69,8 @@ public final class MenelausTrialIntel extends BaseIntelPlugin {
             return MenelausTrial.getResearchObjectiveProgress();
         }
         if (stage == MenelausTrial.LABOR_MOTHERSHIPS) {
-            return MenelausTrial.getMothershipsDefeated();
+            return MenelausTrial.areMothershipsCleared()
+                    ? MenelausTrial.getMothershipObjectiveTotal() : MenelausTrial.getMothershipsDefeated();
         }
         if (stage == MenelausTrial.LABOR_SENSOR) {
             return MenelausSensorLabor.isComplete() ? 1 : 0;
@@ -154,10 +94,6 @@ public final class MenelausTrialIntel extends BaseIntelPlugin {
         return 1;
     }
 
-    private static boolean isStageComplete(int stage) {
-        return MenelausTrial.isLaborReported(stage);
-    }
-
     @Override
     public void createIntelInfo(TooltipMakerAPI info, ListInfoMode mode) {
         info.addPara(getName(), getTitleColor(mode), 0f);
@@ -168,7 +104,13 @@ public final class MenelausTrialIntel extends BaseIntelPlugin {
     public void createSmallDescription(
             TooltipMakerAPI info, float width, float height) {
         info.addImage(getIcon(), width, 128f, 10f);
-        if (laborStage == MenelausTrial.LABOR_GAUTAMA
+        describe(info);
+    }
+
+    void describe(TooltipMakerAPI info) {
+        if (LaborEventIntel.needsPoints(laborStage)) {
+            info.addPara(LaborEventIntel.guidance(laborStage), Misc.getHighlightColor(), 10f);
+        } else if (laborStage == MenelausTrial.LABOR_GAUTAMA
                 && MenelausTrial.isFinalLaborFailed()) {
             info.addPara(MenelausTrial.isFinalLaborGateScanFailed()
                     ? "Heavenly Strike completed its scan of Ithaca Gate. Labor V has failed."
@@ -226,24 +168,9 @@ public final class MenelausTrialIntel extends BaseIntelPlugin {
                     + "Doom-class phase cruiser in Sanzu. Menelaus recommends "
                     + "it if your fleet lacks a stealth-capable ship.", 10f);
         } else if (laborStage == MenelausTrial.LABOR_GAUTAMA) {
-            info.addPara("Menelaus has opened the fifth and final Labor. "
-                    + "Repel the three massive Starving Threat invasions at "
-                    + "Ithaca's perimeter bastions. Each surviving invasion "
-                    + "will destroy its assigned bastion after roughly two "
-                    + "months, then turn on Task Force Spartan. Spartan "
-                    + "losses during the Labor are permanent.", 10f);
-            info.addPara("The Heavenly Strike cannot arrive until all three "
-                    + "perimeter fleets are destroyed. When it does, every "
-                    + "surviving Spartan formation will jump directly to the "
-                    + "center engagement; preserving them makes the final "
-                    + "battle substantially easier.", 10f);
-            info.addPara("Gautama is absent from the first three fleets and "
-                    + "leads the Heavenly Strike. If the Breach Defense Station "
-                    + "is lost, the fleet will approach Ithaca Gate and spend "
-                    + "30 days scanning it. Stop the scan before it finishes "
-                    + "to prevent Labor V from failing. The two reserve "
-                    + "battlestations are only available while Breach Defense "
-                    + "still stands. Losing a battle leaves you time to regroup.", 10f);
+            info.addPara("Repel the three strikes on Ithaca's Wall Defense Modules, "
+                    + "then defeat the Heavenly Strike at the gate defense station. "
+                    + "Stop it from scanning Ithaca's gate at all costs.", 10f);
         }
         addProgressLine(info, 10f);
 
@@ -298,7 +225,7 @@ public final class MenelausTrialIntel extends BaseIntelPlugin {
         } else if (laborStage == MenelausTrial.LABOR_SENSOR) {
             label = "Sensor package deployed: %s";
         } else {
-            label = "Ithaca invasion waves repelled: %s";
+            label = "Strikes repelled: %s";
         }
         info.addPara(label, pad, Misc.getTextColor(),
                 completed ? Misc.getPositiveHighlightColor()

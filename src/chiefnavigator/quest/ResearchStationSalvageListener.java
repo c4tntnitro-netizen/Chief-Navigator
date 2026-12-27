@@ -21,6 +21,7 @@ public final class ResearchStationSalvageListener
     @Override
     public void reportExtraSalvageShown(SectorEntityToken entity) {
         OdysseyExpanseSystem.markResearchStationSalvaged(entity);
+        if (OdysseyExpanseSystem.isOwnedResearchStation(entity)) LaborEventIntel.researchSalvaged();
         MenelausSensorLabor.markDoomRecovered(entity);
         MenelausTrialScript.requestReconciliation();
     }
@@ -36,6 +37,10 @@ public final class ResearchStationSalvageListener
 
     @Override public void reportPlayerNonMarketTransaction(
             PlayerMarketTransaction transaction, InteractionDialogAPI dialog) {
+        if (dialog != null && transaction != null && transaction.getBought() != null
+                && !transaction.getBought().isEmpty()) {
+            LaborEventIntel.looted(dialog.getInteractionTarget());
+        }
         cargoChanged();
     }
     @Override public void reportSpecialCargoGainedFromRecoveredDerelict(

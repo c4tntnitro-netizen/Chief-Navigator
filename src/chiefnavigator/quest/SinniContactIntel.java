@@ -52,7 +52,7 @@ public final class SinniContactIntel extends ContactIntel {
         info.addPara("Next destination: %s", 10f,
                 Misc.getTextColor(), Misc.getHighlightColor(),
                 guidance.getDestination());
-        info.addPara(guidance.getObjective(), 6f);
+        if (!guidance.getObjective().isBlank()) info.addPara(guidance.getObjective(), 6f);
         info.addPara(guidance.getRoute(), 6f);
 
         String priority = getState() == ContactState.PRIORITY

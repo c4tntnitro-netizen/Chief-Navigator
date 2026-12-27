@@ -92,7 +92,7 @@ public final class FobIthacaStationRegression {
                 "The native directory only activates people for rule dialogs");
         contains(station, "public void notifyActivePersonChanged()",
                 "Native person selections must update authored contact memory");
-        contains(station, "activeContact.getMemoryWithoutUpdate()",
+        contains(station, "FobIthacaContactInteraction.bindContact(memoryMap, activeContact)",
                 "Contact rules must receive the native active person's memory");
 
         contains(rules,

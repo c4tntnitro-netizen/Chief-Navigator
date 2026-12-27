@@ -225,6 +225,12 @@ public final class TroyPortalLimitRegression {
             f.limit(value);
             near(value, ChiefNavigatorSettings.getTroyFleetDPLimit(), "Native LunaLib live value " + value);
         }
+        f.lunaValues.put(ChiefNavigatorSettings.TROY_FLEET_DP_LIMIT, " 125 ");
+        near(125f, ChiefNavigatorSettings.getTroyFleetDPLimit(), "Typed limit with spaces");
+        for (String input : new String[]{"", "abc", "42.5"}) {
+            f.lunaValues.put(ChiefNavigatorSettings.TROY_FLEET_DP_LIMIT, input);
+            near(50f, ChiefNavigatorSettings.getTroyFleetDPLimit(), "Invalid entry uses default");
+        }
         f.limit(-3);
         near(1f, ChiefNavigatorSettings.getTroyFleetDPLimit(), "Low stale value is clamped");
         f.limit(1001);
@@ -242,7 +248,7 @@ public final class TroyPortalLimitRegression {
         } finally { logger.setLevel(oldLevel); }
         f.limit(300);
         f.lunaEnabled = false;
-        near(50f, ChiefNavigatorSettings.getTroyFleetDPLimit(), "Disabled library ignores persisted slider value");
+        near(50f, ChiefNavigatorSettings.getTroyFleetDPLimit(), "Disabled library ignores persisted DP value");
     }
 
     static void testPortal(Fixture f, int limit) throws Exception {
@@ -420,15 +426,15 @@ public final class TroyPortalLimitRegression {
         try {
             f.global.values.remove(OdysseyExpanseSystem.ENTERED);
             f.global.values.remove(TroyArrivalScript.WORMHOLE_OPENED);
-            check(SinniNavigationGuidance.getCurrentGuidance().getObjective().contains(value + "-DP expedition limit"),
-                    "Anchorage navigation advice uses the configured limit");
+            check(SinniNavigationGuidance.getCurrentGuidance().getObjective().isEmpty(),
+                    "Anchorage guidance only needs the destination and route");
             f.global.values.put(TroyArrivalScript.WORMHOLE_OPENED, true);
             check(SinniNavigationGuidance.getCurrentGuidance().getObjective().contains(value + " deployment points"),
                     "Open-Terminus navigation advice uses the configured limit");
             f.global.values.remove(TroyArrivalScript.WORMHOLE_OPENED);
             f.global.values.put(TreadmillEntryScript.ARRIVAL_NOTICE_SHOWN, true);
             String status = (String) call(new WaypointTroyIntel(), "getStatus");
-            check(status.contains(value + " DP maximum"), "Existing Troy Intel displays the live configured limit");
+            check("Prepare at the Troy anchorage".equals(status), "Keep the live DP limit in the briefing only");
         } finally {
             f.global.values.clear();
             f.global.values.putAll(before);
@@ -436,19 +442,19 @@ public final class TroyPortalLimitRegression {
     }
 
     static void testAuthoredData() throws Exception {
-        Method parse = Class.forName("com.fs.starfarer.loading.G").getMethod("o00000", String.class);
+        Method parse = Class.forName("com.fs.starfarer.loading.void").getMethod("super", String.class);
         JSONArray config = (JSONArray) parse.invoke(null, Files.readString(Path.of("data/config/LunaSettings.csv")));
         int settings = 0;
         for (int i = 0; i < config.length(); i++) {
             JSONObject field = config.getJSONObject(i);
             if (ChiefNavigatorSettings.TROY_FLEET_DP_LIMIT.equals(field.optString("fieldID"))) {
                 settings++;
-                check("Int".equals(field.getString("fieldType")), "Troy uses a native integer slider field");
-                check(field.getInt("defaultValue") == 50 && field.getInt("minValue") == 1 && field.getInt("maxValue") == 1000,
-                        "Native slider registration matches runtime bounds and default");
+                check("String".equals(field.getString("fieldType")), "Troy uses a plain text box");
+                check(field.getInt("defaultValue") == 50,
+                        "Text box uses the default limit");
             }
         }
-        check(settings == 1, "Register the Troy slider once");
+        check(settings == 1, "Register the Troy text box once");
         JSONArray rows = (JSONArray) parse.invoke(null, Files.readString(Path.of("data/campaign/rules.csv")));
         Map<String, JSONObject> rules = new HashMap<>();
         for (int i = 0; i < rows.length(); i++) {
@@ -487,6 +493,15 @@ public final class TroyPortalLimitRegression {
         boolean luna = Arrays.asList(args).contains("--luna");
         testSettings(luna);
         Fixture fixture = new Fixture();
+        fixture.global.values.remove(SinniEventideIntel.BRIEFED);
+        check(!SinniEventideIntel.isBriefed(), "Visiting Waypoint Troy cannot skip the Eventide briefing");
+        for (String key : List.of(TroyArrivalScript.WORMHOLE_OPENED,
+                TreadmillEntryScript.ARRIVAL_NOTICE_SHOWN, OdysseyExpanseSystem.ENTERED)) {
+            fixture.global.values.put(key, true);
+            check(SinniEventideIntel.isBriefed(), "Preserve saved expedition progress " + key);
+            fixture.global.values.remove(key);
+        }
+        fixture.global.values.put(SinniEventideIntel.BRIEFED, true);
         if (luna) fixture.useLuna();
         for (int limit : luna ? new int[]{50, 239, 240, 300, 1000} : new int[]{50}) {
             testPortal(fixture, limit);

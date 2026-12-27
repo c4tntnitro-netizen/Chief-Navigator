@@ -11,6 +11,7 @@ import com.fs.starfarer.api.ui.TooltipMakerAPI;
 /** Sinni's permanent system skill; independent of Systems Expertise. */
 public final class AdeptOfTheStarsSkill {
     public static final String ID = "chief_navigator_adept_of_the_stars";
+    public static final String UPGRADED_ID = "chief_navigator_perseus_of_the_stars";
     public static final float BONUS_CHARGES = 1f;
     public static final float REGEN_PERCENT = 25f;
     public static final float RANGE_PERCENT = 25f;
@@ -21,13 +22,16 @@ public final class AdeptOfTheStarsSkill {
 
     private AdeptOfTheStarsSkill() { }
 
-    public static final class Level1 extends BaseSkillEffectDescription implements ShipSkillEffect {
+    public static class Level1 extends BaseSkillEffectDescription implements ShipSkillEffect {
+        protected int strength() { return 1; }
+
         @Override
         public void apply(MutableShipStatsAPI stats, HullSize hullSize,
                           String id, float level) {
-            stats.getArmorDamageTakenMult().modifyMult(id, DAMAGE_TAKEN_MULT);
-            stats.getHullDamageTakenMult().modifyMult(id, DAMAGE_TAKEN_MULT);
-            stats.getShieldDamageTakenMult().modifyMult(id, DAMAGE_TAKEN_MULT);
+            float taken = 1f - (1f - DAMAGE_TAKEN_MULT) * strength();
+            stats.getArmorDamageTakenMult().modifyMult(id, taken);
+            stats.getHullDamageTakenMult().modifyMult(id, taken);
+            stats.getShieldDamageTakenMult().modifyMult(id, taken);
         }
 
         @Override
@@ -44,13 +48,18 @@ public final class AdeptOfTheStarsSkill {
         public void createCustomDescription(MutableCharacterStatsAPI stats,
                 SkillSpecAPI skill, TooltipMakerAPI info, float width) {
             init(stats, skill);
-            info.addPara("%s damage taken", 0f, hc, "-15%");
+            info.addPara("%s damage taken", 0f, hc, "-" + (15 * strength()) + "%");
         }
 
         @Override
         public ScopeDescription getScopeDescription() {
             return ScopeDescription.PILOTED_SHIP;
         }
+    }
+
+    public static final class Perseus extends Level1 {
+        @Override
+        protected int strength() { return 2; }
     }
 
     public static final class Elite extends BaseSkillEffectDescription implements ShipSkillEffect {

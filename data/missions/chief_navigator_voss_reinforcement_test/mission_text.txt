@@ -1,0 +1,3 @@
+Command an Eagle, a Falcon and two Hammerheads against an Expeditionary Fleet salvage convoy and its two Lasher escorts.
+
+The convoy calls Admiral Voss the moment you attack. A countdown in the bottom left of your screen shows when his Expeditionary Armada arrives: one minute of combat. Then the armada enters from the far edge of the battlefield: Legion (XIV), Onslaught (XIV), two Dominators (XIV), two Eagles (XIV), a Falcon (XIV) and two Enforcers (XIV). TODO

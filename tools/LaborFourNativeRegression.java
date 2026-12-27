@@ -50,9 +50,13 @@ public final class LaborFourNativeRegression {
                 check(f.options.size() == 3, "Briefing questions remain repeatable");
             }
             choose(f, "understood");
-            check(f.options.size() == 1 && f.options.containsKey(PREFIX + "sinni_why"),
-                    "The supplied mandatory Why question must precede the Sinni decision");
-            choose(f, "sinni_why");
+            check(f.options.size() == 2 && f.options.containsKey(PREFIX + "sinni_why")
+                            && f.options.containsKey(PREFIX + "sinni_never"),
+                    "Either of two player lines must precede the Sinni decision");
+            choose(f, decision.equals("refuse") ? "sinni_why" : "sinni_never");
+            check(f.options.size() == 1 && f.options.containsKey(
+                            "chief_navigator_auto_page_chief_navigator_menelaus_labor_four_sinni_why_2"),
+                    "Both lines lead to the same reply");
             f.choose("chief_navigator_auto_page_chief_navigator_menelaus_labor_four_sinni_why_2");
             pages(f);
             choose(f, "sinni_" + decision);
@@ -83,6 +87,6 @@ public final class LaborFourNativeRegression {
             check(!String.join("\n", f.history).contains("\\n"), "No literal escaped paragraphs");
             check(!f.global.getBoolean(MenelausTrial.FINAL_LABOR_BRIEFED), "Labor V remains unaccepted");
         }
-        System.out.println("PASS: native Labor IV briefing, repeat questions, both Sinni choices, acceptance, all hub topics, both Threat returns, both Helen choices, services and leave.");
+        System.out.println("PASS: native Labor IV briefing, repeat questions, both replies to the request, both Sinni choices, acceptance, all hub topics, both Threat returns, both Helen choices, services and leave.");
     }
 }

@@ -1,0 +1,3 @@
+Command an Eagle, a Falcon and two Hammerheads against a small Hegemony patrol.
+
+From 45 seconds, up to three Task Force Peregrinus Rapid Dragon transports deploy from the enemy's edge of the map, each releasing two Broadswords, two Longbows and two Tridents at once. They stop 1,500 units inside the edge while their fighters fly, and retreat off the edge once the bombers have dropped their payload and the fighters are back. TODO

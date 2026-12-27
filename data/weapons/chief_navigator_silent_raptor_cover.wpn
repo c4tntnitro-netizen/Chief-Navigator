@@ -1,0 +1,21 @@
+{
+  "id": "chief_navigator_silent_raptor_cover",
+  "specClass": "beam",
+  "type": "DECORATIVE",
+  "size": "LARGE",
+  "showDamageWhenDecorative": true,
+  "renderBelowAllWeapons": false,
+  "turretSprite": "graphics/ships/peregrini/chief_navigator_silent_raptor_cover.png",
+  "hardpointSprite": "graphics/ships/peregrini/chief_navigator_silent_raptor_cover.png",
+  "turretOffsets": [0, 0],
+  "turretAngleOffsets": [0],
+  "hardpointOffsets": [0, 0],
+  "hardpointAngleOffsets": [0],
+  "fringeColor": [0, 0, 0, 0],
+  "coreColor": [0, 0, 0, 0],
+  "glowColor": [0, 0, 0, 0],
+  "width": 1,
+  "textureType": "SMOOTH",
+  "textureScrollSpeed": 0,
+  "pixelsPerTexel": 1
+}

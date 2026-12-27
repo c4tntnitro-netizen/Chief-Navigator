@@ -1,6 +1,8 @@
 package chiefnavigator.quest;
 
 import com.fs.starfarer.api.campaign.CampaignFleetAPI;
+import com.fs.starfarer.api.campaign.FleetAssignment;
+import com.fs.starfarer.api.campaign.ai.FleetAssignmentDataAPI;
 import com.fs.starfarer.api.campaign.JumpPointAPI;
 import com.fs.starfarer.api.campaign.SectorEntityToken;
 import com.fs.starfarer.api.campaign.StarSystemAPI;
@@ -142,6 +144,47 @@ public final class DerelictJumpAvoidanceRegression {
         return (float) Math.sqrt(dx * dx + dy * dy);
     }
 
+    static void guardPatrol(JumpPointAPI origin, JumpPointAPI second) {
+        SectorEntityToken[] waypoint = {origin};
+        int[] redirects = {0};
+        StarSystemAPI system = mock(StarSystemAPI.class, (name, args) -> {
+            if (name.equals("getJumpPoints")) return Arrays.asList(origin, second);
+            if (name.equals("createToken")) {
+                Vector2f point = new Vector2f((Float) args[0], (Float) args[1]);
+                return mock(SectorEntityToken.class, (n, a) -> n.equals("getLocation") ? point : null);
+            }
+            return null;
+        });
+        MemoryAPI memory = mock(MemoryAPI.class, (name, args) -> {
+            if (name.equals("getBoolean")) return MenelausTrial.FRIENDLY_DRONE_PATROL_MARKER.equals(args[0]);
+            if (name.equals("getString") && args[0].equals("$ai_patrolType")) return "patrol_entity";
+            if (name.equals("get") && args[0].equals("$ai_patrolFrom")) return waypoint[0];
+            if (name.equals("getExpire")) return 11f;
+            if (name.equals("set")) {
+                check(args[0].equals("$ai_patrolFrom") && (Float) args[2] == 11f, "Patrol duration changed");
+                waypoint[0] = (SectorEntityToken) args[1];
+                redirects[0]++;
+            }
+            return null;
+        });
+        FleetAssignmentDataAPI patrol = mock(FleetAssignmentDataAPI.class, (n, a) ->
+                n.equals("getAssignment") ? FleetAssignment.PATROL_SYSTEM : null);
+        CampaignFleetAPI fleet = mock(CampaignFleetAPI.class, (n, a) -> {
+            if (n.equals("getCurrentAssignment")) return patrol;
+            if (n.equals("getMemoryWithoutUpdate")) return memory;
+            if (n.equals("getLocation")) return new Vector2f(-9000f, 0f);
+            throw new AssertionError("Unexpected guard operation " + n);
+        });
+        OdysseyPredatorScript.keepGuardPatrolClear(fleet, system);
+        OdysseyPredatorScript.keepGuardPatrolClear(fleet, system);
+        check(redirects[0] == 1 && waypoint[0].getLocation().x < 0f,
+                "Guard must keep a stable waypoint on its side of the jump");
+        for (SectorEntityToken jump : system.getJumpPoints()) {
+            check(distance(waypoint[0].getLocation(), jump) >= OdysseyPredatorScript.DERELICT_ANCHOR_CLEARANCE,
+                    "Guard waypoint inside an exclusion zone");
+        }
+    }
+
     public static void main(String[] args) {
         JumpPointAPI origin = jump("origin", 0f, 0f);
         StarSystemAPI singleJump = system(Arrays.asList(origin));
@@ -237,6 +280,7 @@ public final class DerelictJumpAvoidanceRegression {
                 "Fixed Derelict station was incorrectly treated as a patrol");
 
         JumpPointAPI second = jump("second", 12000f, 0f);
+        guardPatrol(origin, second);
         StarSystemAPI twoJumps = system(Arrays.asList(origin, second));
         NavigationCalls calls = new NavigationCalls();
         NavigationModulePlugin navigation = mock(

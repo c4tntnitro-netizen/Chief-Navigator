@@ -50,6 +50,7 @@ public final class AviciBlackHoleRegression {
         boolean owned = true, blackHole = true, correctStar = true, failAdd;
         int additions, removals, orbits;
         StarSystemAPI system;
+        String background;
         PlanetAPI star;
         CampaignFleetAPI player;
         final MemoryAPI memory = mock(MemoryAPI.class, (n, a) -> {
@@ -63,6 +64,11 @@ public final class AviciBlackHoleRegression {
 
         Fixture() {
             system = mock(StarSystemAPI.class, (n, a) -> {
+                if (n.equals("getBackgroundTextureFilename")) return background;
+                if (n.equals("setBackgroundTextureFilename")) {
+                    background = (String) a[0];
+                    return null;
+                }
                 if (n.equals("getOptionalUniqueId")) return OdysseyExpanseSystem.MESSINA_ID;
                 if (n.equals("getMemoryWithoutUpdate")) return memory;
                 if (n.equals("getStar")) return star;
@@ -168,6 +174,9 @@ public final class AviciBlackHoleRegression {
         SectorAPI previousSector = Global.getSector();
         try {
             Global.setSettings(mock(SettingsAPI.class, (n, a) -> {
+                if (n.equals("getScreenWidth")) return 2560f;
+                if (n.equals("getScreenHeight")) return 1440f;
+                if (n.equals("getScreenScaleMult")) return 1f;
                 if (n.equals("getSpec")) {
                     check(a[0] == StarGenDataSpec.class && StarTypes.BLACK_HOLE.equals(a[1]),
                             "Use the installed vanilla black-hole specification");
@@ -176,8 +185,13 @@ public final class AviciBlackHoleRegression {
                 if (n.equals("getColor")) return Color.WHITE;
                 return null;
             }));
-            JSONArray rows = (JSONArray) Class.forName("com.fs.starfarer.loading.G")
-                    .getMethod("o00000", String.class).invoke(null,
+            java.lang.reflect.Method parser;
+            try {
+                parser = Class.forName("com.fs.starfarer.loading.G").getMethod("o00000", String.class);
+            } catch (ClassNotFoundException | NoSuchMethodException e) {
+                parser = Class.forName("com.fs.starfarer.loading.void").getMethod("super", String.class);
+            }
+            JSONArray rows = (JSONArray) parser.invoke(null,
                             Files.readString(Path.of("../../starsector-core/data/campaign/procgen/star_gen_data.csv")));
             for (int i = 0; i < rows.length(); i++) {
                 JSONObject row = rows.getJSONObject(i);
@@ -213,7 +227,13 @@ public final class AviciBlackHoleRegression {
                     "No pull outside the preserved event-horizon radius");
             check(f.impulse(horizon, 800f, 0f, true).lengthSquared() == 0f,
                     "Native corona immunity must remain effective");
-            OdysseyExpanseSystem.repairAviciBlackHoleTerrain();
+            for (String extension : List.of("png", "jpg")) {
+                f.background = "graphics/backgrounds/chief_navigator_avici_v1." + extension;
+                OdysseyExpanseSystem.repairAviciBlackHoleTerrain();
+                check("graphics/backgrounds/background4.jpg".equals(f.background)
+                        && Files.isRegularFile(Path.of("../../starsector-core", f.background)),
+                        "Restore stock Avici backdrop from " + extension);
+            }
             check(f.additions == 1 && f.removals == 1, "Saved correction must never recreate terrain");
             for (int scenario = 0; scenario < 6; scenario++) {
                 Fixture guarded = new Fixture();
@@ -224,6 +244,7 @@ public final class AviciBlackHoleRegression {
                 if (scenario == 4) guarded.failAdd = true;
                 if (scenario == 5) guarded.original();
                 OdysseyExpanseSystem.repairAviciBlackHoleTerrain();
+                if (!guarded.owned) check(guarded.background == null, "Preserve foreign backgrounds");
                 check(guarded.additions == 0 && guarded.removals == 0 && guarded.flags.isEmpty(),
                         "Foreign, wrong-type, absent, failed or ambiguous state must remain untouched: " + scenario);
             }

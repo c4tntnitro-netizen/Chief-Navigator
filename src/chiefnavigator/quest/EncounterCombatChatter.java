@@ -14,7 +14,7 @@ final class EncounterCombatChatter {
     static final String HEAVENLY = "Heavenly Strike";
     static final String BUDAI = "Budai";
     static final String UNGAIKYO = "Ungaikyo";
-    static final String HEGEMONY = "Hegemony Expeditionary Fleet";
+    static final String HEGEMONY = "Hegemony Armada - 5th Expeditionary Fleet";
     static final String LEAGUE = "Persean League Expeditionary Fleet";
 
     private EncounterCombatChatter() { }

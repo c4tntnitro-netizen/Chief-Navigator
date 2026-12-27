@@ -1,9 +1,8 @@
-// Authoring mirror for Sinni's Sanzu arrival vignette.
+// Authoring mirror for the independent Orion Knot arrival and Sinni's Sanzu vignette.
 // Runtime authority: data/campaign/rules.csv.
 // The existing Troy crossing and Avici scenes remain in their own sources.
-// Every arrival waits for the common no-active-hostile-tracking safety gate.
-// Completion is recorded only on the final choice.
-// Lacedaemon, Anatolia, and Bouvo Olympus have no arrival vignettes.
+// The independent arrival opens on the first system jump into the Knot without Troy.
+// Sinni's Sanzu vignette waits for safety and completes on its final choice.
 
 VAR player_title = "Captain"
 // Runtime reads Avici's native visited flag, including a deferred arrival scene.
@@ -13,8 +12,39 @@ VAR saw_avici = false
 
 === preview ===
 
+* [First arrival without Waypoint Troy.] -> orion_knot_arrival
 * [Sanzu.] -> sinni_sanzu
 * [End preview.] -> END
+
+
+=== orion_knot_arrival ===
+
+“Captain, would you mind moving your head?”
+
+You lean to one side. The watch officer reaches past you with a grease pencil and draws a small circle on the bridge opticals.
+
+“Thank you.”
+
+You count perhaps a dozen faint stars inside the circle.
+
++ [“What am I looking at?”] -> orion_knot_circle
+
+
+=== orion_knot_circle ===
+
+“The Persean Sector.”
+
+You wait for her to laugh.
+
+“Here, I'll show you.”
+
+She lays an old Domain chart over the optical feed. The names of the Core Worlds jostle for space inside the little circle.
+
+At the other end of the plot, a single line of type sits beneath the blinking symbol for your flagship.
+
+ORION KNOT SECTOR
+
++ [“Leave the circle there.”] -> END
 
 
 === sinni_sanzu ===

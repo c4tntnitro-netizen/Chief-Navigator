@@ -1,0 +1,94 @@
+{
+	# HEF combat chatter that Sinni intercepts after extracting a relay sample.
+	# One line per entry, picked at random when the event happens. An empty event says nothing.
+	#   {squadron_name}       the strike squadron's callsign, the same for the whole battle
+	#   {random_squadron}     any callsign
+	#   {commander} {force}   Avi and Peregrinus, or The Admiral and the Admiral
+
+	# callsigns for the Long-Range Strike Squadrons
+	"squadron_names":[
+		"Terra",
+		"Aquila",
+		"Corvus",
+		"Ignis",
+		"Umbra",
+		"Ventus",
+	],
+	# the strike squadron reaches the battle
+	"lrss_arrival":[
+		"{squadron_name} Squadron reporting to the AO. Executing strike patterns.",
+		"{squadron_name} Squadron on station. Beginning attack run.",
+		"{squadron_name} Squadron entering the AO. Weapons free.",
+		"{squadron_name} Squadron. Strike package inbound.",
+	],
+	# its fighters are away
+	"lrss_attack":[
+		"Executing combat patterns.",
+		"Target acquired. Beginning attack run.",
+		"Ordnance away.",
+	],
+	# it turns for home
+	"lrss_departure":[
+		"{squadron_name} Squadron. Strike mission complete. RTB.",
+		"{squadron_name} Squadron. Ordnance expended. Returning to base.",
+		"Strike complete. Good hunting, fleet. {squadron_name} out.",
+	],
+	# every 25 to 45 seconds
+	"hef_combat":[
+		"Executing combat patterns.",
+		"We survived the Abyss! You're nothing!",
+		"Remember the crossing, boys!",
+		"For the Fourteenth!",
+		"Hold formation!",
+		"Drive them off!",
+		"Clear comms, damn it! Commodore says the enemy nav's broken our encryption.",
+	],
+	# the strike squadron has launched
+	"hef_lrss_incoming":[
+		"Your move, flyboys!",
+		"Get 'em, LRSS!",
+		"That's our fighter cover!",
+		"Give 'em hell, boys!",
+		"Strike package inbound! Keep them occupied!",
+	],
+	# a transverse ambush or Voss's armada is about to arrive
+	"hef_reinforcements_incoming":[
+		"Reinforcements!",
+		"Backup! Thank Ludd!",
+		"{commander} came through!",
+		"Ha! Where's your nav now?",
+		"We've got them between us!",
+		"It's {force}! About damn time!",
+	],
+	# a Q-ship drops its disguise
+	"hef_qship_reveal":[
+		"Surprise, idiot.",
+		"Cowards! Here comes a real fight!",
+		"Civilian transponder disengaged. Weapons free!",
+		"You picked the wrong convoy!",
+	],
+	# the ships that jumped in have all been beaten
+	"hef_reinforcement_failure":[
+		"Huh? Why aren't we getting reinforcement updates?",
+		"Where the hell are our reinforcements?",
+		"They knew we were coming!",
+		"How were they reading our jump solutions?",
+		"{random_squadron}, requesting retreat coordinates!",
+	],
+	# in place of hef_combat while the HEF are losing
+	"hef_desperation":[
+		"We didn't survive the Abyss for this!",
+		"Hold together! Remember the crossing!",
+		"We're too far from home to die here.",
+		"Damn it, Commodore! Where's the relief fleet?!",
+		"We survived worse than this!",
+	],
+	# an HEF ship is lost (at most every 12 seconds)
+	"hef_destroyed":[
+		"No! We didn't come this far to--",
+		"May Ludd preserve us.",
+		"Abandon ship! All hands, abandon--",
+		"We're not going home.",
+		"After everything we--",
+	],
+}

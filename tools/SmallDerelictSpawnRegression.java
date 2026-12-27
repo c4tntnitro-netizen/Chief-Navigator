@@ -213,12 +213,16 @@ public final class SmallDerelictSpawnRegression {
         check(destroyers <= 1, "Small patrol includes multiple destroyers");
     }
 
-    static void checkRostersAndAssets() throws Exception {
+    static void indexStockVariants() throws Exception {
         try (var paths = Files.walk(Path.of("../../starsector-core/data/variants"))) {
             paths.filter(path -> path.toString().endsWith(".variant"))
                     .forEach(path -> STOCK_VARIANTS.put(path.getFileName().toString()
                             .replace(".variant", ""), path));
         }
+    }
+
+    static void checkRostersAndAssets() throws Exception {
+        indexStockVariants();
         for (String[] roster : (String[][]) field(MenelausTrial.class, "ROAMER_LOADOUTS")) {
             small(List.of(roster), 3, 3);
         }
@@ -286,8 +290,15 @@ public final class SmallDerelictSpawnRegression {
                         && survivor.faction.equals(savedFaction),
                 "Friendly refresh must retain losses, names, factions and member identities");
 
-        f = new Fixture();
-        for (int index = 0; index < 4; index++) {
+        checkMotherships();
+    }
+
+    static void checkMotherships() throws Exception {
+        Fixture f = new Fixture();
+        int[] counts = {4, 5, 6, 8};
+        int[] order = {3, 1, 0, 2};
+        for (int fight = 0; fight < order.length; fight++) {
+            int index = order[fight];
             String id = "chief_navigator_sealed_mothership_" + index;
             final Fixture fixture = f;
             SectorEntityToken poi = mock(SectorEntityToken.class, (name, args) -> {
@@ -301,12 +312,22 @@ public final class SmallDerelictSpawnRegression {
             CampaignFleetAPI proxy = MenelausTrial.createMothershipCombatProxy(poi);
             check(proxy != null, "Active mothership path must create its encounter");
             List<String> roster = f.fleetModels.get(proxy).loadout();
-            check(roster.size() == 4 && roster.get(0)
-                            .equals("station_derelict_survey_mothership_Standard"),
-                    "Mothership proxy contains only required station and three escorts");
-            for (String escort : roster.subList(1, roster.size())) {
-                check(nativeSize(escort).equals("FRIGATE"), "Mothership escort is a stock frigate");
+            check(roster.get(0).equals("station_derelict_survey_mothership_Standard"),
+                    "Mothership stays the flagship");
+            var drones = roster.subList(1, roster.size());
+            check(drones.size() == counts[fight], "Escort count for fight " + (fight + 1));
+            check(java.util.Collections.frequency(drones, "bastillon_Standard") == (fight < 2 ? 1 : 2),
+                    "Bastillon cover for fight " + (fight + 1));
+            for (String drone : drones) {
+                check(nativeSize(drone).equals(drone.equals("bastillon_Standard") ? "DESTROYER" : "FRIGATE"),
+                        "Stock drone hull " + drone);
             }
+            f.entities.remove(proxy.getId());
+            var retry = MenelausTrial.createMothershipCombatProxy(poi);
+            check(f.fleetModels.get(retry).loadout().equals(roster), "A retry must not increase difficulty");
+            f.entities.remove(retry.getId());
+            f.global.put("$chief_navigator_sealed_mothership_defeated_" + index, true);
+            check(MenelausTrial.createMothershipCombatProxy(poi) == null, "No rematch after victory");
         }
     }
 
@@ -340,6 +361,12 @@ public final class SmallDerelictSpawnRegression {
     }
 
     public static void main(String[] args) throws Exception {
+        if (args.length == 1 && args[0].equals("--motherships")) {
+            indexStockVariants();
+            checkMotherships();
+            System.out.println("PASS: four mothership fights, out of order, with retries and Bastillons.");
+            return;
+        }
         checkRostersAndAssets();
         checkActualSpawns();
         checkAshenEscalation();

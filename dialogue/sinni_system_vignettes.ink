@@ -66,6 +66,7 @@ VAR player_gender = "male"
 // recovers the Devoured Ring's information about a path toward the Domain
 // heartland; the sightseeing quest never advertises this condition.
 VAR devoured_ring_path_known = false
+VAR avi_expedition_sent = false
 
 VAR system_name = "Unknown"
 
@@ -1759,7 +1760,8 @@ She looks out upon the firmament.
 "And then... beyond the Sector. New worlds."
 
 * ["I want to see that too."] -> sinni_explore
-{devoured_ring_path_known:
+// December 6, 2026: also needs Avi sent off on her expedition (avi_capture.ink).
+{devoured_ring_path_known and avi_expedition_sent:
 * ["Beyond even the Orion Knot. We'll see the entire universe."] -> sinni_explore_2
 }
 * ["There's the Orion Knot. We'll figure out its secrets."] -> sinni_fob_ithaca

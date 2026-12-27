@@ -32,6 +32,13 @@ public final class FobIthacaStationInteraction
             "chief_navigator_ithaca_directory_back";
     private static final String MENELAUS_LEAVE =
             "chief_navigator_fob_ithaca_leave";
+    /** Muratani Avi's one-time scene, played on the first Leave after Voss's conference. */
+    private static final String AVI_TRIGGER = "ChiefNavigatorAviShuttle";
+    private static final String AVI_OPTION_PREFIX = "chief_navigator_avi_";
+    private static final String AVI_DONE =
+            "$chief_navigator_avi_shuttle_scene_done_v1";
+    private static final String VOSS_CONFERENCE_SHOWN =
+            "$chief_navigator_hegemony_ithaca_command_scene_shown";
 
     private InteractionDialogAPI dialog;
     private Map<String, MemoryAPI> memoryMap;
@@ -83,6 +90,8 @@ public final class FobIthacaStationInteraction
         if (DIRECTORY_BACK.equals(optionData)
                 || MENELAUS_LEAVE.equals(optionData)) {
             returnToDirectory(dialog);
+        } else if (isAviSceneOption(optionData)) {
+            fireSceneOption(optionData);
         } else if (activeContact != null) {
             handleContactOption(optionData);
         } else if (DIRECTORY.equals(optionData)) {
@@ -94,6 +103,39 @@ public final class FobIthacaStationInteraction
         } else if (REFIT.equals(optionData)) {
             openCore(CoreUITabId.REFIT);
         } else if (LEAVE.equals(optionData)) {
+            if (!startAviScene()) dialog.dismiss();
+        }
+    }
+
+    /** Opens Avi's scene in place of leaving, once Voss's conference has played. */
+    private boolean startAviScene() {
+        MemoryAPI global = memoryMap.get(MemKeys.GLOBAL);
+        if (global == null || !global.getBoolean(VOSS_CONFERENCE_SHOWN)
+                || global.getBoolean(AVI_DONE)) {
+            return false;
+        }
+        dialog.getOptionPanel().clearOptions();
+        if (RuleDialogSupport.fire(dialog, memoryMap, AVI_TRIGGER)) return true;
+        showStation();
+        return false;
+    }
+
+    /** Avi's own choices and the Continue pages the paginator adds to them. */
+    private static boolean isAviSceneOption(Object optionData) {
+        if (!(optionData instanceof String)) return false;
+        String id = (String) optionData;
+        return id.startsWith(AVI_OPTION_PREFIX)
+                || id.startsWith("chief_navigator_auto_page_" + AVI_OPTION_PREFIX);
+    }
+
+    private void fireSceneOption(Object optionData) {
+        MemoryAPI local = memoryMap.get(MemKeys.LOCAL);
+        if (local == null) {
+            dialog.dismiss();
+            return;
+        }
+        local.set("$option", optionData.toString(), 0f);
+        if (!RuleDialogSupport.fire(dialog, memoryMap, "DialogOptionSelected")) {
             dialog.dismiss();
         }
     }
@@ -104,14 +146,7 @@ public final class FobIthacaStationInteraction
 
     private void handleContactOption(Object optionData) {
         if (optionData == null) return;
-        MemoryAPI local = memoryMap.get(MemKeys.LOCAL);
-        if (local == null) {
-            returnToDirectory(dialog);
-            return;
-        }
-        local.set("$option", optionData.toString(), 0f);
-        if (!RuleDialogSupport.fire(
-                dialog, memoryMap, "DialogOptionSelected")) {
+        if (!FobIthacaContactInteraction.selectTopic(dialog, memoryMap, activeContact, optionData)) {
             returnToDirectory(dialog);
             return;
         }
@@ -179,10 +214,7 @@ public final class FobIthacaStationInteraction
         if (dialog == null) return;
         memoryMap = RuleDialogSupport.createMemoryMap(dialog);
         if (activeContact != null) {
-            memoryMap.put(
-                    MemKeys.LOCAL,
-                    activeContact.getMemoryWithoutUpdate());
-            RuleDialogSupport.addPersonFactionMemory(memoryMap, activeContact);
+            FobIthacaContactInteraction.bindContact(memoryMap, activeContact);
         }
     }
 

@@ -36,6 +36,13 @@ public final class TroyDepartureInteraction extends ChoicePreservingDialogPlugin
             "ChiefNavigatorTroyAnchorage_invalid";
     private static final String TRIGGER_OPENED =
             "ChiefNavigatorTroyAnchorage_opened";
+    /** HEF siege (TroyAnchorageSiege): the trap going off, and the locked-storage line. */
+    private static final String TRIGGER_TRAP =
+            "ChiefNavigatorTroyAnchorage_trap";
+    private static final String TRIGGER_LOCKED =
+            "ChiefNavigatorTroyAnchorage_locked";
+    private static final String TRAP_CONTINUE = "chief_navigator_troy_trap_continue";
+    private static final String TRAP_CR = "$chiefNavigatorTroyTrapCR";
     private static final String STORAGE = "chief_navigator_troy_storage";
     private static final String ADVICE = "chief_navigator_troy_advice";
     private static final String ADVICE_BUT = "chief_navigator_troy_advice_but";
@@ -57,6 +64,14 @@ public final class TroyDepartureInteraction extends ChoicePreservingDialogPlugin
         this.memoryMap = RuleDialogSupport.createMemoryMap(dialog);
         dialog.getVisualPanel().showImageVisual(
                 dialog.getInteractionTarget().getCustomInteractionDialogImageVisual());
+        if (TroyAnchorageSiege.springTrap()) {
+            memoryMap.get(MemKeys.LOCAL).set(TRAP_CR,
+                    Math.round(TroyAnchorageSiege.TRAP_CR_LOSS * 100f) + "%", 0f);
+            RuleDialogSupport.fire(dialog, memoryMap, TRIGGER_TRAP);
+            dialog.getOptionPanel().setShortcut(
+                    TRAP_CONTINUE, Keyboard.KEY_ESCAPE, false, false, false, false);
+            return;
+        }
         showOptions();
     }
 
@@ -68,14 +83,17 @@ public final class TroyDepartureInteraction extends ChoicePreservingDialogPlugin
         boolean missionStarted = SinniEventideIntel.isBriefed();
         boolean routeOpen = Global.getSector().getMemoryWithoutUpdate()
                 .getBoolean(TroyArrivalScript.WORMHOLE_OPENED);
-        if (!missionStarted) {
+        if (TroyAnchorageSiege.isStorageLocked()) {
+            RuleDialogSupport.fire(dialog, memoryMap, TRIGGER_LOCKED);
+            dialog.getOptionPanel().setEnabled(STORAGE, false);
+        } else if (!missionStarted) {
             RuleDialogSupport.fire(dialog, memoryMap, TRIGGER_INACTIVE);
         } else if (routeOpen) {
             RuleDialogSupport.fire(dialog, memoryMap, TRIGGER_ROUTE_OPEN);
         } else {
             RuleDialogSupport.fire(dialog, memoryMap, TRIGGER_MAIN);
         }
-        if (missionStarted && !routeOpen && fleetDP > dpLimit) {
+        if (missionStarted && !routeOpen && fleetDP > dpLimit && !TroyAnchorageSiege.isStorageLocked()) {
             dialog.getOptionPanel().setEnabled(DEPART, false);
         }
         dialog.getOptionPanel().setShortcut(
@@ -84,8 +102,10 @@ public final class TroyDepartureInteraction extends ChoicePreservingDialogPlugin
 
     @Override
     protected void handleOptionSelected(String optionText, Object optionData) {
-        if (STORAGE.equals(optionData)) {
-            openStorage();
+        if (TRAP_CONTINUE.equals(optionData)) {
+            showOptions();
+        } else if (STORAGE.equals(optionData)) {
+            if (TroyAnchorageSiege.isStorageLocked()) showOptions(); else openStorage();
         } else if (ADVICE.equals(optionData)) {
             updateManifest(getFleetDP(Global.getSector().getPlayerFleet()),
                     ChiefNavigatorSettings.getTroyFleetDPLimit());

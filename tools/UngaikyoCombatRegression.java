@@ -8,7 +8,6 @@ import com.fs.starfarer.api.combat.*;
 import com.fs.starfarer.api.loading.WeaponSlotAPI;
 import com.fs.starfarer.api.plugins.ShipSystemStatsScript.State;
 import java.lang.reflect.Constructor;
-import java.lang.reflect.Field;
 import java.util.*;
 import org.lwjgl.util.vector.Vector2f;
 
@@ -73,43 +72,41 @@ public final class UngaikyoCombatRegression {
         controller.advance(0.1f, Collections.emptyList());
         check(cues.size() == 1 && cues.get(0).equals(UngaikyoMusic.OPENING_ID),
                 "An ordinary damaged Fabricator must not switch the opening cue");
-        makeRetryDue();
         controller.advance(0.1f, Collections.emptyList());
         controller.advance(0.1f, Collections.emptyList());
-        check(cues.size() == 2, "The opening cue must retry exactly once");
+        check(cues.size() == 1, "The opening cue must start exactly once");
         ships.add(boss);
         hull[0] = 0.5f;
         controller.advance(0.1f, Collections.emptyList());
-        check(cues.size() == 2,
+        check(cues.size() == 1,
                 "Exactly 50% hull and an empty mirror pool must retain Lord of Ashes");
         hull[0] = 0.49f;
         paused[0] = true;
         controller.advance(0.1f, Collections.emptyList());
         paused[0] = false;
         controller.advance(0f, Collections.emptyList());
-        check(cues.size() == 2, "Paused deployment must not trigger the transition");
+        check(cues.size() == 1, "Paused deployment must not trigger the transition");
         controller.advance(0.1f, Collections.emptyList());
-        check(cues.size() == 3 && cues.get(2).equals(UngaikyoMusic.ENRAGED_ID),
+        check(cues.size() == 2 && cues.get(1).equals(UngaikyoMusic.ENRAGED_ID),
                 "The real Ungaikyo below 50% must switch to Savor");
-        makeRetryDue();
         controller.advance(0.1f, Collections.emptyList());
         hull[0] = 0.9f;
         controller.advance(0.1f, Collections.emptyList());
         hull[0] = 0f;
         controller.advance(0.1f, Collections.emptyList());
-        check(cues.size() == 4 && cues.get(3).equals(UngaikyoMusic.ENRAGED_ID),
-                "The second cue retries once and stays latched after healing or death");
+        check(cues.size() == 2 && cues.get(1).equals(UngaikyoMusic.ENRAGED_ID),
+                "The second cue starts once and stays latched after healing or death");
         UngaikyoMusic.releaseBattleMusic();
         UngaikyoMusic.releaseBattleMusic();
         check(released[0] == 1, "Campaign music must be restored exactly once");
         UngaikyoMusic.playBattle();
-        check(cues.get(4).equals(UngaikyoMusic.OPENING_ID),
+        check(cues.get(2).equals(UngaikyoMusic.OPENING_ID),
                 "A new battle must reset the half-hull transition");
         UngaikyoMusic.releaseBattleMusic();
 
         verifyExtraction(engine, paused);
         System.out.println("PASS: Ungaikyo's strict half-hull music transition, "
-                + "one-shot retries, campaign handoff, autonomous extraction, "
+                + "single starts, campaign handoff, autonomous extraction, "
                 + "backward thrust, vent/reload, and stat cleanup.");
     }
 
@@ -204,12 +201,6 @@ public final class UngaikyoCombatRegression {
                         && acceleration.getModifiedValue() == 20f
                         && deceleration.getModifiedValue() == 20f,
                 "Extraction must leave no speed/acceleration bonuses afterward");
-    }
-
-    private static void makeRetryDue() throws Exception {
-        Field due = UngaikyoMusic.class.getDeclaredField("verificationAtMillis");
-        due.setAccessible(true);
-        due.setLong(null, 0L);
     }
 
     private static void check(boolean condition, String message) {

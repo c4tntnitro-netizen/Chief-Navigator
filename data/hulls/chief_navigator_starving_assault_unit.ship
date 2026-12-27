@@ -33,8 +33,8 @@
                             "contrailSize":  80,
                             "length":  75,
                             "location":  [
-                                             -61,
-                                             26
+                                             -54,
+                                             19
                                          ],
                             "style":  "THREAT",
                             "width":  16
@@ -44,8 +44,8 @@
                             "contrailSize":  60,
                             "length":  65,
                             "location":  [
-                                             -61,
-                                             20
+                                             -57,
+                                             11
                                          ],
                             "style":  "THREAT",
                             "width":  16
@@ -55,8 +55,8 @@
                             "contrailSize":  80,
                             "length":  55,
                             "location":  [
-                                             -61,
-                                             33
+                                             -48,
+                                             27
                                          ],
                             "style":  "THREAT",
                             "width":  16
@@ -66,8 +66,8 @@
                             "contrailSize":  80,
                             "length":  55,
                             "location":  [
-                                             -61,
-                                             -32
+                                             -29,
+                                             -14
                                          ],
                             "style":  "THREAT",
                             "width":  16
@@ -77,8 +77,8 @@
                             "contrailSize":  80,
                             "length":  65,
                             "location":  [
-                                             -61,
-                                             -20
+                                             -39,
+                                             1
                                          ],
                             "style":  "THREAT",
                             "width":  16
@@ -88,41 +88,8 @@
                             "contrailSize":  80,
                             "length":  75,
                             "location":  [
-                                             -61,
-                                             -26
-                                         ],
-                            "style":  "THREAT",
-                            "width":  16
-                        },
-                        {
-                            "angle":  180,
-                            "contrailSize":  128,
-                            "length":  90,
-                            "location":  [
-                                             -11,
-                                             67
-                                         ],
-                            "style":  "THREAT",
-                            "width":  16
-                        },
-                        {
-                            "angle":  180,
-                            "contrailSize":  128,
-                            "length":  75,
-                            "location":  [
-                                             -11,
-                                             63
-                                         ],
-                            "style":  "THREAT",
-                            "width":  16
-                        },
-                        {
-                            "angle":  180,
-                            "contrailSize":  128,
-                            "length":  75,
-                            "location":  [
-                                             -5,
-                                             -63
+                                             -33,
+                                             -6
                                          ],
                             "style":  "THREAT",
                             "width":  16
@@ -133,7 +100,40 @@
                             "length":  90,
                             "location":  [
                                              -8,
-                                             -69
+                                             54
+                                         ],
+                            "style":  "THREAT",
+                            "width":  16
+                        },
+                        {
+                            "angle":  180,
+                            "contrailSize":  128,
+                            "length":  75,
+                            "location":  [
+                                             -4,
+                                             42
+                                         ],
+                            "style":  "THREAT",
+                            "width":  16
+                        },
+                        {
+                            "angle":  180,
+                            "contrailSize":  128,
+                            "length":  75,
+                            "location":  [
+                                             -11,
+                                             -31
+                                         ],
+                            "style":  "THREAT",
+                            "width":  16
+                        },
+                        {
+                            "angle":  180,
+                            "contrailSize":  128,
+                            "length":  90,
+                            "location":  [
+                                             -8,
+                                             -40
                                          ],
                             "style":  "THREAT",
                             "width":  16

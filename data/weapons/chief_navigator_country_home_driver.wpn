@@ -1,0 +1,20 @@
+{
+	"id":"chief_navigator_country_home_driver",  # this id must match what's in the spreadsheet
+	"specClass":"projectile",
+	"type":"MISSILE",
+	"size":"MEDIUM",
+	"displayArcRadius":1000,
+	"turretSprite":"graphics/weapons/chief_navigator_country_home_driver.png",
+	"hardpointSprite":"graphics/weapons/chief_navigator_country_home_driver.png",
+	"visualRecoil":0.0,  # the gun sprites are only used if this is non-0
+	#"renderHints":[RENDER_BARREL_BELOW],
+	"turretOffsets":[30, 0],
+	"turretAngleOffsets":[0],
+	"hardpointOffsets":[30, 0],
+	"hardpointAngleOffsets":[0],
+	"barrelMode":"ALTERNATING", # or LINKED.  whether barrels fire at the same time or alternate.
+	"animationType":"NONE",
+	"everyFrameEffect":"chiefnavigator.weapons.CountryHomeCommandSwarmLimit", # two command swarms per launcher
+	"projectileSpecId":"chief_navigator_country_home_command_shot",  # projectile that will be fired
+	"fireSoundTwo":"threat_swarm_launched",
+}

@@ -71,6 +71,15 @@ public final class SinniContact {
             return null;
         } else {
             sectorMemory.set(CREATION_LATCH, true);
+            // Saves store a texture path, while settings preload only the current portrait.
+            String saved = person.getPortraitSprite();
+            if (saved == null || saved.isEmpty()
+                    || saved.equals("graphics/portraits/chief_navigator_sinni.png")
+                    || saved.equals("graphics/portraits/chief_navigator_sinni_black.png")
+                    || saved.startsWith("graphics/portraits/chief_navigator_sinni_v")) {
+                String current = Global.getSettings().getSpriteName("characters", PORTRAIT_ID);
+                if (current != null && !current.equals(saved)) person.setPortraitSprite(current);
+            }
         }
         return person;
     }
@@ -119,6 +128,7 @@ public final class SinniContact {
     public static PersonAPI joinPlayerFleet(TextPanelAPI text) {
         PersonAPI person = getOrCreatePerson();
         if (person == null) return null;
+        SinniOfficerTraining.upgradeAfterDebrief(person);
         person.setPostId(Ranks.POST_OFFICER);
 
         CampaignFleetAPI fleet = Global.getSector().getPlayerFleet();

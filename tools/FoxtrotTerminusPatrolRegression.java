@@ -22,18 +22,25 @@ public final class FoxtrotTerminusPatrolRegression {
                         + "OdysseyStrandedFleetsScript.java"),
                 StandardCharsets.UTF_8);
 
-        contains(source, "HEGEMONY_TROY_PATROL_ID + \"_2\"",
-                "The cordon must have a second patrol");
-        contains(source, "HEGEMONY_TROY_PATROL_ID + \"_3\"",
-                "The cordon must have a third patrol");
-        contains(source, "for (int i = 0; i < "
-                        + "HEGEMONY_TROY_PATROL_IDS.length; i++)",
-                "Maintenance must reconcile every patrol slot");
-        contains(source,
-                "memory.set(MemFlags.MEMORY_KEY_MAKE_HOSTILE, true);",
+        String seeded = Files.readString(
+                ROOT.resolve("src/chiefnavigator/quest/OrionSeededPatrols.java"),
+                StandardCharsets.UTF_8);
+
+        contains(source, "FOXTROT_PATROL_COUNT = 3;",
+                "The seeded cordon must keep three patrols");
+        contains(source, "OrionSeededPatrols.Kind.FOXTROT, FOXTROT_PATROL_COUNT,",
+                "The cordon must be a vanilla seeded fleet manager");
+        contains(source, "if (!retireLegacyFoxtrotPatrols(alpha)) return;",
+                "Persistent patrols must be retired before the seeded cordon starts");
+        contains(source, "memory.contains(OrionSeededPatrols.SEEDED_PATROL_MARKER)) continue;",
+                "Retirement must leave seeded patrols alone");
+        contains(seeded, "case FOXTROT: OdysseyStrandedFleetsScript.configureSeededFoxtrotPatrol(fleet); break;",
+                "Seeded Foxtrot fleets must be configured on spawn");
+        contains(source, "memory.set(HEGEMONY_TROY_PATROL_MARKER, true);",
+                "Seeded Foxtrot fleets must keep Voss's requisition routing");
+        contains(source, "Misc.setFlagWithReason(memory, MemFlags.MEMORY_KEY_MAKE_HOSTILE,",
                 "Every terminus patrol must be personally hostile");
-        contains(source,
-                "memory.set(MemFlags.MEMORY_KEY_MAKE_AGGRESSIVE, true);",
+        contains(source, "Misc.setFlagWithReason(memory, MemFlags.MEMORY_KEY_MAKE_AGGRESSIVE,",
                 "Every terminus patrol must engage the player");
         contains(source,
                 "memory.unset(MemFlags.MEMORY_KEY_NO_REP_IMPACT);",
@@ -41,6 +48,13 @@ public final class FoxtrotTerminusPatrolRegression {
         contains(source,
                 "memory.set(MemFlags.MEMORY_KEY_NO_JUMP, true);",
                 "The patrols must remain in Alpha Odyssey");
+        contains(source, "\"guarding the route to Waypoint Troy\");",
+                "The cordon must hold Foxtrot Terminus");
+        int start = source.indexOf("static void configureSeededFoxtrotPatrol(");
+        check(start >= 0, "The seeded Foxtrot configuration must exist");
+        String body = source.substring(start, source.indexOf("\n    }\n", start));
+        check(!body.contains("setAbortDespawn") && !body.contains("setNoAutoDespawn"),
+                "Seeded Foxtrot fleets must allow vanilla despawn");
 
         System.out.println(
                 "Foxtrot Terminus patrol regression checks passed.");

@@ -61,6 +61,13 @@
         "volume": 0.5
       }
     ],
+    "chief_navigator_peregrini_battle": [
+      {
+        "file": "chief_navigator_lappy_world_eclipse.ogg",
+        "source": "sounds/music",
+        "volume": 1.1
+      }
+    ],
     "chief_navigator_ungaikyo_opening": [
       {
         "file": "chief_navigator_ungaikyo_opening.ogg",
@@ -83,6 +90,13 @@
       }
     ]
   },
+  "chief_navigator_superior_data_loading": [
+    {
+      "file": "sounds/chief_navigator/superior_data_loading.wav",
+      "pitch": 1.0,
+      "volume": 1.0
+    }
+  ],
   "chief_navigator_naval_gun_load": [
     {
       "file": "sounds/chief_navigator/naval_gun_load.wav",

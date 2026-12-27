@@ -104,6 +104,7 @@ public final class ThreatxusFabricationRegression extends ExodusPlagueRegression
                 if(n.equals("spawnShipOrWing")){
                     check(suppress,"Construction deployment stays quiet");
                     boolean carrier=a[0].equals(SwarmLauncherEffect.CONSTRUCTION_SWARM_WING);
+                    if (!carrier) ThreatSpawnCheck.verify(a);
                     boolean fab=a[0].equals(ThreatxusFabricationSystem.FABRICATOR_VARIANT);
                     check(carrier||fab||a[0].equals(ThreatxusFabricationSystem.ASSAULT_VARIANT),"Only authored assault/stock Fabricator builds");
                     Ship body=add(new Ship(carrier?"construction_swarm":fab?"fabricator_unit":ThreatxusFabricationSystem.ASSAULT_HULL_ID,

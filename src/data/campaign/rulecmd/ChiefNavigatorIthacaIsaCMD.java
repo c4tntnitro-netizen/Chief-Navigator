@@ -11,7 +11,7 @@ import com.fs.starfarer.api.util.Misc.Token;
 import java.util.List;
 import java.util.Map;
 
-/** Presentation-only scope for Isa's placeholder Ithaca conversation. */
+/** The naval laser conversation belongs to the current roster's Isa at FOB Ithaca. */
 public final class ChiefNavigatorIthacaIsaCMD extends BaseCommandPlugin {
     @Override
     public boolean execute(String ruleId, InteractionDialogAPI dialog,

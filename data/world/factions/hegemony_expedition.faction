@@ -44,7 +44,7 @@
 		],
 	},
 	"knownShips":{
-		"tags":["heg_aux_bp", "XIV_bp", "hegemony"],
+		"tags":["heg_aux_bp", "XIV_bp", "hegemony", "chief_navigator_peregrini_bp"],
 		"hulls":[
 			"cerberus",
 			"crig",

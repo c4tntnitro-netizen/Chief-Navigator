@@ -86,6 +86,7 @@ public final class MenelausCompletionRegression {
             return null;
         });
         SectorAPI sector = mock(SectorAPI.class, (name, values) -> {
+            if (name.equals("getStarSystems")) return List.of();
             if (name.equals("getMemoryWithoutUpdate")) return memory;
             if (name.equals("getPlayerPerson")) return mock(PersonAPI.class, (n, a) -> null);
             if (name.equals("getPlayerStats")) return mock(MutableCharacterStatsAPI.class,
@@ -96,6 +97,8 @@ public final class MenelausCompletionRegression {
             return null;
         });
         Global.setSector(sector);
+        OrionFrontier.ensureGenerated(mock(com.fs.starfarer.api.campaign.StarSystemAPI.class,
+                (name, values) -> { throw new AssertionError("Frontier accessed before final debrief"); }));
 
         flags.put(MenelausTrial.ACCEPTED, true);
         flags.put("$chief_navigator_menelaus_final_labor_forced_v1", true);

@@ -91,6 +91,10 @@ public final class SinniNavigationGuidance {
                     ? TroyArrivalScript.findOdysseyWormhole(troy)
                     : TroyArrivalScript.findDepartureStation(troy);
         }
+        if (needsTroyReturn()) {
+            StarSystemAPI troy = TroyArrivalScript.findWaypointTroy();
+            return troy == null ? null : TroyArrivalScript.findOdysseyWormhole(troy);
+        }
         if (!MenelausTrial.isAccepted()) return OdysseyExpanseSystem.getFobIthaca();
         int stage = MenelausTrial.getCurrentLaborStage();
         SectorEntityToken target = MenelausTrial.getCurrentObjectiveLocation();
@@ -103,6 +107,60 @@ public final class SinniNavigationGuidance {
         return PostLaborHuntIntel.isAvailable(PostLaborHuntIntel.Target.BUDAI)
                 || PostLaborHuntIntel.isAvailable(PostLaborHuntIntel.Target.UNGAIKYO)
                 ? OdysseyExpanseSystem.getFobIthaca() : null;
+    }
+
+    // Recomputed only on load and when the player changes location (jumps,
+    // the Troy wormhole, gate travel, teleports). UI reads never do lookups.
+    private static boolean troyReturnNeeded;
+
+    /**
+     * True once the expedition has entered the Orion Knot but the fleet has
+     * since left it, so Troy is the way back. After the Labors, a scanned
+     * Ithaca gate offers its own route and Troy is no longer required.
+     */
+    static boolean needsTroyReturn() {
+        return troyReturnNeeded;
+    }
+
+    /** Called by CampaignMaintenanceEvents on load and on every location change. */
+    static void refreshTroyReturn(LocationAPI location, LocationAPI previous) {
+        boolean needed = computeTroyReturn(location, previous);
+        if (needed != troyReturnNeeded) invalidateMapTarget();
+        troyReturnNeeded = needed;
+    }
+
+    // Superior shares the Knot's navigation routes, but has separate encounter and arrival rules.
+    private static boolean isKnotSystem(LocationAPI location) {
+        return OdysseyExpanseSystem.isInside(location)
+                || location instanceof StarSystemAPI && location.hasTag(OrionKnotChartPanelPlugin.WIDER_KNOT);
+    }
+
+    private static boolean computeTroyReturn(LocationAPI location, LocationAPI previous) {
+        SectorAPI sector = Global.getSector();
+        if (sector == null || location == null
+                || isKnotSystem(location)
+                || !sector.getMemoryWithoutUpdate().getBoolean(
+                        OdysseyExpanseSystem.ENTERED)) return false;
+        CampaignFleetAPI player = sector.getPlayerFleet();
+        if (player == null) return false;
+        // Jumping out of a Knot system lands in the Knot's own hyperspace
+        // pocket. The previous location covers the case where the fleet's
+        // position has not been moved to the arrival point yet.
+        if (location.isHyperspace()
+                && (isKnotSystem(previous)
+                        || OdysseyExpanseSystem.isInOdysseyHyperspace(
+                                player.getLocation()))) {
+            return false;
+        }
+        if (MenelausTrial.getCurrentLaborStage() == MenelausTrial.LABOR_COMPLETE) {
+            StarSystemAPI ashen = OdysseyExpanseSystem.findSystemById(
+                    OdysseyExpanseSystem.ASHEN_VERGE_ID);
+            SectorEntityToken gate = ashen == null ? null
+                    : ashen.getEntityById(OdysseyExpanseSystem.FOB_ITHACA_GATE_ID);
+            if (OdysseyExpanseSystem.isFobIthacaGate(gate)
+                    && GateEntityPlugin.isScanned(gate)) return false;
+        }
+        return TroyArrivalScript.findWaypointTroy() != null;
     }
 
     public static final class Guidance {
@@ -149,19 +207,19 @@ public final class SinniNavigationGuidance {
                     .getMarket("eventide");
             target = eventide == null ? null : eventide.getPrimaryEntity();
             destination = withSystem("Sinni's office on Eventide", target);
-            objective = "Visit Sinni's office for the private expedition "
-                    + "briefing before setting out.";
+            objective = SinniEventideIntel.preparation();
+            if (objective == null) objective = "Visit Sinni's office for the private expedition briefing.";
             return finish(destination, objective, target);
         }
 
         if (!Global.getSector().getMemoryWithoutUpdate().getBoolean(
                 OdysseyExpanseSystem.ENTERED)) {
-            String dpLimit = TroyDepartureInteraction.formatDP(
-                    ChiefNavigatorSettings.getTroyFleetDPLimit());
             StarSystemAPI troy = TroyArrivalScript.findWaypointTroy();
             boolean opened = Global.getSector().getMemoryWithoutUpdate()
                     .getBoolean(TroyArrivalScript.WORMHOLE_OPENED);
             if (opened) {
+                String dpLimit = TroyDepartureInteraction.formatDP(
+                        ChiefNavigatorSettings.getTroyFleetDPLimit());
                 target = troy == null ? null
                         : TroyArrivalScript.findOdysseyWormhole(troy);
                 destination = withSystem("Troy Terminus", target);
@@ -171,9 +229,17 @@ public final class SinniNavigationGuidance {
                 target = troy == null ? null
                         : TroyArrivalScript.findDepartureStation(troy);
                 destination = withSystem("Troy Expedition Anchorage", target);
-                objective = "Dock at the anchorage, store anything above the "
-                        + dpLimit + "-DP expedition limit, and authorize the route.";
+                objective = "";
             }
+            return finish(destination, objective, target);
+        }
+
+        if (needsTroyReturn()) {
+            StarSystemAPI troy = TroyArrivalScript.findWaypointTroy();
+            target = troy == null ? null
+                    : TroyArrivalScript.findOdysseyWormhole(troy);
+            destination = withSystem("Troy Terminus", target);
+            objective = "Return to the Orion Knot Sector.";
             return finish(destination, objective, target);
         }
 
@@ -187,6 +253,9 @@ public final class SinniNavigationGuidance {
 
         int stage = MenelausTrial.getCurrentLaborStage();
         target = MenelausTrial.getCurrentObjectiveLocation();
+        if (LaborEventIntel.needsPoints(stage)) {
+            return new Guidance("Orion Knot", LaborEventIntel.guidance(stage), "", null);
+        }
         if (MenelausTrial.isLaborReportPending(stage)) {
             destination = withSystem("FOB Ithaca", target);
             if (stage == MenelausTrial.LABOR_RESEARCH) {
@@ -266,9 +335,10 @@ public final class SinniNavigationGuidance {
                 if (PostLaborHuntIntel.isAvailable(PostLaborHuntIntel.Target.BUDAI)
                         || PostLaborHuntIntel.isAvailable(PostLaborHuntIntel.Target.UNGAIKYO)) {
                     target = OdysseyExpanseSystem.getFobIthaca();
-                    return finish(withSystem("Captain Aias Kleon at FOB Ithaca", target),
+                    String commander = FobIthacaContacts.commanderName();
+                    return finish(withSystem(commander + " at FOB Ithaca", target),
                             appendAdvice("Ithaca's Janus Gate has been scanned. "
-                                    + "Speak to Captain Aias Kleon in FOB Ithaca's "
+                                    + "Speak to " + commander + " in FOB Ithaca's "
                                     + "comm directory about the unfinished hunts.",
                                     currentOptionalWallAdvice()), target);
                 }

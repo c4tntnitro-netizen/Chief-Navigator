@@ -6,7 +6,7 @@
   "changelogURL": "https://raw.githubusercontent.com/c4tntnitro-netizen/Chief-Navigator/main/changelog.txt",
   "modVersion": {
     "major": 0,
-    "minor": 6,
-    "patch": "7.1"
+    "minor": 7,
+    "patch": "0-beta.1"
   }
 }

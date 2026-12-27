@@ -161,7 +161,7 @@ public final class ConversationPortraits {
     }
 
     private static boolean isSpartanCaptain(PersonAPI person) {
-        return FobIthacaContacts.SPARTAN_CAPTAIN_PERSON_ID.equals(person.getId());
+        return FobIthacaContacts.isSpartanCommander(person);
     }
 
     private static List<PersonAPI> uniqueParticipants(PersonAPI[] participants) {

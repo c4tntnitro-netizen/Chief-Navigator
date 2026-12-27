@@ -91,6 +91,22 @@ Credit: Nora Eisner
 Source: NASA / Planet Hunters TESS, [science.nasa.gov](https://science.nasa.gov/science-research/astrophysics/puzzling-triple-star-system-found-by-citizen-scientists-working-on-planet-hunters-tess/)
 Changes: cropped to 8:5 (778 x 486). Built by `tools/build_sinni_giant_trinary_illustrations.py` from the supplied copy at `graphics/source/sinni_giant_trinary_20261130/trinary_supplied.png`.
 
+## Muratani Avi portrait
+
+`graphics/portraits/chief_navigator_muratani_avi_v2.png` (used since December 8, 2026) was supplied by the user as a 1024x1024 image; its original source is not recorded. The supplied file is kept at `graphics/source/muratani_avi_20261212/muratani_avi_supplied_1024_r2.webp` (the user's December 12 revision; the first version is in `graphics/source/muratani_avi_20261208`), and `tools/build_muratani_avi_portrait.py` flattens it onto black and downscales it to 512x512.
+
+The earlier `graphics/portraits/chief_navigator_muratani_avi_v1.png`, no longer used, is derived from a portrait in **Interesting Portraits Pack** by Interestio:
+[fractalsoftworks.com/forum/index.php?topic=17066.0](https://fractalsoftworks.com/forum/index.php?topic=17066.0).
+The original 128x128 portrait is kept at `graphics/source/muratani_avi_20261204/original_mod_portrait.png`; the user edited it with GIMP into the 1024x1024 version beside it, which was downscaled to 512x512 for the game.
+Permission (from the author's forum post): "I give permission for anybody to use these for their own mods. My only request is credit and a link back to this thread so people know where they came from."
+
+## Superior chart sound effect
+
+The Orion Knot Superior terminal uses [Loading Data and Bits / HQ Tech Sound FX](https://www.youtube.com/watch?v=DWwCeXYjPqM)
+by [The Audio Horizon SFX](https://www.youtube.com/@TheAudioHorizonSFX).
+The creator describes this recording as royalty-free with unrestricted use.
+The recording is excluded from this project's MIT grant.
+
 ## Music
 
 All music in `sounds/music/`, including runtime Ogg files, retained MP3s,
@@ -107,6 +123,7 @@ in the [README](README.md#music-credits); additional source records are in
 | KARMA intro and loop recordings | Music by zippy | Retained inactive source/runtime assets; artist identification comes from the supplied metadata. No MIT grant or additional redistribution permission is asserted. |
 | My Gospel is Gunpowder, vocal and instrumental | Lappy and Autodidactic Studios; The Epoch House Choir; Christina R on the vocal recording | The [vocal release](https://www.newgrounds.com/audio/listen/1497762) lists [CC BY-NC-ND 3.0](https://creativecommons.org/licenses/by-nc-nd/3.0/). Keep attribution, noncommercial use and no-derivatives conditions. The [instrumental source](https://www.youtube.com/watch?v=skkZwYFoa-0) is separately identified; do not infer a broader license for other recordings. |
 | Abyssal Rhapsody | Music by Lappy | Artist retains copyright; no blanket recording license is asserted. [Recording](https://www.youtube.com/watch?v=gW2_9Vz_aFI). |
+| World Eclipse | Music by Lappy | Artist retains copyright; no blanket recording license is asserted. [Recording](https://www.youtube.com/watch?v=Ut41wj7buXo). |
 | Lord of Ashes | Music by Lappy | Artist retains copyright. The artist's [Newgrounds release](https://www.newgrounds.com/audio/listen/1322109) lists CC BY-NC-ND terms; the mod's selected recording remains separately identified in the [README](README.md#music-credits). |
 | The Savor of Tomorrow | Music by Lappy | Artist retains copyright; no blanket recording license is asserted. [Recording](https://www.youtube.com/watch?v=vLWEkvpPBDY). |
 | Glistening Ripples | Music by PeriTune (Sei Mutsuki) | Released March 21, 2026, under [PeriTune's custom terms](https://peritune.com/about/), not CC BY 4.0. Those terms allow free, noncommercial game bundling when the system requires unencrypted audio; prohibit standalone redistribution/resale and Content ID registration. [Track page](https://peritune.com/blog/2026/03/21/glistening-ripples/). |
@@ -147,6 +164,25 @@ Lightning and Poseidon fighter sprites use masked palette transfers of the
 vanilla Thunder and Trident artwork, respectively. Their source hashes and
 recolor provenance are recorded under `graphics/source/domaindessy_air_group_20261117`.
 These game-derived sprites remain Fractal Softworks material outside the MIT grant.
+
+The Rapid Dragon transport sprite (`graphics/ships/chief_navigator_rapid_dragon.png`)
+is copied unchanged from the author's Knights Hospitallar mod, where it is
+derived from the vanilla Buffalo; the underlying artwork remains Fractal
+Softworks material outside the MIT grant.
+
+The Country Home battlecarrier sprite (`graphics/ships/chief_navigator_country_home.png`)
+is the author's original artwork and is covered by the project's MIT grant.
+
+Country Home's swarm pieces (`graphics/fx/chief_navigator_country_home_fragments.png`)
+are the vanilla Threat fragment sheet, mirrored and recolored by
+`tools/build_threat_fragment_recolor.py`; sources and the other recolored
+fragment art are under `graphics/source/threat_fragments_steel_20261210`.
+These game-derived sprites remain Fractal Softworks material outside the MIT grant.
+
+Country Home's built-in Command Swarm launcher sprite (`graphics/weapons/chief_navigator_country_home_driver.png`)
+is a teal-shifted view of the vanilla `station_armour3b.png` station module, and the weapon reuses
+the vanilla Seeker Fragment's missile definition and the vanilla Swarm Launcher's sound. These remain
+Fractal Softworks material outside the MIT grant.
 
 The original procedural effects generated by
 `tools/generate_time_freeze_audio.ps1` and `tools/generate_budai_screech.ps1`

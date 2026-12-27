@@ -1,0 +1,22 @@
+{
+	"baseHullId":"enforcer",
+	"skinHullId":"chief_navigator_enforcer_peregrini",
+	"hullName":"Enforcer (Peregrini)",
+	"incompatibleWithBaseHull":false, # for the autofit dialog
+	"descriptionId":"enforcer",
+	"coversColor":[255,245,225,255],
+	"descriptionPrefix":"Originally built to the specifications of the XIV Domain Battlegroup which founded the Hegemony, this vessel has been extensively modified by the ratings of Task Force Peregrinus of the Raesvelg Expeditionary Fleet. Nonessential armor has been carefully excised from the hull and considerable ingenuity expended on extracting further performance from its drive systems.",
+	"tags":["restricted", "no_sell", "no_dealer", "no_bp_drop", "chief_navigator_peregrini_bp"], # enemy-only lockdown plus expedition faction tag, user choice November 27, 2026
+	"tech":"Task Force Peregrinus",
+	"fleetPoints":12,
+	"ordnancePoints":105, # 115 minus the destroyer cost of the built-in Unstable Injector (10)
+	"baseValueMult":1.75,
+	"spriteName":"graphics/ships/peregrini/chief_navigator_enforcer_peregrini.png",
+	"removeWeaponSlots":[], 		# ids
+	"removeEngineSlots":[], 		# indices, as engine slots have no id in the .ship file
+	"removeBuiltInMods":[], 		# hullmod ids
+	"removeBuiltInWeapons":[], 		# weapon slot ids
+	"builtInMods":["chief_navigator_peregrini_refit", "hiressensors", "repair_gantry", "unstable_injector"],
+	"builtInWeapons":{
+    },
+}

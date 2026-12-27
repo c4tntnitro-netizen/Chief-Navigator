@@ -5,6 +5,7 @@ import com.fs.starfarer.api.campaign.CampaignUIAPI;
 import com.fs.starfarer.api.campaign.CargoAPI;
 import com.fs.starfarer.api.campaign.CoreInteractionListener;
 import com.fs.starfarer.api.campaign.CoreUITabId;
+import com.fs.starfarer.api.campaign.FleetDataAPI;
 import com.fs.starfarer.api.campaign.InteractionDialogAPI;
 import com.fs.starfarer.api.campaign.SectorEntityToken;
 import com.fs.starfarer.api.campaign.econ.MarketAPI;
@@ -14,7 +15,7 @@ import com.fs.starfarer.api.impl.campaign.ids.Industries;
 import com.fs.starfarer.api.impl.campaign.ids.Submarkets;
 import com.fs.starfarer.api.impl.campaign.submarkets.StoragePlugin;
 
-/** Native cargo/ship storage over Ithaca's persistent station-owned cargo. */
+/** Native cargo/ship storage over a station's own persistent cargo: FOB Ithaca or the HEF forward base. */
 final class FobIthacaStorageDialog {
     private static final String CARRIER_MARKET_ID =
             "chief_navigator_fob_ithaca_storage_view";
@@ -40,15 +41,32 @@ final class FobIthacaStorageDialog {
         return stored;
     }
 
+    /** Dialogue checks should never create an empty store or change its transfer settings. */
+    static FleetDataAPI peekStoredShips(SectorEntityToken station) {
+        if (station == null) return null;
+        Object stored = station.getMemoryWithoutUpdate().get(CARGO_KEY);
+        return stored instanceof CargoAPI cargo ? cargo.getMothballedShips() : null;
+    }
+
+    /** True once something has opened this station's store. */
+    static boolean hasStore(SectorEntityToken station) {
+        return station.getMemoryWithoutUpdate().contains(CARGO_KEY);
+    }
+
     static void show(InteractionDialogAPI dialog, CoreUITabId tab,
-            final CoreInteractionListener listener) {
+            CoreInteractionListener listener) {
+        show(dialog, tab, CARRIER_MARKET_ID, "FOB Ithaca", TaskForceSpartanFaction.ID, listener);
+    }
+
+    static void show(InteractionDialogAPI dialog, CoreUITabId tab, String marketId,
+            String name, String factionId, final CoreInteractionListener listener) {
         final SectorEntityToken station = dialog.getInteractionTarget();
         final MarketAPI previous = station.getMarket();
         CargoAPI stored = getStoredCargo(station);
 
         final MarketAPI carrier = Global.getFactory().createMarket(
-                CARRIER_MARKET_ID, "FOB Ithaca", 0);
-        carrier.setFactionId(TaskForceSpartanFaction.ID);
+                marketId, name, 0);
+        carrier.setFactionId(factionId);
         carrier.setHidden(true);
         carrier.setInvalidMissionTarget(true);
         carrier.setForceNoConvertOnSave(true);

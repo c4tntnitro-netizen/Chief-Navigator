@@ -33,9 +33,9 @@ public final class ChiefNavigatorSinniContactCMD extends BaseCommandPlugin {
                 SinniNavigationGuidance.getCurrentGuidance();
         local.set("$chiefNavigatorSinniDestination",
                 guidance.getDestination(), 0f);
-        local.set("$chiefNavigatorSinniObjective",
-                guidance.getObjective(), 0f);
-        local.set("$chiefNavigatorSinniRoute", guidance.getRoute(), 0f);
+        String objective = guidance.getObjective();
+        local.set("$chiefNavigatorSinniRoute", objective.isBlank() ? guidance.getRoute()
+                : objective + "\n\n" + guidance.getRoute(), 0f);
         return true;
     }
 }

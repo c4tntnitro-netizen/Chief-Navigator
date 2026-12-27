@@ -78,6 +78,28 @@ public final class SinniOfficerSkillsRegression {
         });
     }
 
+    static void testUpgrades() {
+        HullSize[] sizes = {HullSize.FRIGATE, HullSize.DESTROYER, HullSize.CRUISER, HullSize.CAPITAL_SHIP};
+        float[] speeds = {140, 80, 60, 50};
+        for (int i = 0; i < sizes.length; i++) {
+            MutableShipStatsAPI stats = new ShipStats().stats;
+            String waves = AdeptOfTheWavesSkill.UPGRADED_ID, stars = AdeptOfTheStarsSkill.UPGRADED_ID;
+            new AdeptOfTheWavesSkill.Odysseus().apply(stats, sizes[i], waves, 1);
+            near(200, stats.getAcceleration().getModifiedValue(), "Odysseus acceleration");
+            near(200, stats.getMaxTurnRate().getModifiedValue(), "Odysseus maneuverability");
+            near(300, stats.getTurnAcceleration().getModifiedValue(), "Odysseus turn acceleration");
+            near(100 + speeds[i], stats.getMaxSpeed().getModifiedValue(), "Odysseus speed");
+            new AdeptOfTheWavesSkill.Elite().apply(stats, sizes[i], waves, 2);
+            near(115 + speeds[i], stats.getMaxSpeed().getModifiedValue(), "Elite speed unchanged");
+            new AdeptOfTheStarsSkill.Perseus().apply(stats, sizes[i], stars, 1);
+            near(70, stats.getHullDamageTakenMult().getModifiedValue(), "Perseus hull");
+            near(70, stats.getArmorDamageTakenMult().getModifiedValue(), "Perseus armor");
+            near(70, stats.getShieldDamageTakenMult().getModifiedValue(), "Perseus shield");
+            new AdeptOfTheStarsSkill.Elite().apply(stats, sizes[i], stars, 2);
+            near(1, stats.getSystemUsesBonus().computeEffective(0f), "Elite charges unchanged");
+        }
+    }
+
     static void testWaves() {
         ShipStats fixture = new ShipStats();
         MutableShipStatsAPI stats = fixture.stats;
@@ -189,6 +211,7 @@ public final class SinniOfficerSkillsRegression {
     }
 
     static final class Officer {
+        String portrait = "graphics/portraits/chief_navigator_sinni_v5.png";
         final Map<String, Object> saved = new HashMap<>();
         final Map<String, Float> skills = new HashMap<>();
         final MemoryAPI memory = memory(saved);
@@ -210,6 +233,8 @@ public final class SinniOfficerSkillsRegression {
         });
         final PersonAPI person = mock(PersonAPI.class, (name, args) -> {
             if (name.equals("getId")) return SinniContact.PERSON_ID;
+            if (name.equals("getPortraitSprite")) return portrait;
+            if (name.equals("setPortraitSprite")) portrait = (String) args[0];
             if (name.equals("getMemoryWithoutUpdate")) return memory;
             if (name.equals("getStats")) return stats;
             return null;
@@ -295,7 +320,12 @@ public final class SinniOfficerSkillsRegression {
             check(SinniContact.getOrCreatePerson() == officer.person,
                     "Adopt the exact saved officer when ImportantPeople index is missing");
             check(people.get(SinniContact.PERSON_ID) == officer.person, "Restore index by identity");
+            check("graphics/portraits/chief_navigator_sinni_v6.png".equals(officer.portrait),
+                    "Refresh the saved officer's obsolete portrait path");
+            officer.portrait = "graphics/portraits/chief_navigator_sinni_v5.png";
             check(SinniContact.joinPlayerFleet() == officer.person, "Reuse indexed saved officer");
+            check("graphics/portraits/chief_navigator_sinni_v6.png".equals(officer.portrait),
+                    "Refresh indexed Sinni on campaign load");
             check(SinniContact.joinPlayerFleet() == officer.person && roster.size() == 1,
                     "Repeated loading/recruitment cannot duplicate officers");
             check(officer.skills.isEmpty() && officer.level == 6 && officer.xp == 123456L,
@@ -306,6 +336,19 @@ public final class SinniOfficerSkillsRegression {
             check(roster.size() == 1 && officer.skills.isEmpty() && officer.level == 6
                             && officer.xp == 123456L && officer.saved.equals(saved),
                     "A saved person missing from the roster must not receive new-character stats or metadata");
+            officer.skills.put(AdeptOfTheStarsSkill.ID, 2f);
+            officer.skills.put(AdeptOfTheWavesSkill.ID, 1f);
+            SinniContact.joinPlayerFleet();
+            check(officer.skills.size() == 2, "No early upgrades");
+            sectorSaved.put(MenelausTrial.FINAL_DEBRIEF_COMPLETE, true);
+            SinniContact.joinPlayerFleet();
+            SinniContact.joinPlayerFleet();
+            check(officer.stats.getSkillLevel(AdeptOfTheStarsSkill.UPGRADED_ID) == 2
+                    && officer.stats.getSkillLevel(AdeptOfTheWavesSkill.UPGRADED_ID) == 1
+                    && officer.stats.getSkillLevel(AdeptOfTheStarsSkill.ID) == 0
+                    && officer.stats.getSkillLevel(AdeptOfTheWavesSkill.ID) == 0
+                    && officer.level == 6 && officer.xp == 123456L && officer.points == 3,
+                    "Completed saves replace both skills once and keep ranks and progression");
         } finally {
             Global.setSector(prior);
         }
@@ -362,7 +405,8 @@ public final class SinniOfficerSkillsRegression {
     }
 
     static void testDefinitions(Path root) throws Exception {
-        for (String id : new String[] {AdeptOfTheWavesSkill.ID, AdeptOfTheStarsSkill.ID}) {
+        for (String id : new String[] {AdeptOfTheWavesSkill.ID, AdeptOfTheStarsSkill.ID,
+                AdeptOfTheWavesSkill.UPGRADED_ID, AdeptOfTheStarsSkill.UPGRADED_ID}) {
             JSONObject json = new JSONObject(Files.readString(root.resolve(
                     "data/characters/skills/" + id + ".skill")));
             check(id.equals(json.getString("id")), "Stable skill ID");
@@ -395,7 +439,8 @@ public final class SinniOfficerSkillsRegression {
             }
         }
         String csv = Files.readString(root.resolve("data/characters/skills/skill_data.csv"));
-        for (String id : new String[] {AdeptOfTheWavesSkill.ID, AdeptOfTheStarsSkill.ID}) {
+        for (String id : new String[] {AdeptOfTheWavesSkill.ID, AdeptOfTheStarsSkill.ID,
+                AdeptOfTheWavesSkill.UPGRADED_ID, AdeptOfTheStarsSkill.UPGRADED_ID}) {
             long rows = csv.lines().filter(line -> line.startsWith(id + ",")
                     && line.contains("player_only, npc_only, no_ai_core")).count();
             check(rows == 1, "Exactly one Sinni-only registration, no random officer/player learning");
@@ -409,11 +454,15 @@ public final class SinniOfficerSkillsRegression {
         try {
             Global.setSettings(mock(SettingsAPI.class, (name, values) -> {
                 if (name.equals("getColor")) return Color.CYAN;
+                if (name.equals("getSpriteName") && "characters".equals(values[0])
+                        && "chief_navigator_sinni".equals(values[1]))
+                    return "graphics/portraits/chief_navigator_sinni_v6.png";
                 if (name.equals("getFloat")) return 1f;
                 if (name.equals("getPlugin") && values[0].equals("officerLevelUp")) return new OfficerLevelupPluginImpl();
                 return null;
             }));
             testWaves();
+            testUpgrades();
             testStars();
             testSavedOfficer();
             testRosterIdentity();

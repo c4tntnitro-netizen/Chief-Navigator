@@ -11,6 +11,7 @@ import com.fs.starfarer.api.ui.TooltipMakerAPI;
 /** Sinni's permanent maneuvering skill; independent of Helmsmanship. */
 public final class AdeptOfTheWavesSkill {
     public static final String ID = "chief_navigator_adept_of_the_waves";
+    public static final String UPGRADED_ID = "chief_navigator_odysseus_of_the_waves";
     public static final float MANEUVERABILITY_PERCENT = 50f;
     public static final float FRIGATE_SPEED_FLAT = 70f;
     public static final float DESTROYER_SPEED_FLAT = 40f;
@@ -28,18 +29,20 @@ public final class AdeptOfTheWavesSkill {
         return 0f;
     }
 
-    public static final class Level1 extends BaseSkillEffectDescription implements ShipSkillEffect {
+    public static class Level1 extends BaseSkillEffectDescription implements ShipSkillEffect {
+        protected int strength() { return 1; }
+
         @Override
         public void apply(MutableShipStatsAPI stats, HullSize hullSize,
                           String id, float level) {
-            stats.getAcceleration().modifyPercent(id, MANEUVERABILITY_PERCENT);
-            stats.getDeceleration().modifyPercent(id, MANEUVERABILITY_PERCENT);
+            stats.getAcceleration().modifyPercent(id, MANEUVERABILITY_PERCENT * strength());
+            stats.getDeceleration().modifyPercent(id, MANEUVERABILITY_PERCENT * strength());
             // Match Helmsmanship's maneuverability convention for turn acceleration.
-            stats.getTurnAcceleration().modifyPercent(id, MANEUVERABILITY_PERCENT * 2f);
-            stats.getMaxTurnRate().modifyPercent(id, MANEUVERABILITY_PERCENT);
+            stats.getTurnAcceleration().modifyPercent(id, MANEUVERABILITY_PERCENT * 2f * strength());
+            stats.getMaxTurnRate().modifyPercent(id, MANEUVERABILITY_PERCENT * strength());
             stats.getMaxSpeed().unmodifyPercent(id);
             // Elite already uses id for its own flat modifier; both must stack.
-            stats.getMaxSpeed().modifyFlat(id + "_base_speed", speedBonus(hullSize));
+            stats.getMaxSpeed().modifyFlat(id + "_base_speed", speedBonus(hullSize) * strength());
         }
 
         @Override
@@ -59,15 +62,20 @@ public final class AdeptOfTheWavesSkill {
         public void createCustomDescription(MutableCharacterStatsAPI stats,
                 SkillSpecAPI skill, TooltipMakerAPI info, float width) {
             init(stats, skill);
-            info.addPara("%s maneuverability", 0f, hc, "+50%");
+            info.addPara("%s maneuverability", 0f, hc, "+" + (50 * strength()) + "%");
             info.addPara("%s su/second to top speed for frigates/destroyers/cruisers/capital ships",
-                    0f, hc, "+70/+40/+30/+25");
+                    0f, hc, strength() == 2 ? "+140/+80/+60/+50" : "+70/+40/+30/+25");
         }
 
         @Override
         public ScopeDescription getScopeDescription() {
             return ScopeDescription.PILOTED_SHIP;
         }
+    }
+
+    public static final class Odysseus extends Level1 {
+        @Override
+        protected int strength() { return 2; }
     }
 
     public static final class Elite extends BaseSkillEffectDescription implements ShipSkillEffect {

@@ -13,6 +13,9 @@ $coreRoot = Join-Path $starsectorRoot "starsector-core"
 $graphicsLibJar = Join-Path $modsRoot "GraphicsLib\jars\Graphics.jar"
 $consoleCommandsJar = Join-Path $modsRoot "Console Commands\jars\lw_Console.jar"
 $combatChatterJar = Join-Path $modsRoot "Combat Chatter\jars\CombatChatter.jar"
+# Combat Chatter's HUD font comes from LazyLib.
+$lazyLibJar = Join-Path $modsRoot "LazyLib\jars\LazyLib.jar"
+$kotlinRuntime = Join-Path $modsRoot "LazyLib\jars\internal\Kotlin-Runtime.jar"
 # Compile the isolated optional-settings bridge; LunaLib is not bundled or required to play.
 $lunaLibJar = Join-Path $modsRoot "LunaLib\jars\LunaLib.jar"
 $jdkRoot = Join-Path $starsectorRoot "jdk-23+7\bin"
@@ -43,6 +46,8 @@ $classpath = (@($peerlessCompileJars) + @(
     $graphicsLibJar,
     $consoleCommandsJar,
     $combatChatterJar,
+    $lazyLibJar,
+    $kotlinRuntime,
     $lunaLibJar
 )) -join ";"
 
@@ -143,7 +148,17 @@ try {
     New-Item -ItemType Directory -Force -Path $outputRoot, $javaTmpRoot, $jarDirectory | Out-Null
     Assert-RulesCsv (Join-Path $modRoot "data\campaign\rules.csv")
 
+    # Compile only the constructor bridge against the two API signatures. All
+    # other code, including the subclasses, sees the real installed game API.
+    $bridge = Join-Path $modRoot 'src\chiefnavigator\compat\ThreatConstruction.java'
+    $bridgeOutput = Join-Path $stagingRoot 'threat-bridge'
+    & (Join-Path $jdkRoot "javac.exe") "-J-Djava.io.tmpdir=$javaTmpRoot" -encoding UTF-8 --release 17 -cp $classpath `
+        -d $bridgeOutput (Join-Path $modRoot 'tools\threat-api\ThreatShipConstructionScript.java') $bridge
+    if ($LASTEXITCODE -ne 0) { throw 'Threat construction bridge compilation failed.' }
+    Copy-Item -LiteralPath (Join-Path $bridgeOutput 'chiefnavigator') -Destination $outputRoot -Recurse
+
     $sources = Get-ChildItem -LiteralPath (Join-Path $modRoot "src") -Recurse -Filter "*.java" |
+        Where-Object { $_.FullName -ne $bridge } |
         Select-Object -ExpandProperty FullName
 
     if (-not $sources) {
@@ -165,7 +180,8 @@ try {
     }
     $sourceList = Join-Path $stagingRoot 'sources.args'
     [IO.File]::WriteAllLines($sourceList, @($sources | ForEach-Object { '"' + $_.Replace('\', '/') + '"' }), [Text.UTF8Encoding]::new($false))
-    & (Join-Path $jdkRoot "javac.exe") "-J-Djava.io.tmpdir=$javaTmpRoot" -encoding UTF-8 --release 17 -cp $classpath -d $outputRoot "@$sourceList"
+    # All project sources are explicit. Ignore .java files bundled inside dependency JARs.
+    & (Join-Path $jdkRoot "javac.exe") "-J-Djava.io.tmpdir=$javaTmpRoot" -encoding UTF-8 --release 17 -sourcepath $javaTmpRoot -cp "$outputRoot;$classpath" -d $outputRoot "@$sourceList"
     if ($LASTEXITCODE -ne 0) {
         throw "javac failed with exit code $LASTEXITCODE"
     }

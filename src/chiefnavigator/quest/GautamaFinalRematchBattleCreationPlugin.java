@@ -1,6 +1,7 @@
 package chiefnavigator.quest;
 
 import chiefnavigator.ai.GuardDroneAI;
+import chiefnavigator.compat.ThreatConstruction;
 import chiefnavigator.hullmods.GautamaMirrorHullmod;
 import chiefnavigator.hullmods.GautamaReincarnation;
 import com.fs.starfarer.api.Global;
@@ -704,11 +705,22 @@ public final class GautamaFinalRematchBattleCreationPlugin
     }
 
     /** Visual-only reuse of vanilla's dark-red Threat construction smoke. */
-    private static final class MirrorConstructionSmoke
-            extends ThreatShipConstructionScript {
+    private static final class MirrorConstructionSmoke extends ThreatConstruction {
+        private static MirrorConstructionSmoke forMirror(ShipAPI mirror, ShipAPI swarm, float duration) {
+            return HAS_SHIP_CR
+                    ? new MirrorConstructionSmoke(mirror, DEFAULT_CR, swarm, duration)
+                    : new MirrorConstructionSmoke(mirror, swarm, duration);
+        }
+
+        private MirrorConstructionSmoke(
+                ShipAPI mirror, float cr, ShipAPI swarm, float duration) {
+            super(null, cr, swarm, 0f, duration);
+            ship = mirror;
+        }
+
         private MirrorConstructionSmoke(
                 ShipAPI mirror, ShipAPI swarm, float duration) {
-            super(null, -1f, swarm, 0f, duration); // RC10: -1 CR = vanilla default
+            super(null, swarm, 0f, duration);
             ship = mirror;
         }
 
@@ -764,7 +776,7 @@ public final class GautamaFinalRematchBattleCreationPlugin
             this.swarmCarrier = swarmCarrier;
             this.lifetime = MirrorLifetime.forShip(mirror);
             this.duration = Math.max(0.1f, duration);
-            this.constructionSmoke = new MirrorConstructionSmoke(
+            this.constructionSmoke = MirrorConstructionSmoke.forMirror(
                     mirror, swarmCarrier, this.duration);
             mirror.addTag(ThreatShipConstructionScript.SHIP_UNDER_CONSTRUCTION);
             mirror.setPullBackFighters(true);

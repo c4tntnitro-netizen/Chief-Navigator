@@ -125,17 +125,18 @@ public final class CampaignPerformanceRegression {
         check(IthacaResearchUpgrades.getCampaignMask()==0,"Recovered cargo does not install itself");
         report("Only missing component queried; acquisition/loss history retained");
         OdysseyExpanseSystem.invalidateSystemLookupCache();
+        OdysseyStrandedFleetsScript.resetFirstEntryCache();
         OdysseyPredatorScript script=new OdysseyPredatorScript();
+        for(int i=0;i<600;i++)script.advance(0f);
+        expect("system_lists",0);expect("cargo_queries",0);expect("fleet_lists",0);
+        report("600 frames before the player has entered the Orion Knot do nothing");
+        flags.put(OdysseyExpanseSystem.ENTERED,true);
         for(int i=0;i<600;i++)script.advance(0f);
         expect("system_lists",1);expect("cargo_queries",0);expect("fleet_lists",0);
         report("600 non-maintenance frames outside the region");
-        for(String slot:new String[]{"lesser_0","lesser_1","lesser_2","greater_0","greater_1","transcendent_0"}) {
-            flags.put("$chief_navigator_avici_manifestation_"+slot+"_spawned_v1",true);
-            flags.put("$chief_navigator_avici_manifestation_"+slot+"_lost_at_v1",1L);
-        }
-        invoke(AviciDwellerPopulation.class,"maintainPopulation");
+        check(Boolean.TRUE.equals(invoke(AviciDwellerPopulation.class,"retireLegacyPatrols")),"No legacy Avici patrols to retire");
         expect("all_locations",0);expect("fleet_ids",0);expect("entity_lookups",6);
-        report("Six absent Avici patrols within loss cooldown");
+        report("Legacy Avici patrol retirement uses six direct lookups and no world scan");
         Method physical=OdysseyPredatorScript.class.getDeclaredMethod("advancesPhysicalState",StarSystemAPI.class);physical.setAccessible(true);
         StarSystemAPI ashen=systems.get(503);
         check(!(Boolean)physical.invoke(null,ashen),"Inactive remote physical state skipped");

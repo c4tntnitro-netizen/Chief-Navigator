@@ -1,0 +1,16 @@
+{
+  "id": "chief_navigator_command_arc",
+  "type": "STAT_MOD",
+  "aiType": "CUSTOM",
+  "aiScript": "chiefnavigator.systems.CommandArcAI",
+  "runScriptWhileIdle": true,
+  "statsScript": "chiefnavigator.systems.CommandArcSystem",
+  "useSound": "energy_lash_activate",
+  "outOfUsesSound": "gun_out_of_ammo",
+  "aiHints": {
+    "threatRange": 3000,
+    "threatAmount": 4,
+    "threatAngle": 0,
+    "threatArc": 360
+  }
+}

@@ -223,7 +223,7 @@ public final class EncounterCombatChatterRegression {
                     EncounterCombatChatter.BUDAI, EncounterCombatChatter.UNGAIKYO,
                     EncounterCombatChatter.HEGEMONY, EncounterCombatChatter.LEAGUE);
             check(new HashSet<>(labels).equals(Set.of("Scylla Strike", "Siren Strike", "Cyclops Strike",
-                            "Heavenly Strike", "Budai", "Ungaikyo", "Hegemony Expeditionary Fleet",
+                            "Heavenly Strike", "Budai", "Ungaikyo", "Hegemony Armada - 5th Expeditionary Fleet",
                             "Persean League Expeditionary Fleet")) && labels.size() == 8,
                     "All eight encounter labels must be exact and unique");
             check(EncounterCombatChatter.NAME_KEY.equals("$chatter_introSplash_name")

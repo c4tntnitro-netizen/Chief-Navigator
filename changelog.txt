@@ -1,3 +1,11 @@
+Version 0.7.0-beta.1
+- Added the Hegemony Expeditionary Fleet war, Commodore Avi and Task Force Peregrinus.
+- Added the Pagasae shipyard, Cambra Peregrini, new encounters and intercepted combat chatter.
+- Added Country Home, a recoverable drone battlecarrier with Command Arc and Command Swarms.
+- Updated Sinni's navigation chart, exploration content, campaign music and the final battle.
+- Fixed Avi's fleet condition, Cambra support and Voss's deployment priorities.
+- Requires Starsector 0.98.5a-RC10. A fresh campaign is recommended.
+
 Version 0.6.7.1 (hotfix)
 - Updated for Starsector 0.98.5a-RC10.
 - Fixed a crash when Gautama is destroyed in the final Labor.

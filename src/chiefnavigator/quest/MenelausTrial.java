@@ -35,6 +35,8 @@ public final class MenelausTrial {
             "$chief_navigator_menelaus_trial_accepted";
     public static final String MOTHERSHIPS_CLEARED =
             "$chief_navigator_menelaus_motherships_cleared";
+    static final String BREACH_STATION_LOST = "$chief_navigator_labor_v_station_lost_v1";
+    static final String ALL_SPARTAN_SHIPS_RETURNED = "$chief_navigator_labor_v_all_ships_returned_v1";
     public static final String GAUTAMA_DEFEATED =
             "$chief_navigator_menelaus_gautama_defeated";
     public static final String FINAL_LABOR_REVEALED =
@@ -64,7 +66,7 @@ public final class MenelausTrial {
             "$chief_navigator_menelaus_final_labor_forced_v1";
     public static final String WALL_FRIENDLY =
             "$chief_navigator_drifting_wall_friendly";
-    private static final String WALL_CLEARED_EARLY =
+    static final String WALL_CLEARED_EARLY =
             "$chief_navigator_drifting_wall_cleared_early_v1";
     private static final String WALL_EARLY_REACTION_ACKNOWLEDGED =
             "$chief_navigator_drifting_wall_early_reaction_v1";
@@ -103,12 +105,15 @@ public final class MenelausTrial {
             "_combat_proxy";
     private static final String MOTHERSHIP_COMBAT_PROXY_MARKER =
             "$chief_navigator_mothership_combat_proxy_v1";
-    private static final String VANILLA_MOTHERSHIP_VARIANT =
-            "station_derelict_survey_mothership_Standard";
+    // The station leads each roster. Count only the drones, in order of victories.
+    private static final int[] MOTHERSHIP_ESCORT_COUNTS = {4, 5, 6, 8};
+    private static final String[] MOTHERSHIP_DEFENSE = {
+        "station_derelict_survey_mothership_Standard",
+        "warden_Defense", "defender_PD", "sentry_FS", "bastillon_Standard",
+        "warden_Defense", "bastillon_Standard", "defender_PD", "sentry_FS"
+    };
     private static final String ROAMER_PREFIX =
             "chief_navigator_wall_derelict_roamer_";
-    private static final String ROAMER_SPAWNED_PREFIX =
-            "$chief_navigator_wall_derelict_roamer_spawned_";
     private static final String FRIENDLY_PREFIX =
             "chief_navigator_unsealed_guard_";
     private static final String FRIENDLY_INVALID_PREFIX =
@@ -121,12 +126,6 @@ public final class MenelausTrial {
             "chief_navigator_menelaus_first_trial";
     private static final String ASHEN_ROAMER_PREFIX =
             "chief_navigator_ashen_trial_roamer_";
-    private static final String ASHEN_ROAMER_SPAWNED_PREFIX =
-            "$chief_navigator_ashen_trial_roamer_spawned_";
-    private static final String ASHEN_ROAMER_ESCALATED_PREFIX =
-            "$chief_navigator_ashen_trial_roamer_escalated_";
-    private static final String ASHEN_ROAMER_INVALID_PREFIX =
-            "$chief_navigator_ashen_trial_roamer_invalid_v1_";
 
     private static final String[] MOTHERSHIP_NAMES = {
         "Aegis", "Argos", "Daedalus", "Pylos"
@@ -177,14 +176,13 @@ public final class MenelausTrial {
         system.getMemoryWithoutUpdate().set(WORLD_INITIALIZED_V1, true);
         reconcileLegacyLaborReports();
         getOrCreateMenelaus();
-        ensureAshenRoamingPresence();
+        // Lacedaemon drone patrols and the Odyssey Expanse's unmoored drone packs
+        // are now seeded patrols (OrionSeededPatrols) that exist only while the
+        // player is near, so world generation no longer creates them.
         SectorEntityToken wall = system.getEntityById(
                 DriftingWallEncounter.FLEET_ID);
         if (!DriftingWallEncounter.isDriftingWall(wall)) return;
 
-        for (int i = 0; i < ROAMER_OFFSETS.length; i++) {
-            ensureRoamingDerelicts(system, wall, i);
-        }
         for (int i = 0; i < MOTHERSHIP_NAMES.length; i++) {
             ensureMothership(system, wall, i);
         }
@@ -204,15 +202,7 @@ public final class MenelausTrial {
     public static void refreshProgress(StarSystemAPI system) {
         if (system == null || Global.getSector() == null) return;
         reconcileLegacyLaborReports();
-        int defeated = 0;
-        for (int i = 0; i < MOTHERSHIP_NAMES.length; i++) {
-            String defeatedKey = MOTHERSHIP_DEFEATED_PREFIX + i;
-            if (memory().getBoolean(defeatedKey)) {
-                defeated++;
-            }
-        }
-
-        if (defeated >= MOTHERSHIP_NAMES.length) {
+        if (getMothershipsDefeated() >= MOTHERSHIP_NAMES.length) {
             memory().set(MOTHERSHIPS_CLEARED, true);
         }
         if (isAccepted()) {
@@ -279,6 +269,16 @@ public final class MenelausTrial {
     }
 
     public static void accept(TextPanelAPI text) {
+        recordAcceptance();
+        MenelausTrialIntel.ensureExists(text);
+        StarSystemAPI system = OdysseyExpanseSystem.findExisting();
+        if (system != null) {
+            refreshProgress(system);
+            markLiveObjectivesImportant(system);
+        }
+    }
+
+    private static void recordAcceptance() {
         boolean newlyAccepted = !isAccepted();
         memory().set(ACCEPTED, true);
         MenelausTrialScript.requestReconciliation();
@@ -288,12 +288,6 @@ public final class MenelausTrial {
             memory().set(LABOR_REPORT_MIGRATION, true);
         }
         DomainSecurityIFFAuthorization.grant();
-        MenelausTrialIntel.ensureExists(text);
-        StarSystemAPI system = OdysseyExpanseSystem.findExisting();
-        if (system != null) {
-            refreshProgress(system);
-            markLiveObjectivesImportant(system);
-        }
     }
 
     public static boolean isAccepted() {
@@ -424,6 +418,9 @@ public final class MenelausTrial {
     public static boolean completeFinalDebrief() {
         if (!isFinalDebriefPending()) return false;
         memory().set(FINAL_DEBRIEF_COMPLETE, true);
+        var people = Global.getSector().getImportantPeople();
+        if (people != null) SinniOfficerTraining.upgradeAfterDebrief(people.getPerson(SinniContact.PERSON_ID));
+        OrionFrontier.ensureGenerated(OdysseyExpanseSystem.findExisting());
         MenelausTrialScript.requestReconciliation();
         receiveDomainEpic();
         PostLaborHuntIntel.sync(null);
@@ -497,8 +494,7 @@ public final class MenelausTrial {
                 || memory().getBoolean(FINAL_LABOR_FORCED_FOR_TESTING)) {
             return false;
         }
-        if (MenelausSensorLabor.isComplete()
-                && !memory().getBoolean(LABOR_IV_REPORTED)) {
+        if (isLaborReportPending(LABOR_SENSOR)) {
             return true;
         }
         return areInitialLaborsComplete() && !isFinalLaborBriefed();
@@ -513,6 +509,8 @@ public final class MenelausTrial {
         if (!isAccepted()) accept();
         memory().set(FINAL_LABOR_FORCED_FOR_TESTING, true);
         memory().unset(GAUTAMA_DEFEATED);
+        memory().unset(BREACH_STATION_LOST);
+        memory().unset(ALL_SPARTAN_SHIPS_RETURNED);
         memory().unset(FINAL_LABOR_FAILED);
         memory().unset(FINAL_LABOR_GATE_SCAN_FAILED);
         memory().unset(FINAL_DEBRIEF_COMPLETE);
@@ -526,6 +524,38 @@ public final class MenelausTrial {
         MenelausSensorLabor.ensureWorld();
         MenelausTrialIntel.syncProgress(true);
         return isFinalLaborActive();
+    }
+
+    public enum FinalLaborResult { COMPLETED, ALREADY_COMPLETE, BUSY, MISSING_WORLD }
+
+    /** Console shortcut. Commit the normal debrief without starting a new invasion. */
+    public static FinalLaborResult completeFinalLaborForTesting() {
+        if (Global.getSector() == null) return FinalLaborResult.MISSING_WORLD;
+        if (memory().getBoolean(FINAL_DEBRIEF_COMPLETE)) return FinalLaborResult.ALREADY_COMPLETE;
+        StarSystemAPI ashen = OdysseyExpanseSystem.findSystemById(OdysseyExpanseSystem.ASHEN_VERGE_ID);
+        if (OdysseyExpanseSystem.findExisting() == null || ashen == null
+                || !OdysseyExpanseSystem.isFobIthaca(ashen.getEntityById(IthacaSectionEncounter.FOB_ENTITY_ID))) {
+            return FinalLaborResult.MISSING_WORLD;
+        }
+        CampaignFleetAPI player = Global.getSector().getPlayerFleet();
+        if (player == null || player.getBattle() != null
+                || !OdysseyPredatorScript.resolveFinalLaborForTesting(ashen)) {
+            return FinalLaborResult.BUSY;
+        }
+
+        if (!isAccepted()) recordAcceptance();
+        if (!areInitialLaborsComplete()) memory().set(FINAL_LABOR_FORCED_FOR_TESTING, true);
+        memory().set(FINAL_LABOR_REVEALED, true);
+        memory().set(FINAL_LABOR_BRIEFED, true);
+        memory().unset(FINAL_LABOR_FAILED);
+        memory().unset(FINAL_LABOR_GATE_SCAN_FAILED);
+        FinalLaborGateScanFailureDialogPlugin.resetForTesting();
+        memory().set(GAUTAMA_DEFEATED, true);
+        completeFinalDebrief();
+        MenelausTrialIntel.syncProgress(true);
+        ensurePostTrialConsequences();
+        FinalLaborMusic.releaseMissionMusic();
+        return FinalLaborResult.COMPLETED;
     }
 
     public static int getMothershipObjectiveTotal() {
@@ -635,15 +665,13 @@ public final class MenelausTrial {
     public static boolean isLaborReportPending(int stage) {
         return getCurrentLaborStage() == stage
                 && isLaborObjectiveComplete(stage)
-                && !isLaborReported(stage);
+                && !isLaborReported(stage)
+                && LaborEventIntel.remaining(stage) == 0;
     }
 
     /** Commits one preparatory Labor only from its Menelaus report scene. */
     public static boolean reportLabor(int stage) {
-        if (Global.getSector() == null
-                || getCurrentLaborStage() != stage
-                || !isLaborObjectiveComplete(stage)
-                || isLaborReported(stage)) {
+        if (Global.getSector() == null || !isLaborReportPending(stage)) {
             return false;
         }
         String flag = getLaborReportFlag(stage);
@@ -726,12 +754,8 @@ public final class MenelausTrial {
                 Factions.DERELICT,
                 proxyId,
                 getMothershipDisplayName(poi) + " Defense",
-                new String[] {
-                    VANILLA_MOTHERSHIP_VARIANT,
-                    "warden_Defense",
-                    "defender_PD",
-                    "sentry_FS"
-                });
+                java.util.Arrays.copyOf(MOTHERSHIP_DEFENSE,
+                        1 + MOTHERSHIP_ESCORT_COUNTS[getMothershipsDefeated()]));
         configureHostileFleet(fleet);
         fleet.getMemoryWithoutUpdate().set(
                 MOTHERSHIP_COMBAT_PROXY_MARKER, true);
@@ -814,8 +838,9 @@ public final class MenelausTrial {
         return getObjectiveLocationForStage(getCurrentLaborStage());
     }
 
-    /** Returns the map target belonging to one separate Labor Intel entry. */
+    /** Return the current objective, or leave the route open while earning points. */
     public static SectorEntityToken getObjectiveLocationForStage(int stage) {
+        if (LaborEventIntel.needsPoints(stage)) return null;
         if (isLaborReportPending(stage)) {
             return getFobIthaca();
         }
@@ -881,28 +906,8 @@ public final class MenelausTrial {
     /** Completes the historical post-Labors latch without enlarging patrols. */
     public static void ensurePostTrialConsequences() {
         if (!isComplete() || Global.getSector() == null) return;
-        if (memory().getBoolean(ASHEN_ESCALATED)) return;
-        StarSystemAPI ashen = OdysseyExpanseSystem.findSystemById(
-                OdysseyExpanseSystem.ASHEN_VERGE_ID);
-        if (ashen == null) return;
-
-        boolean complete = true;
-        for (int i = 0; i < ASHEN_ROAMER_OFFSETS.length; i++) {
-            complete &= ensureAshenRoamer(ashen, i, true);
-        }
-        if (complete) memory().set(ASHEN_ESCALATED, true);
-    }
-
-    /** Creates small stock Derelict packs once, preserving saved populations. */
-    private static void ensureAshenRoamingPresence() {
-        StarSystemAPI ashen = OdysseyExpanseSystem.findSystemById(
-                OdysseyExpanseSystem.ASHEN_VERGE_ID);
-        if (ashen == null) return;
-        boolean escalated = isComplete();
-        for (int i = 0; i < ASHEN_ROAMER_OFFSETS.length; i++) {
-            ensureAshenRoamer(ashen, i, escalated);
-        }
-        if (escalated) memory().set(ASHEN_ESCALATED, true);
+        // Lacedaemon drone patrols are seeded patrols now; keep only the latch.
+        memory().set(ASHEN_ESCALATED, true);
     }
 
     private static void ensureMothership(
@@ -1049,120 +1054,6 @@ public final class MenelausTrial {
         }
     }
 
-    private static void ensureRoamingDerelicts(
-            StarSystemAPI system, SectorEntityToken wall, int index) {
-        SectorEntityToken existing = system.getEntityById(ROAMER_PREFIX + index);
-        if (existing instanceof CampaignFleetAPI) {
-            CampaignFleetAPI fleet = (CampaignFleetAPI) existing;
-            if (isPlayerControlledFleet(fleet)
-                    || !fleet.getMemoryWithoutUpdate().getBoolean(
-                            OdysseyPredatorScript
-                                    .AUTHORED_MOBILE_DERELICT_MARKER)
-                    || TroyArrivalScript.isFleetBusyForMutation(fleet)) {
-                return;
-            }
-            configureHostileFleet(fleet);
-            return;
-        }
-        if (existing != null) return;
-        if (memory().getBoolean(ROAMER_SPAWNED_PREFIX + index)) return;
-
-        CampaignFleetAPI fleet = createFleet(
-                Factions.DERELICT,
-                ROAMER_PREFIX + index,
-                "Derelict Drone Pack",
-                ROAMER_LOADOUTS[index]);
-        configureHostileFleet(fleet);
-        system.addEntity(fleet);
-        fleet.setLocation(
-                wall.getLocation().x + ROAMER_OFFSETS[index][0],
-                wall.getLocation().y + ROAMER_OFFSETS[index][1]);
-        fleet.addAssignment(
-                com.fs.starfarer.api.campaign.FleetAssignment.PATROL_SYSTEM,
-                system.getCenter(), 1000000f,
-                "roaming the approaches to the drifting wall");
-        memory().set(ROAMER_SPAWNED_PREFIX + index, true);
-    }
-
-    private static boolean ensureAshenRoamer(
-            StarSystemAPI system, int index, boolean escalated) {
-        String id = ASHEN_ROAMER_PREFIX + index;
-        SectorEntityToken existing = system.getEntityById(id);
-        CampaignFleetAPI fleet = existing instanceof CampaignFleetAPI
-                ? (CampaignFleetAPI) existing : null;
-        String spawnKey = escalated
-                ? ASHEN_ROAMER_ESCALATED_PREFIX + index
-                : ASHEN_ROAMER_SPAWNED_PREFIX + index;
-        if (existing != null && fleet == null) {
-            String invalidKey = ASHEN_ROAMER_INVALID_PREFIX + index;
-            if (!memory().getBoolean(invalidKey)) {
-                memory().set(invalidKey, true);
-                Global.getLogger(MenelausTrial.class).error(
-                        "Ashen patrol ID " + index + " contains "
-                                + "incompatible serialized state; refusing "
-                                + "replacement");
-            }
-            memory().set(spawnKey, true);
-            return true;
-        }
-        if (fleet != null && (isPlayerControlledFleet(fleet)
-                || !fleet.getMemoryWithoutUpdate().getBoolean(
-                        OdysseyPredatorScript
-                                .AUTHORED_MOBILE_DERELICT_MARKER))) {
-            memory().set(spawnKey, true);
-            return true;
-        }
-        if (fleet == null) {
-            if (memory().getBoolean(spawnKey)
-                    || memory().getBoolean(
-                            ASHEN_ROAMER_SPAWNED_PREFIX + index)) {
-                // A patrol that once existed and is now absent was defeated;
-                // story progression does not reconstruct it.
-                memory().set(spawnKey, true);
-                return true;
-            }
-            String[] loadout = ROAMER_LOADOUTS[index % ROAMER_LOADOUTS.length];
-            fleet = createFleet(
-                    IthacaSectionEncounter.COMBAT_GUARD_FACTION_ID,
-                    id,
-                    "Lacedaemon Drone Patrol",
-                    loadout);
-            system.addEntity(fleet);
-            fleet.setLocation(
-                    ASHEN_ROAMER_OFFSETS[index][0],
-                    ASHEN_ROAMER_OFFSETS[index][1]);
-            memory().set(ASHEN_ROAMER_SPAWNED_PREFIX + index, true);
-            if (escalated) {
-                memory().set(ASHEN_ROAMER_ESCALATED_PREFIX + index, true);
-            }
-        }
-
-        if (isPlayerControlledFleet(fleet)) {
-            memory().set(spawnKey, true);
-            return true;
-        }
-        if (fleet.isEmpty()) {
-            memory().set(spawnKey, true);
-            return true;
-        }
-        if (TroyArrivalScript.isFleetBusyForMutation(fleet)) return false;
-
-        if (escalated) {
-            // Retain old progression keys, but never grow or refill a roster.
-            memory().set(ASHEN_ROAMER_ESCALATED_PREFIX + index, true);
-        }
-        fleet.getFleetData().setSyncNeeded();
-        fleet.getFleetData().syncIfNeeded();
-        configureAshenAlliedFleet(fleet);
-        if (fleet.getCurrentAssignment() == null) {
-            fleet.addAssignment(
-                    com.fs.starfarer.api.campaign.FleetAssignment.PATROL_SYSTEM,
-                    system.getCenter(), 1000000f,
-                    "roaming Lacedaemon");
-        }
-        return true;
-    }
-
     /** Each restored mothership releases two finite, friendly drone patrols. */
     private static void ensureFriendlyArmy(
             StarSystemAPI system, int desiredCount) {
@@ -1240,6 +1131,62 @@ public final class MenelausTrial {
             if ((FRIENDLY_PREFIX + i).equals(fleet.getId())) return true;
         }
         return false;
+    }
+
+    /**
+     * A small unmoored (vanilla Derelict) drone pack picked from a seed, for the seeded
+     * Alpha Odyssey patrols in OrionSeededPatrols. Same stock loadouts and hostile
+     * configuration as the authored roamers; recovery stays allowed.
+     */
+    /** A small Lacedaemon Domain Combat Guard patrol picked from a seed. */
+    static CampaignFleetAPI createSeededGuardPatrol(java.util.Random random, String id) {
+        return createFleet(IthacaSectionEncounter.COMBAT_GUARD_FACTION_ID, id,
+                "Lacedaemon Drone Patrol",
+                ROAMER_LOADOUTS[random.nextInt(ROAMER_LOADOUTS.length)]);
+    }
+
+    /** Same campaign flags as the former persistent Lacedaemon drone patrols. */
+    static void configureSeededGuardPatrol(CampaignFleetAPI fleet) {
+        configureAshenAlliedFleet(fleet);
+    }
+
+    /**
+     * Removes the persistent drone packs that world generation used to create, now that
+     * seeded patrols replace them. Returns true once none are left; a fleet that is in a
+     * battle or dialog is left for a later pass.
+     */
+    static boolean retireLegacyDronePatrols() {
+        boolean done = true;
+        StarSystemAPI alpha = OdysseyExpanseSystem.findSystemById(OdysseyExpanseSystem.SYSTEM_ID);
+        for (int i = 0; i < ROAMER_OFFSETS.length; i++) {
+            done &= retireLegacyDroneFleet(alpha, ROAMER_PREFIX + i);
+        }
+        StarSystemAPI ashen = OdysseyExpanseSystem.findSystemById(
+                OdysseyExpanseSystem.ASHEN_VERGE_ID);
+        for (int i = 0; i < ASHEN_ROAMER_OFFSETS.length; i++) {
+            done &= retireLegacyDroneFleet(ashen, ASHEN_ROAMER_PREFIX + i);
+        }
+        return done;
+    }
+
+    private static boolean retireLegacyDroneFleet(StarSystemAPI system, String id) {
+        if (system == null) return true;
+        SectorEntityToken token = system.getEntityById(id);
+        if (!(token instanceof CampaignFleetAPI)) return true;
+        CampaignFleetAPI fleet = (CampaignFleetAPI) token;
+        if (isPlayerControlledFleet(fleet)
+                || !fleet.getMemoryWithoutUpdate().getBoolean(
+                        OdysseyPredatorScript.AUTHORED_MOBILE_DERELICT_MARKER)) return true;
+        if (TroyArrivalScript.isFleetBusyForMutation(fleet)) return false;
+        OdysseyPredatorScript.retireFleet(fleet);
+        return true;
+    }
+
+    static CampaignFleetAPI createSeededDronePack(java.util.Random random, String id) {
+        CampaignFleetAPI fleet = createFleet(Factions.DERELICT, id, "Derelict Drone Pack",
+                ROAMER_LOADOUTS[random.nextInt(ROAMER_LOADOUTS.length)]);
+        configureHostileFleet(fleet);
+        return fleet;
     }
 
     private static CampaignFleetAPI createFleet(
@@ -1359,7 +1306,7 @@ public final class MenelausTrial {
 
     private static void markLiveObjectivesImportant(StarSystemAPI system) {
         int stage = getCurrentLaborStage();
-        boolean reportPending = isLaborReportPending(stage);
+        boolean reportPending = isLaborObjectiveComplete(stage);
         for (int i = 0; i < MOTHERSHIP_NAMES.length; i++) {
             SectorEntityToken entity = system.getEntityById(
                     MOTHERSHIP_PREFIX + i);

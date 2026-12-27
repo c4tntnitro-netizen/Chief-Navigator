@@ -24,8 +24,7 @@ public final class FinalLaborPerimeterBattleCreationPlugin
                 @Override
                 public void advance(
                         float amount, List<InputEventAPI> events) {
-                    // Combat begins paused on the deployment screen; the
-                    // real-time retry deliberately works before unpausing.
+                    // The sound player may first become available during deployment.
                     FinalLaborMusic.maintainMissionMusic();
                 }
             });

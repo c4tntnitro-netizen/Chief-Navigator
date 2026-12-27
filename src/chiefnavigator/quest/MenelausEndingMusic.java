@@ -1,5 +1,6 @@
 package chiefnavigator.quest;
 
+import chiefnavigator.config.ChiefNavigatorSettings;
 import com.fs.starfarer.api.EveryFrameScript;
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.SoundPlayerAPI;
@@ -35,6 +36,10 @@ final class MenelausEndingMusic implements EveryFrameScript {
         this.dialog = dialog;
         this.clock = clock;
         openedAt = clock.getAsLong();
+        if (!ChiefNavigatorSettings.isCustomMusicEnabled()) {
+            done = true;
+            return;
+        }
         try {
             musicPlayer = Global.getSoundPlayer();
             if (musicPlayer == null) {
@@ -56,7 +61,8 @@ final class MenelausEndingMusic implements EveryFrameScript {
     public void advance(float amount) {
         if (done) return;
         CampaignUIAPI ui = sector.getCampaignUI();
-        if (Global.getSector() != sector || Global.getSoundPlayer() != musicPlayer
+        if (!ChiefNavigatorSettings.isCustomMusicEnabled()
+                || Global.getSector() != sector || Global.getSoundPlayer() != musicPlayer
                 || ui == null
                 || ui.getCurrentInteractionDialog() != dialog) {
             finish();

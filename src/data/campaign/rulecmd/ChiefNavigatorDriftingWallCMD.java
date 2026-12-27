@@ -34,6 +34,7 @@ public final class ChiefNavigatorDriftingWallCMD extends BaseCommandPlugin {
         }
         if ("stage".equals(action) && params.size() > 1) {
             String stage = params.get(1).getString(memoryMap);
+            if (DriftingWallEncounter.occupied(station)) return "occupied".equals(stage);
             float repair = DriftingWallEncounter.getRepairDaysRemaining(station);
             if ("friendly".equals(stage)) return MenelausTrial.isWallFriendly();
             if ("repairing".equals(stage)) {

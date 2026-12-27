@@ -96,6 +96,7 @@ public final class PostLaborHuntRegression {
                 return null;
             });
             systems.add(system);
+            OdysseyExpanseSystem.invalidateSystemLookupCache();
             return system;
         }
     }

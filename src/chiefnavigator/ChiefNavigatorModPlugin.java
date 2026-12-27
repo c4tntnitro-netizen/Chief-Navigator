@@ -34,7 +34,6 @@ import com.fs.starfarer.api.impl.campaign.ids.Factions;
 import chiefnavigator.quest.SinniBarEvent;
 import chiefnavigator.quest.SinniBarEventAvailabilityScript;
 import chiefnavigator.quest.AviciHabitatEncounter;
-import chiefnavigator.quest.AviciDwellerPopulation;
 import chiefnavigator.quest.AviciResearchStationScript;
 import chiefnavigator.quest.SinniContact;
 import chiefnavigator.quest.SinniEventideIntel;
@@ -72,6 +71,11 @@ public final class ChiefNavigatorModPlugin extends BaseModPlugin {
             "$chief_navigator_combat_guard_relations_initialized";
 
     @Override
+    public void onApplicationLoad() {
+        chiefnavigator.quest.SuperiorColonyItem.register();
+    }
+
+    @Override
     public PluginPick<ShipAIPlugin> pickShipAI(
             FleetMemberAPI member, ShipAPI ship) {
         if (!GuardDroneAI.isGuardDrone(ship)) return null;
@@ -99,6 +103,8 @@ public final class ChiefNavigatorModPlugin extends BaseModPlugin {
         chiefnavigator.quest.IthacaThreatPolicy.initializeRelations();
         chiefnavigator.quest.TaskForceSpartanFaction.enforceRelations();
         chiefnavigator.quest.HegemonyExpeditionFaction.install();
+        chiefnavigator.quest.HefCommsRelays.reconcileLegacySample();
+        if (!newGame) chiefnavigator.quest.CountryHome.reconcileRecoveredShip();
         DomainSecurityIFFAuthorization.install();
         SinniHyperspaceTopographyEventIntel.ensureInstalled();
         if (Global.getSector().getMemoryWithoutUpdate().getBoolean(SinniBarEvent.STARTED)) {
@@ -126,9 +132,6 @@ public final class ChiefNavigatorModPlugin extends BaseModPlugin {
         Global.getSector().removeTransientScriptsOfClass(AviciMusicScript.class);
         Global.getSector().getListenerManager().removeListenerOfClass(
                 AviciMusicScript.class);
-        AviciMusicScript aviciMusic = new AviciMusicScript();
-        Global.getSector().addTransientScript(aviciMusic);
-        Global.getSector().addTransientListener(aviciMusic);
         Global.getSector().removeTransientScriptsOfClass(
                 AlphaOdysseyMusicScript.class);
         Global.getSector().getListenerManager().removeListenerOfClass(
@@ -164,17 +167,11 @@ public final class ChiefNavigatorModPlugin extends BaseModPlugin {
         Global.getSector().addTransientScript(
                 new FobIthacaApproachScript());
         Global.getSector().removeTransientScriptsOfClass(
-                chiefnavigator.campaign.SilentWakeCurrentTrace.class);
-        Global.getSector().addTransientScript(
-                new chiefnavigator.campaign.SilentWakeCurrentTrace());
-        Global.getLogger(ChiefNavigatorModPlugin.class).info("SILENT_WAKE_TRACE_V2 armed");
-        Global.getSector().removeTransientScriptsOfClass(
                 MenelausTrialScript.class);
         Global.getSector().addTransientScript(new MenelausTrialScript());
         Global.getSector().removeTransientScriptsOfClass(
                 OdysseyPredatorScript.class);
         Global.getSector().addTransientScript(new OdysseyPredatorScript());
-        AviciDwellerPopulation.install();
         AviciResearchStationScript.install();
         Global.getSector().removeTransientScriptsOfClass(
                 OdysseyStrandedFleetsScript.class);

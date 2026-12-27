@@ -1,6 +1,7 @@
 """Package the committed release with runtime assets and verify every ZIP member."""
 from collections import defaultdict
 from hashlib import sha1, sha256
+import csv
 import json
 from pathlib import Path
 import re
@@ -30,9 +31,8 @@ def main():
                     "history", "HEAD"], cwd=ROOT, check=True)
     metadata = json.loads((ROOT / "mod_info.json").read_text(encoding="utf-8-sig"))
     version = metadata["version"]
-    # Hotfixes add a fourth number (0.6.7.1); Version Checker carries it in "patch".
-    if not re.fullmatch(r"\d+\.\d+\.\d+(?:\.\d+)?", version):
-        raise SystemExit("A numeric release version is required")
+    if not re.fullmatch(r"\d+\.\d+\.\d+(?:\.\d+|-beta\.[1-9]\d*)?", version):
+        raise SystemExit("Expected a release, hotfix, or numbered beta version")
     if metadata["jars"] != ["jars/ChiefNavigator.jar"]:
         raise SystemExit("Build the stable release jar before packaging")
     commit = git("rev-parse", "HEAD").decode().strip()
@@ -66,11 +66,25 @@ def main():
     if checker_version != metadata["version"]:
         raise SystemExit(f"chief_navigator.version says {checker_version}, "
                          f"mod_info.json says {metadata['version']}")
-    selected.update(name for name in committed if name.startswith("data/"))
-    selected.update(name for name in committed if name.startswith("docs/") and name.endswith(".md"))
+    # Development combat missions remain available to the source regression suite.
+    # Fail closed if a playable, non-test mission is added in the future.
+    mission_list = "data/missions/mission_list.csv"
+    if mission_list in committed:
+        rows = csv.DictReader(content(mission_list).decode("utf-8-sig").splitlines())
+        missions = {row["mission"].strip() for row in rows if row.get("mission")}
+        folders = {name.split("/")[2] for name in committed
+                   if name.startswith("data/missions/") and name.count("/") >= 3}
+        if missions != folders or not all(m.endswith("_test") for m in missions):
+            raise SystemExit("Review mission registrations before excluding development missions")
+        print(f"Excluded {len(missions)} test missions and their registration file")
+    selected.update(name for name in committed if name.startswith("data/")
+                    and not name.startswith("data/missions/"))
+    notes = f"docs/RELEASE_NOTES_{version}.md"
+    if notes in committed:
+        selected.add(notes)
     images = set()
     for name in committed:
-        if not (name.startswith("data/") or name.startswith("src/") and name.endswith(".java")):
+        if not (name in selected and name.startswith("data/") or name.startswith("src/") and name.endswith(".java")):
             continue
         try:
             text = content(name).decode("utf-8-sig")
@@ -107,6 +121,11 @@ def main():
             selected.update(cue["file"] for cue in cues)
     selected.update(metadata["jars"])
     payloads = {name: content(name) for name in sorted(selected)}
+    for name, data in payloads.items():
+        if name.startswith(("data/missions/", "graphics/source/", "sounds/music/source/")):
+            raise SystemExit(f"Development asset in release: {name}")
+        if name.startswith("data/") and b"TODO" in data:
+            raise SystemExit(f"Unfinished text in release: {name}")
     manifest = {"version": version, "commit": commit,
                 "files": {name: sha256(data).hexdigest() for name, data in payloads.items()}}
 

@@ -5,7 +5,10 @@ import com.fs.starfarer.api.*;
 import com.fs.starfarer.api.campaign.*;
 import com.fs.starfarer.api.campaign.listeners.ListenerManagerAPI;
 import com.fs.starfarer.api.campaign.rules.MemoryAPI;
+import com.fs.starfarer.api.characters.ImportantPeopleAPI;
+import com.fs.starfarer.api.characters.OfficerDataAPI;
 import com.fs.starfarer.api.characters.PersonAPI;
+import com.fs.starfarer.api.impl.campaign.RuleBasedInteractionDialogPluginImpl;
 import java.lang.reflect.*;
 import java.util.*;
 
@@ -36,12 +39,15 @@ public final class CampaignMaintenanceEventsRegression {
         PersonAPI commander=mock(PersonAPI.class,(n,a)->null);
         LocationAPI fleetLocation;
         CampaignFleetAPI player;
+        ImportantPeopleAPI people;
+        CampaignUIAPI ui = mock(CampaignUIAPI.class,(name,args)->name.equals("isShowingDialog")?dialogOpen:null);
         MemoryAPI memory=mock(MemoryAPI.class,(n,a)->{
             String key=a!=null&&a.length>0&&a[0] instanceof String?(String)a[0]:null;
             if(key!=null&&expires.containsKey(key)&&days>=expires.get(key)){flags.remove(key);expires.remove(key);}
             Object v=flags.get(key);
             switch(n){
                 case "get":return v;case "getBoolean":return Boolean.TRUE.equals(v);
+                case "getString":return v == null ? null : v.toString();
                 case "getInt":return v instanceof Number?((Number)v).intValue():0;
                 case "getLong":return v instanceof Number?((Number)v).longValue():0L;
                 case "contains":return flags.containsKey(key);
@@ -90,7 +96,8 @@ public final class CampaignMaintenanceEventsRegression {
                 switch(n){
                     case "getMemoryWithoutUpdate":return memory;case "getClock":return clock;
                     case "getPlayerFleet":return player;
-                    case "getCampaignUI":return mock(CampaignUIAPI.class,(name,args)->name.equals("isShowingDialog")?dialogOpen:null);
+                    case "getCampaignUI":return ui;
+                    case "getImportantPeople":return people;
                     case "getStarSystems":worldLists++;return systems;
                     case "getAllListeners":return base;
                     case "getListenerManager":return lm;
@@ -104,6 +111,16 @@ public final class CampaignMaintenanceEventsRegression {
         }
         CampaignMaintenanceEvents events(){return (CampaignMaintenanceEvents)base.get(0);}
     }
+    /** The slot sequence a persistent population maintainer runs for one waiting slot. */
+    static void waitingSlot(Fixture f,String id){
+        PopulationSlotSchedule.Slot slot=PopulationSlotSchedule.get(f.system,id);
+        if(!slot.ready())return;
+        SectorEntityToken existing=slot.claim();
+        if(existing!=null)return; // a live or foreign claimant is kept as saved
+        String cooldown="$"+id+"_replacement_cooldown";
+        MemoryAPI memory=f.system.getMemoryWithoutUpdate();
+        if(memory.contains(cooldown))slot.defer(memory.getExpire(cooldown));
+    }
     static void slotsAndEvents() throws Exception {
         Fixture f=new Fixture();CampaignMaintenanceEvents.install();CampaignMaintenanceEvents.install();
         check(f.base.size()==1&&f.typed.size()==1&&f.base.get(0)==f.typed.get(0),"One instance in both native registries after reload");
@@ -116,16 +133,17 @@ public final class CampaignMaintenanceEventsRegression {
         f.flags.put("$"+id+"_was_present",true);
         f.flags.put("$"+id+"_replacement_pending",true);
         f.memory.set("$"+id+"_replacement_cooldown",true,3f);
-        Method regional=OdysseyPredatorScript.class.getDeclaredMethod("ensureRegionalStarvingPatrols",StarSystemAPI.class,String.class,int.class,float[][].class,String.class);
-        regional.setAccessible(true);
-        regional.invoke(null,f.system,"chief_navigator_test_",1,new float[][]{{0,0}},"test");
+        // The regional patrols that used this slot pattern are seeded patrols now; the
+        // remaining persistent populations keep the same ready/claim/defer sequence.
+        Runnable regional=()->waitingSlot(f,id);
+        regional.run();
         check(f.queries==1,"Initial saved cooldown reconciliation queries its slot once");
-        for(int i=0;i<1200;i++)regional.invoke(null,f.system,"chief_navigator_test_",1,new float[][]{{0,0}},"test");
+        for(int i=0;i<1200;i++)regional.run();
         check(f.queries==1,"1200 maintenance ticks must not search a waiting slot");
         f.entities.put(id,f.fleet); // Foreign claimant appears without our event; deadline must revalidate.
-        f.days=3.1;regional.invoke(null,f.system,"chief_navigator_test_",1,new float[][]{{0,0}},"test");
+        f.days=3.1;regional.run();
         check(f.queries==2&&f.entities.get(id)==f.fleet,"Deadline revalidates and preserves a foreign claimant");
-        for(int i=0;i<600;i++)regional.invoke(null,f.system,"chief_navigator_test_",1,new float[][]{{0,0}},"test");
+        for(int i=0;i<600;i++)regional.run();
         check(f.queries==2,"Live claimant is retained without repeated slot searches");
         f.events().reportFleetDespawned(f.fleet,CampaignEventListener.FleetDespawnReason.OTHER,null);
         f.entities.remove(id);f.fleetLocation=null;
@@ -177,7 +195,131 @@ public final class CampaignMaintenanceEventsRegression {
         check(IthacaResearchUpgrades.getCampaignMask()==0,"Recovery does not auto-install components");
         System.out.println("PASS: cargo event records acquisition while 1200 stat reads remain read-only");
     }
+    static final class Arrival extends Fixture {
+        int scenes;
+        final LocationAPI hyper = mock(LocationAPI.class, (n,a) -> n.equals("isHyperspace") ? true : null);
+
+        Arrival(boolean withSinni) {
+            fleetLocation = hyper;
+            if (withSinni) flags.put(SinniBarEvent.STARTED, true);
+            people = mock(ImportantPeopleAPI.class, (n,a) -> n.equals("getPerson") ? commander : null);
+            OfficerDataAPI officer = mock(OfficerDataAPI.class, (n,a) -> null);
+            FleetDataAPI roster = mock(FleetDataAPI.class, (n,a) -> switch (n) {
+                case "getMembersListCopy" -> List.of();
+                case "getOfficerData" -> withSinni ? officer : null;
+                default -> null;
+            });
+            player = mock(CampaignFleetAPI.class, (n,a) -> switch (n) {
+                case "getContainingLocation" -> fleetLocation;
+                case "getFleetData" -> roster;
+                case "isPlayerFleet" -> true;
+                default -> null;
+            });
+            ui = mock(CampaignUIAPI.class, (n,a) -> {
+                if (!n.equals("showInteractionDialog")) return null;
+                check(a[0] instanceof RuleBasedInteractionDialogPluginImpl && a[1] == player,
+                        "The arrival is a rules scene on the player's bridge");
+                if (dialogOpen) return false;
+                scenes++;
+                return true;
+            });
+            CampaignMaintenanceEvents.install();
+        }
+
+        StarSystemAPI destination(String id, boolean owned) {
+            MemoryAPI local = mock(MemoryAPI.class, (n,a) -> n.equals("getBoolean")
+                    ? owned && "$chief_navigator_odyssey_authored_system_v1".equals(a[0]) : null);
+            return mock(StarSystemAPI.class, (n,a) -> switch (n) {
+                case "getOptionalUniqueId" -> id;
+                case "getMemoryWithoutUpdate" -> local;
+                default -> null;
+            });
+        }
+
+        void move(LocationAPI next) {
+            LocationAPI previous = fleetLocation;
+            fleetLocation = next;
+            events().reportCurrentLocationChanged(previous, next);
+        }
+
+        void finishJump() {
+            events().reportFleetJumped(player, null, new JumpPointAPI.JumpDestination(player, ""));
+        }
+    }
+
+    static void firstOrionJump() {
+        Global.setSettings(mock(SettingsAPI.class, (n,a) -> null));
+        String alpha = OdysseyExpanseSystem.SYSTEM_ID;
+        String pending = SinniSystemVignetteScript.ALPHA_ODYSSEY_ARRIVAL_PENDING;
+        for (String id : List.of(alpha, OdysseyExpanseSystem.SILENT_WAKE_ID, OdysseyExpanseSystem.MESSINA_ID,
+                OdysseyExpanseSystem.ASHEN_VERGE_ID, OdysseyExpanseSystem.LAST_LIGHT_ID,
+                OdysseyExpanseSystem.DEVOURED_REACH_ID, OdysseyExpanseSystem.PAGASAE_ID)) {
+            Arrival f = new Arrival(false);
+            f.move(f.destination(alpha, false));
+            f.finishJump();
+            f.move(f.hyper);
+            f.finishJump();
+            f.flags.put(TroyArrivalScript.WORMHOLE_OPENED, true);
+            f.move(f.destination(id, true));
+            f.events().reportFleetJumped(f.fleet, null, null);
+            check(f.scenes == 0 && f.memory.contains(OdysseyStrandedFleetsScript.FIRST_ENTRY_TIMESTAMP),
+                    "No scene until the player's jump finishes, even after the regional clock starts");
+            f.finishJump();
+            check(f.scenes == 1 && !f.memory.getBoolean(OdysseyExpanseSystem.ENTERED),
+                    "Independent first jump without Sinni into " + id);
+            f.finishJump();
+            f.move(f.hyper);
+            f.move(f.destination(alpha, true));
+            f.finishJump();
+            f.move(f.hyper);
+            CampaignMaintenanceEvents.install();
+            f.move(f.destination(id, true));
+            f.finishJump();
+            check(f.scenes == 1, "Once across systems and reloads");
+        }
+        Arrival troy = new Arrival(true);
+        troy.flags.put(OdysseyExpanseSystem.ENTERED, true);
+        OdysseyStrandedFleetsScript.markFirstEntry();
+        SinniSystemVignetteScript.armAlphaOdysseyArrival();
+        troy.move(troy.destination(alpha, true));
+        troy.finishJump();
+        troy.move(troy.destination(OdysseyExpanseSystem.MESSINA_ID, true));
+        troy.finishJump();
+        check(troy.scenes == 0 && troy.memory.getBoolean(pending), "Troy keeps Sinni's arrival");
+
+        Arrival direct = new Arrival(true);
+        direct.move(direct.destination(alpha, true));
+        check(direct.memory.getBoolean(pending), "Sinni was aboard at Alpha");
+        direct.finishJump();
+        CampaignMaintenanceEvents.install();
+        check(direct.scenes == 1 && !direct.memory.getBoolean(pending), "No second introduction at Alpha");
+        SinniSystemVignetteScript.armAlphaOdysseyArrival();
+        check(direct.memory.getBoolean(pending), "A later actual crossing still arms Sinni's scene");
+
+        Arrival old = new Arrival(false);
+        old.move(old.destination(alpha, true));
+        CampaignMaintenanceEvents.install();
+        old.move(old.destination(OdysseyExpanseSystem.MESSINA_ID, true));
+        old.finishJump();
+        check(old.scenes == 0, "A save that already reached the region gets no retroactive arrival");
+
+        Arrival busy = new Arrival(true);
+        busy.dialogOpen = true;
+        busy.move(busy.destination(alpha, true));
+        busy.finishJump();
+        busy.dialogOpen = false;
+        CampaignMaintenanceEvents.install();
+        busy.move(busy.hyper);
+        busy.finishJump();
+        busy.move(busy.destination(OdysseyExpanseSystem.ASHEN_VERGE_ID, true));
+        check(busy.scenes == 0 && !busy.memory.getBoolean(pending), "A blocked dialog waits for a Knot jump");
+        busy.finishJump();
+        busy.finishJump();
+        check(busy.scenes == 1, "A blocked arrival survives reload and opens only once");
+        System.out.println("PASS: jump-only arrival in all seven systems, Troy, Sinni, NPCs, busy UI and reloads");
+    }
+
     public static void main(String[] args)throws Exception{
-        slotsAndEvents();identityAndQuest();researchTransfers();
+        slotsAndEvents();identityAndQuest();researchTransfers();firstOrionJump();
     }
 }

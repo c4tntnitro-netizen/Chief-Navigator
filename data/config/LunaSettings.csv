@@ -1,5 +1,9 @@
 fieldID,fieldName,fieldType,defaultValue,secondaryValue,fieldDescription,minValue,maxValue,tab
 chiefNavigatorTroyFleetHeader,Troy Expedition,Header,Troy Expedition,,,,,Campaign
-chiefNavigatorTroyFleetDPLimit,Troy fleet deployment point limit,Int,50,,Sets the maximum DP of active ships that can open or cross Troy Terminus in either direction. Default: 50 DP. Saved changes apply immediately.,1,1000,Campaign
+chiefNavigatorTroyFleetDPLimit,Troy fleet deployment point limit,String,50,,Enter a whole number from 1 to 1000. This limits the total DP of active ships crossing Troy Terminus in either direction. Blank or invalid entries use 50 DP. Saved changes apply immediately.,,,Campaign
+chiefNavigatorSuperiorHeader,Orion Knot Sector - Superior,Header,Orion Knot Sector - Superior,,,,,Campaign
+chiefNavigatorDisableGeneratedDescriptions,Turn off machine-generated descriptions,Boolean,false,,"Use standard descriptions for planets, stations and colony items in the procedurally generated systems of Orion Knot Sector - Superior. Saved changes apply immediately.",,,Campaign
 chiefNavigatorGraphicsHeader,Graphics,Header,Graphics,,,,,Campaign
 chiefNavigatorSanzuClouds,Sanzu clouds,Boolean,true,,Draws the drifting cloud banks in Sanzu. Turn this off to save performance in that system; the vapor flowing off its planets stays. Saved changes apply immediately.,,,Campaign
+chiefNavigatorAudioHeader,Audio,Header,Audio,,,,,Campaign
+chiefNavigatorCustomMusic,Custom music,Boolean,true,,"Plays Chief Navigator's music during exploration, battles and story scenes. Turn this off to use the game's usual music.",,,Campaign

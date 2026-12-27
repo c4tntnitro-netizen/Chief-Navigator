@@ -9,7 +9,6 @@ import com.fs.starfarer.api.impl.combat.threat.ThreatShipConstructionScript;
 import com.fs.starfarer.api.impl.combat.threat.VoltaicDischargeOnFireEffect;
 import com.fs.starfarer.api.util.Misc;
 import java.awt.Color;
-import java.lang.reflect.Constructor;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 import java.nio.file.Files;
@@ -68,11 +67,11 @@ public final class UngaikyoConstructionSmokeRegression {
                     "chiefnavigator.quest.GautamaFinalRematchBattleCreationPlugin$MirrorConstructionSmoke");
             check(ThreatShipConstructionScript.class.isAssignableFrom(emitter),
                     "Mirror smoke must reuse the real vanilla construction emitter");
-            Constructor<?> constructor = emitter.getDeclaredConstructor(ShipAPI.class, ShipAPI.class, float.class);
+            Method factory = emitter.getDeclaredMethod("forMirror", ShipAPI.class, ShipAPI.class, float.class);
             Method advance = emitter.getDeclaredMethod("advanceSmoke", float.class);
-            constructor.setAccessible(true); advance.setAccessible(true);
+            factory.setAccessible(true); advance.setAccessible(true);
             for (float duration : new float[] {2.25f, 4f, 12f}) {
-                Object smoke = constructor.newInstance(ship, ship, duration);
+                Object smoke = factory.invoke(null, ship, ship, duration);
                 int before = particles[0];
                 advance.invoke(smoke, 0f);
                 check(particles[0] == before, "Zero-time/paused updates must not emit smoke");

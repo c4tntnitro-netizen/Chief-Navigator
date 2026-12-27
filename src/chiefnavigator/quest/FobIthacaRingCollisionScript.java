@@ -33,6 +33,8 @@ public final class FobIthacaRingCollisionScript implements EveryFrameScript {
     @Override
     public void advance(float amount) {
         if (Global.getSector() == null) return;
+        // Nothing approaches the ring before the Knot's populations exist.
+        if (!OdysseyStrandedFleetsScript.hasEnteredOrionKnot()) return;
         StarSystemAPI system = OdysseyExpanseSystem.findSystemById(
                 OdysseyExpanseSystem.ASHEN_VERGE_ID);
         if (system == null) return;

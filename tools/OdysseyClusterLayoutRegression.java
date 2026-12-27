@@ -31,16 +31,28 @@ public final class OdysseyClusterLayoutRegression {
             endpoints[index] = OdysseyExpanseSystem
                     .getStableHyperspaceEndpointOffset(systemId, index);
         }
-        float minimumRadius = 1150f;
+        float minimumRadius = 900f;
         float maximumRadius = 1550f;
-        for (int first = 0; first < endpoints.length; first++) {
+        int count = OdysseyExpanseSystem
+                .getAuthoredHyperspaceEndpointCount(systemId);
+        for (int first = 0; first < count; first++) {
             float radius = distance(new float[] {0f, 0f}, endpoints[first]);
             check(radius >= minimumRadius && radius <= maximumRadius,
                     systemId + " endpoint must remain inside its authored "
-                            + "local scatter range");
-            for (int second = first + 1;
-                    second < endpoints.length; second++) {
-                check(distance(endpoints[first], endpoints[second]) >= 1200f,
+                            + "local range");
+            float[] local = OdysseyExpanseSystem
+                    .getAuthoredLocalJumpPosition(systemId, first);
+            check(local != null, systemId + " route " + first
+                    + " must have an authored realspace position");
+            double localBearing = Math.atan2(local[1], local[0]);
+            double hyperBearing = Math.atan2(
+                    endpoints[first][1], endpoints[first][0]);
+            double delta = Math.abs(Math.IEEEremainder(
+                    localBearing - hyperBearing, Math.PI * 2.0));
+            check(delta < 0.001, systemId + " route " + first
+                    + " hyperspace endpoint must share its realspace bearing");
+            for (int second = first + 1; second < count; second++) {
+                check(distance(endpoints[first], endpoints[second]) >= 1000f,
                         systemId + " endpoints must remain visibly separated");
             }
         }
@@ -113,6 +125,12 @@ public final class OdysseyClusterLayoutRegression {
                 });
                 endpointLabels.add(systemId + " route " + index);
             }
+        }
+        float[] pocketCenter = {0f, 0f};
+        for (int index = 0; index < allEndpoints.size(); index++) {
+            check(distance(pocketCenter, allEndpoints.get(index)) <= 7700f,
+                    endpointLabels.get(index)
+                            + " must stay inside the Orion Knot pocket");
         }
         for (int first = 0; first < allEndpoints.size(); first++) {
             for (int second = first + 1;

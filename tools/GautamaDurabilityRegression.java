@@ -3,7 +3,7 @@ import com.fs.starfarer.api.SettingsAPI;
 import com.fs.starfarer.api.SoundPlayerAPI;
 import com.fs.starfarer.api.combat.*;
 import com.fs.starfarer.api.impl.combat.threat.ThreatShipConstructionScript;
-import java.lang.reflect.Constructor;
+import java.lang.reflect.Method;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.*;
@@ -98,7 +98,7 @@ public final class GautamaDurabilityRegression {
                     "Every Gautama skin must inherit the shared 40,000 hull: " + id);
         }
         String source = Files.readString(Path.of("src/chiefnavigator/hullmods/GautamaReincarnation.java"));
-        check(source.contains("construction = new GautamaConstruction("),
+        check(source.contains("construction = GautamaConstruction.reincarnate("),
                 "The real reincarnation path must instantiate the scoped linear-armor script");
     }
 
@@ -108,7 +108,7 @@ public final class GautamaDurabilityRegression {
         private final Set<String> tags = new HashSet<>();
         private final Map<String, Object> data = new HashMap<>();
         private boolean paused, hulk;
-        private int aiDisabled, aiRestored, groupsDisabled, removed, hullWrites;
+        private int aiDisabled, aiRestored, groupsDisabled, removed, hullWrites, spawns;
         private final ShipAPI ship, source;
         private final CombatEngineAPI engine;
 
@@ -153,7 +153,12 @@ public final class GautamaDurabilityRegression {
                 default -> null;
             });
             CombatFleetManagerAPI manager = WallResearchRegression.mock(CombatFleetManagerAPI.class,
-                    (name, values) -> name.equals("spawnShipOrWing") ? ship : null);
+                    (name, values) -> {
+                        if (!name.equals("spawnShipOrWing")) return null;
+                        check(++spawns == 1 && "test".equals(values[0]), "Exactly one native deployment");
+                        ThreatSpawnCheck.verify(values);
+                        return ship;
+                    });
             engine = WallResearchRegression.mock(CombatEngineAPI.class, (name, values) -> {
                 switch (name) {
                     case "isPaused": return paused;
@@ -168,12 +173,12 @@ public final class GautamaDurabilityRegression {
 
         private ThreatShipConstructionScript create(boolean linear, float delay) throws Exception {
             Global.setCombatEngine(engine);
-            if (!linear) return new ThreatShipConstructionScript("test", source, delay, 35f);
+            if (!linear) return chiefnavigator.compat.ThreatConstruction.create("test", source, delay, 35f);
             Class<?> type = Class.forName("chiefnavigator.hullmods.GautamaReincarnation$GautamaConstruction");
-            Constructor<?> constructor = type.getDeclaredConstructor(
+            Method factory = type.getDeclaredMethod("reincarnate",
                     String.class, ShipAPI.class, float.class, float.class);
-            constructor.setAccessible(true);
-            return (ThreatShipConstructionScript) constructor.newInstance("test", source, delay, 35f);
+            factory.setAccessible(true);
+            return (ThreatShipConstructionScript) factory.invoke(null, "test", source, delay, 35f);
         }
     }
 

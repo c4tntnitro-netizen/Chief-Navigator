@@ -9,18 +9,20 @@ import org.json.JSONObject;
 
 /** External build check against the installed game's actual CSV parser. */
 public final class RulesCsvValidation {
-    /** The obfuscated loader name differs between game builds (RC7: void, RC8: G). */
+    /** The obfuscated loader name differs between game builds (RC7: void.o00000, RC8: G.o00000, RC10: void.super). */
     static java.lang.reflect.Method nativeCsvParser() throws Exception {
         for (String name : new String[] {"com.fs.starfarer.loading.G", "com.fs.starfarer.loading.void"}) {
-            try {
-                java.lang.reflect.Method parser = Class.forName(name).getMethod("o00000", String.class);
-                if (java.lang.reflect.Modifier.isStatic(parser.getModifiers())
-                        && parser.getReturnType() == JSONArray.class) return parser;
-            } catch (ClassNotFoundException | NoSuchMethodException ignored) {
-                // Try the next known build's name.
+            for (String method : new String[] {"o00000", "super"}) {
+                try {
+                    java.lang.reflect.Method parser = Class.forName(name).getMethod(method, String.class);
+                    if (java.lang.reflect.Modifier.isStatic(parser.getModifiers())
+                            && parser.getReturnType() == JSONArray.class) return parser;
+                } catch (ClassNotFoundException | NoSuchMethodException ignored) {
+                    // Try the next known build's name.
+                }
             }
         }
-        throw new ClassNotFoundException("Installed Starsector CSV loader not found (tried loading.G, loading.void)");
+        throw new ClassNotFoundException("Installed Starsector CSV loader not found (tried loading.G/void, o00000/super)");
     }
 
     public static void main(String[] args) throws Exception {

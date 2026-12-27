@@ -143,7 +143,6 @@ public final class IthacaFinalLaborBattleCreationPlugin
     public void afterDefinitionLoad(CombatEngineAPI engine) {
         super.afterDefinitionLoad(engine);
         GautamaReincarnation.enableFinalLaborMode(engine);
-        FinalLaborMusic.playFinalFight();
         CenterBreachCombatPlugin plugin = new CenterBreachCombatPlugin(
                 engine,
                 finalCenterWaves,
@@ -287,6 +286,7 @@ public final class IthacaFinalLaborBattleCreationPlugin
         private int nextWave = 1;
         private float waveElapsed;
         private boolean changedRetreatGuard;
+        private final FinalLaborMusic.CenterCue music = new FinalLaborMusic.CenterCue();
 
         /** Compatibility entry point: capture the same campaign-presence policy now. */
         private CenterBreachCombatPlugin(
@@ -337,9 +337,7 @@ public final class IthacaFinalLaborBattleCreationPlugin
 
         @Override
         public void advance(float amount, List<InputEventAPI> events) {
-            // Combat begins paused on the deployment screen; the real-time
-            // retry deliberately works before unpausing.
-            FinalLaborMusic.maintainFinalFightMusic();
+            music.advance(engine, amount);
             // Labor V deliberately permits repeated Gautama constructions;
             // its pity state lives for exactly this combat instance.
             GautamaReincarnation.enableFinalLaborMode(engine);

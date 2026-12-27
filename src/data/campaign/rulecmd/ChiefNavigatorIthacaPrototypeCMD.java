@@ -2,7 +2,7 @@ package data.campaign.rulecmd;
 
 import chiefnavigator.quest.MenelausTrial;
 import chiefnavigator.quest.OdysseyExpanseSystem;
-import chiefnavigator.quest.PostLaborHuntIntel;
+import chiefnavigator.quest.FobIthacaContacts;
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.campaign.CampaignFleetAPI;
 import com.fs.starfarer.api.campaign.InteractionDialogAPI;
@@ -33,7 +33,7 @@ public final class ChiefNavigatorIthacaPrototypeCMD extends BaseCommandPlugin {
         if (!(context instanceof PersonAPI)) return false;
         PersonAPI person = (PersonAPI) context;
         MemoryAPI local = memoryMap.get(MemKeys.LOCAL);
-        if (!PostLaborHuntIntel.isKleon(person) || local != person.getMemoryWithoutUpdate()) return false;
+        if (!FobIthacaContacts.isSpartanCommander(person) || local != person.getMemoryWithoutUpdate()) return false;
         MemoryAPI global = Global.getSector().getMemoryWithoutUpdate();
         String action = params.get(0).getString(memoryMap);
         if ("claimed".equals(action)) return global.getBoolean(CLAIMED);

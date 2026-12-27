@@ -20,6 +20,7 @@ public final class OdysseyAbyssHolePlugin
     private final HyperspaceAbyssPlugin delegate;
     private float centerX;
     private float centerY;
+    // Retain the original serialized fields for saves containing the circular pocket.
     private float innerRadius;
     private float outerRadius;
 
@@ -63,12 +64,7 @@ public final class OdysseyAbyssHolePlugin
 
     private float abyssFraction(Vector2f point) {
         if (point == null) return 1f;
-        float dx = point.x - centerX;
-        float dy = point.y - centerY;
-        float distance = (float) Math.sqrt(dx * dx + dy * dy);
-        float value = (distance - innerRadius) / (outerRadius - innerRadius);
-        value = Math.max(0f, Math.min(1f, value));
-        return value * value * (3f - 2f * value);
+        return OrionArm.abyssFraction(point.x - centerX, point.y - centerY);
     }
 
     private float abyssFraction(SectorEntityToken token) {

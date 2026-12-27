@@ -408,7 +408,7 @@ public final class AlphaOdysseyArrivalRegression {
         String source = Files.readString(Paths.get("src/chiefnavigator/quest/OdysseyPredatorScript.java"), StandardCharsets.UTF_8);
         check(!source.contains("AVICI_STARVING_PATROL_"),
                 "Avici must no longer define or spawn renewable Starving Threat patrols");
-        int populationStart = source.indexOf("private static void ensureStarvingPopulation()");
+        int populationStart = source.indexOf("private static void installSeededPatrols()");
         int populationEnd = source.indexOf("private static void ensureMonthlyIthacaStrike()", populationStart);
         check(populationStart >= 0 && populationEnd > populationStart
                         && source.substring(populationStart, populationEnd).contains("retireAviciStarvingThreat(")

@@ -3,6 +3,7 @@ package data.campaign.rulecmd;
 import chiefnavigator.campaign.DomainSecurityIFFAuthorization;
 import chiefnavigator.quest.MenelausTrial;
 import chiefnavigator.quest.MenelausTrialIntel;
+import chiefnavigator.quest.LaborEventIntel;
 import chiefnavigator.quest.FobIthacaContacts;
 import chiefnavigator.quest.FobIthacaStationInteraction;
 import chiefnavigator.quest.ConversationPortraits;
@@ -233,6 +234,10 @@ public final class ChiefNavigatorMenelausCMD extends BaseCommandPlugin {
         if ("init".equals(action)) {
             PersonAPI menelaus = MenelausTrial.getOrCreateMenelaus();
             if (dialog != null) {
+                int active = MenelausTrial.getCurrentLaborStage();
+                if (LaborEventIntel.needsPoints(active)) {
+                    dialog.getTextPanel().addPara(LaborEventIntel.guidance(active), Misc.getHighlightColor());
+                }
                 // An accepted campaign can claim the new one-time skill
                 // reward here without replaying Labor-I acceptance.
                 DomainSecurityIFFAuthorization.grant();

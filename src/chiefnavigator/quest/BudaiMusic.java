@@ -1,5 +1,6 @@
 package chiefnavigator.quest;
 
+import chiefnavigator.config.ChiefNavigatorSettings;
 import chiefnavigator.dwellers.AviciDwellerContent;
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.SoundPlayerAPI;
@@ -9,27 +10,24 @@ import com.fs.starfarer.api.combat.ShipAPI;
 public final class BudaiMusic {
     public static final String BATTLE_ID = "chief_navigator_budai_battle";
     public static final String ENRAGED_ID = UngaikyoMusic.ENRAGED_ID;
-    private static final long RETRY_DELAY_MILLIS = 2500L;
     private static String lastRequestedId;
-    private static String verificationId;
-    private static long verificationAtMillis;
     private static boolean enraged;
 
     private BudaiMusic() { }
 
     public static void playBattle() {
         resetForGameLoad();
-        play(BATTLE_ID, true, "Budai battle start");
+        play(BATTLE_ID, "Budai battle start");
     }
 
     /** Starts the same cue when Gautama reconstructs outside Labor V. */
     public static void playGautamaReincarnation() {
         resetForGameLoad();
-        play(BATTLE_ID, true, "Gautama reincarnation");
+        play(BATTLE_ID, "Gautama reincarnation");
     }
 
     public static void maintainBattleMusic() {
-        play(enraged ? ENRAGED_ID : BATTLE_ID, false, "battle keeper");
+        play(enraged ? ENRAGED_ID : BATTLE_ID, "battle keeper");
     }
 
     /** Only the actual Budai may trigger the half-hull transition. */
@@ -66,44 +64,23 @@ public final class BudaiMusic {
     /** Clears process-static cue state when another campaign is loaded. */
     public static void resetForGameLoad() {
         lastRequestedId = null;
-        verificationId = null;
-        verificationAtMillis = 0L;
         enraged = false;
     }
 
-    private static void play(String musicId, boolean forceRequest, String cue) {
+    private static void play(String musicId, String cue) {
+        // Each playCustomMusic call opens a new stream, even for the same cue.
+        if (musicId.equals(lastRequestedId) || !ChiefNavigatorSettings.isCustomMusicEnabled()) return;
         SoundPlayerAPI soundPlayer = Global.getSoundPlayer();
         if (soundPlayer == null) return;
         try {
-            long now = System.currentTimeMillis();
-            if (forceRequest || !musicId.equals(lastRequestedId)) {
-                request(soundPlayer, musicId, cue);
-                verificationId = musicId;
-                verificationAtMillis = now + RETRY_DELAY_MILLIS;
-                return;
-            }
-            if (!musicId.equals(verificationId)
-                    || now < verificationAtMillis) return;
-
-            // playCustomMusic does not reliably replace getCurrentMusicId();
-            // retry exactly once after combat loading, never every 2.5s.
-            verificationId = null;
-            verificationAtMillis = 0L;
-            request(soundPlayer, musicId, cue + " delayed startup retry");
+            soundPlayer.setSuspendDefaultMusicPlayback(true);
+            soundPlayer.playCustomMusic(1, 1, musicId, true);
+            lastRequestedId = musicId;
+            Global.getLogger(BudaiMusic.class).info(
+                    "Budai music requested (" + musicId + "): " + cue);
         } catch (RuntimeException ex) {
             Global.getLogger(BudaiMusic.class).error(
                     "Could not start Budai music cue " + cue, ex);
         }
-    }
-
-    private static void request(
-            SoundPlayerAPI soundPlayer,
-            String musicId,
-            String cue) {
-        soundPlayer.setSuspendDefaultMusicPlayback(true);
-        soundPlayer.playCustomMusic(1, 1, musicId, true);
-        lastRequestedId = musicId;
-        Global.getLogger(BudaiMusic.class).info(
-                "Budai music requested (" + musicId + "): " + cue);
     }
 }

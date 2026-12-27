@@ -22,6 +22,9 @@ Your first-Labor reward was the Automated Ships skill, or one skill point if you
 - [Continue.] -> END
 
 === menelaus_labor_ii_report ===
+// If the Wall was already reclaimed, Continue credits Labor III and opens
+// hegemony_ithaca_arrival_1 in voss_ithaca_confrontation.ink in this same visit.
+// A standing Wall leads to its usual briefing. A defeated HEF skips Voss.
 Menelaus reviews the four installed component records one by one. Ithaca's defense wall answers each diagnostic in turn.
 
 “Four upgrades are installed and answering Ithaca's fire-control network. That satisfies the Labor.”
@@ -258,7 +261,9 @@ He studies the surviving formation reports in silence.
 
 The helm inclines by a fraction.
 
-“Your labors are done. But our battles never end. Go, Captain. See what your victories have opened.”
+“Your labors are done. But our battles never end. Go, Captain, and see what your labors have wrought.”
+
+Menelaus grants you augmented Domain Interstellar Navigation Access and sends you the star charts for Orion Knot Sector - Superior. # highlight:Menelaus grants you augmented Domain Interstellar Navigation Access and sends you the star charts for Orion Knot Sector - Superior.
 
 * [Leave Menelaus to his command.] -> END
 

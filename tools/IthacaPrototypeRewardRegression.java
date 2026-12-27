@@ -6,9 +6,12 @@ import com.fs.starfarer.api.campaign.rules.*;
 import com.fs.starfarer.api.combat.ShipVariantAPI;
 import com.fs.starfarer.api.fleet.*;
 import com.fs.starfarer.api.characters.PersonAPI;
+import com.fs.starfarer.api.characters.FullName;
+import com.fs.starfarer.api.characters.ImportantPeopleAPI;
+import com.fs.starfarer.api.impl.campaign.ids.Factions;
+import com.fs.starfarer.campaign.rules.Memory;
 import com.fs.starfarer.api.characters.OfficerDataAPI;
 import com.fs.starfarer.api.util.Misc;
-import com.fs.starfarer.campaign.rules.A;
 import data.campaign.rulecmd.ChiefNavigatorIthacaPrototypeCMD;
 import java.awt.Color;
 import java.lang.reflect.Proxy;
@@ -35,7 +38,7 @@ public final class IthacaPrototypeRewardRegression {
         int factories;
         float cr;
         boolean missingVariant, failFactory;
-        FobIthacaContactInteraction plugin;
+        ChoicePreservingDialogPlugin plugin;
 
         Fixture() throws Exception { base = new MenelausFlowRegression.Fixture(); }
 
@@ -59,7 +62,8 @@ public final class IthacaPrototypeRewardRegression {
                     if (!row.get(1).equals(trigger)) continue;
                     boolean match = true;
                     for (String condition : row.get(2).split("\\R")) {
-                        if (!condition.isBlank() && !new A(condition).isTrueFor(row.get(0), base.dialog, memory)) {
+                        if (!condition.isBlank() && !MenelausFlowRegression.matchesCondition(
+                                condition, row.get(0), base.dialog, memory)) {
                             match = false; break;
                         }
                     }
@@ -130,7 +134,8 @@ public final class IthacaPrototypeRewardRegression {
                 if (name.equals("runScript")) {
                     @SuppressWarnings("unchecked") Map<String, MemoryAPI> memory = (Map<String, MemoryAPI>) args[1];
                     for (String line : row.get(3).split("\\R")) {
-                        if (!line.isBlank()) new A(line).execute(row.get(0), (InteractionDialogAPI) args[0], memory);
+                        if (!line.isBlank()) MenelausFlowRegression.expression(line).execute(
+                                row.get(0), (InteractionDialogAPI) args[0], memory);
                     }
                 }
                 return null;
@@ -146,12 +151,87 @@ public final class IthacaPrototypeRewardRegression {
             base.plugin = plugin; plugin.init(base.dialog);
         }
 
+        void openDirectory(PersonAPI person) {
+            install();
+            var station = new FobIthacaStationInteraction();
+            base.plugin = plugin = station;
+            station.init(base.dialog);
+            base.station.setActivePerson(person);
+            station.notifyActivePersonChanged();
+            RuleDialogSupport.fire(base.dialog, station.getMemoryMap(), "PickGreeting");
+        }
+
         void choose(String id) {
             check(base.options.containsKey(id), "Missing actual contact option " + id + ": " + base.options);
             plugin.optionSelected(base.options.get(id), id);
         }
 
         boolean claimed() { return base.global.getBoolean(ChiefNavigatorIthacaPrototypeCMD.CLAIMED); }
+    }
+
+    static PersonAPI installSuccessor(Fixture f) throws Exception {
+        f.complete();
+        f.base.global.set(MenelausTrial.BREACH_STATION_LOST, true);
+        f.install();
+        SectorAPI sector = Global.getSector();
+        Memory local = new Memory();
+        String[] identity = {null};
+        PersonAPI officer = mock(PersonAPI.class, (name, args) -> {
+            if (name.equals("setId")) identity[0] = (String) args[0];
+            return switch (name) {
+                case "getId" -> identity[0];
+                case "getMemoryWithoutUpdate" -> local;
+                case "getName" -> new FullName("Lina", "Reyes", FullName.Gender.FEMALE);
+                case "getNameString" -> "Lina Reyes";
+                case "getHeOrShe" -> "she";
+                case "getRank" -> "Commander";
+                default -> null;
+            };
+        });
+        int[] rolls = {0};
+        FactionAPI hegemony = mock(FactionAPI.class, (name, args) -> {
+            if (!name.equals("createRandomPerson")) return null;
+            rolls[0]++;
+            return officer;
+        });
+        ImportantPeopleAPI people = mock(ImportantPeopleAPI.class, (name, args) -> {
+            if (name.equals("getPerson")) return f.base.castPeople.get(args[0]);
+            if (name.equals("addPerson")) f.base.castPeople.put(officer.getId(), (PersonAPI) args[0]);
+            return null;
+        });
+        Global.setSector((SectorAPI) Proxy.newProxyInstance(SectorAPI.class.getClassLoader(),
+                new Class<?>[]{SectorAPI.class}, (proxy, method, args) -> {
+                    if (method.getName().equals("getImportantPeople")) return people;
+                    if (method.getName().equals("getFaction") && Factions.HEGEMONY.equals(args[0])) return hegemony;
+                    return method.invoke(sector, args);
+                }));
+        check(FobIthacaContacts.getOrCreateSpartanCaptain() == officer
+                && FobIthacaContacts.getOrCreateSpartanCaptain() == officer && rolls[0] == 1
+                && FobIthacaContacts.commanderName().equals("Commander Lina Reyes")
+                && !FobIthacaContacts.isSpartanCommander(f.base.aias), "One persistent Hegemony successor");
+        return officer;
+    }
+
+    private static void verifySuccessor() throws Exception {
+        Fixture f = new Fixture();
+        PersonAPI officer = installSuccessor(f);
+        f.open(officer);
+        String first = String.join("\n", f.base.history);
+        check(first.contains("Commander Lina Reyes") && first.contains("I was Captain Kleon's lieutenant.")
+                && f.base.options.containsKey(TOPIC)
+                && f.base.options.containsKey("chief_navigator_ithaca_hunt_budai")
+                && f.base.options.containsKey("chief_navigator_ithaca_hunt_ungaikyo"),
+                "First contact gives the introduction and keeps the hunt and ship offers: " + first);
+        f.base.history.clear();
+        officer.getMemoryWithoutUpdate().advance(10f);
+        f.open(officer);
+        f.choose(TOPIC);
+        f.choose(ACCEPT);
+        String repeat = String.join("\n", f.base.history);
+        check(repeat.contains("Commander Reyes returns") && repeat.contains("Reyes turns her slate")
+                && repeat.contains("She brings up the armament schematic.") && !repeat.contains("Kleon")
+                && !repeat.contains("$chiefNavigator") && f.claimed() && f.members.size() == 1,
+                "Repeat contact and transfer use the successor's own identity: " + repeat);
     }
 
     public static void main(String[] args) throws Exception {
@@ -188,7 +268,8 @@ public final class IthacaPrototypeRewardRegression {
                 f.choose(TOPIC); f.choose(ACCEPT);
                 check(f.members.size() == 1 && f.claimed(), "Deferred transfer retries exactly once");
             }
-            System.out.println("PASS: actual Kleon contact shell, native expressions/dispatch, post-debrief gating, "
+            verifySuccessor();
+            System.out.println("PASS: Kleon and his successor, native expressions/dispatch, post-debrief gating, "
                     + "defer/reopen, full-CR award, durable no-reissue and missing-content retry paths");
         } finally {
             Global.setSector(oldSector); Global.setFactory(oldFactory); Global.setSettings(oldSettings);

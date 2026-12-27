@@ -1,6 +1,7 @@
 package chiefnavigator.quest;
 
 import chiefnavigator.campaign.OdysseyAbyssHolePlugin;
+import chiefnavigator.campaign.OrionArm;
 import chiefnavigator.weapons.IthacaResearchUpgrades;
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.campaign.CampaignFleetAPI;
@@ -13,6 +14,7 @@ import com.fs.starfarer.api.campaign.JumpPointAPI;
 import com.fs.starfarer.api.campaign.LocationAPI;
 import com.fs.starfarer.api.campaign.NascentGravityWellAPI;
 import com.fs.starfarer.api.campaign.PlanetAPI;
+import com.fs.starfarer.api.campaign.PlanetSpecAPI;
 import com.fs.starfarer.api.campaign.SectorEntityToken;
 import com.fs.starfarer.api.campaign.SectorAPI;
 import com.fs.starfarer.api.campaign.SpecialItemData;
@@ -45,7 +47,7 @@ import com.fs.starfarer.api.impl.campaign.procgen.themes.SalvageSpecialAssigner;
 import com.fs.starfarer.api.impl.campaign.rulecmd.salvage.special.BaseSalvageSpecial;
 import com.fs.starfarer.api.impl.campaign.rulecmd.salvage.special.ShipRecoverySpecial.PerShipData;
 import com.fs.starfarer.api.impl.campaign.rulecmd.salvage.special.ShipRecoverySpecial.ShipCondition;
-import com.fs.starfarer.api.impl.campaign.procgen.NebulaEditor;
+import com.fs.starfarer.api.impl.campaign.terrain.DebrisFieldTerrainPlugin;
 import com.fs.starfarer.api.impl.campaign.procgen.StarAge;
 import com.fs.starfarer.api.impl.campaign.procgen.StarGenDataSpec;
 import com.fs.starfarer.api.impl.campaign.procgen.StarSystemGenerator;
@@ -57,6 +59,7 @@ import com.fs.starfarer.api.impl.campaign.terrain.EventHorizonPlugin;
 import com.fs.starfarer.api.impl.campaign.terrain.StarCoronaTerrainPlugin;
 import com.fs.starfarer.api.impl.campaign.terrain.StarCoronaTerrainPlugin.CoronaParams;
 import com.fs.starfarer.api.util.Misc;
+import com.fs.starfarer.api.util.WeightedRandomPicker;
 import java.awt.Color;
 import java.util.ArrayList;
 import java.util.List;
@@ -79,6 +82,7 @@ public final class OdysseyExpanseSystem {
     }
 
     public static final String SYSTEM_ID = "chief_navigator_odyssey_expanse";
+    static final String FOB_ITHACA_INTEL_TAG = "FOB Ithaca";
     public static final String ENTRY_ID = "chief_navigator_odyssey_ingress";
     public static final String ENTERED = "$chief_navigator_odyssey_expanse_entered";
     static final String HEGEMONY_FOB_ID =
@@ -129,6 +133,9 @@ public final class OdysseyExpanseSystem {
             "$chief_navigator_hyperspace_generation_attempted_v1";
     private static final String HYPERSPACE_ENDPOINT_SPACING_V1 =
             "$chief_navigator_hyperspace_endpoint_spacing_v1";
+    /** Hyperspace endpoints now sit on their in-system twin's bearing. */
+    private static final String HYPERSPACE_ENDPOINT_BEARING_V2 =
+            "$chief_navigator_hyperspace_endpoint_bearing_v2";
     private static final String EXPANSE_LOCAL_JUMP_ID =
             "chief_navigator_odyssey_expanse_local_jump";
     private static final String LAST_LIGHT_LOCAL_JUMP_ID =
@@ -145,6 +152,22 @@ public final class OdysseyExpanseSystem {
             "chief_navigator_odyssey_devoured_reach";
     public static final String DEVOURED_RING_ID =
             "chief_navigator_devoured_ring";
+    /** The derelict graveyard holding the shipyard and cryosleeper the HEF man. */
+    public static final String PAGASAE_ID =
+            "chief_navigator_odyssey_pagasae";
+    public static final String PAGASAE_SHIPYARD_ID =
+            "chief_navigator_pagasae_shipyard";
+    public static final String PAGASAE_CRYOSLEEPER_ID =
+            "chief_navigator_pagasae_cryosleeper";
+    private static final String PAGASAE_WRECK_PREFIX =
+            "chief_navigator_pagasae_wreck_";
+    private static final String PAGASAE_DEBRIS_PREFIX =
+            "chief_navigator_pagasae_debris_";
+    private static final String GENERATED_PAGASAE =
+            "$chief_navigator_generated_pagasae_v1";
+    private static final String GENERATED_PAGASAE_GRAVEYARD =
+            "$chief_navigator_generated_pagasae_graveyard_v1";
+    private static final int PAGASAE_WRECK_COUNT = 22;
     private static final String DEVOURED_RING_TYPE =
             "chief_navigator_devoured_ring";
     private static final String AUTHORED_SYSTEM_MARKER =
@@ -257,6 +280,8 @@ public final class OdysseyExpanseSystem {
             "$chief_navigator_ashen_verge_nebula_layer";
     private static final String ASHEN_VERGE_NEBULA_MASK =
             "graphics/terrain/chief_navigator_ashen_verge_nebula_mask.png";
+    static final String AVICI_BACKGROUND =
+            "graphics/backgrounds/background4.jpg";
     private static final String ASHEN_VERGE_BACKGROUND =
             "graphics/backgrounds/chief_navigator_ashen_verge_nebula_v1.jpg";
     private static final String ASHEN_VERGE_NEBULA_TEXTURE =
@@ -455,13 +480,15 @@ public final class OdysseyExpanseSystem {
     private static final float ENTRY_OFFSET_X = 2000f;
     private static final float ENTRY_OFFSET_Y = 1000f;
     private static final float ENTRY_X = -14000f;
+    private static final String ORION_ARM_TERRAIN = "$chief_navigator_orion_arm_terrain_v3";
+    // Original circular footprint, retained for migrations and legacy plugin fields.
     private static final float HOLE_RADIUS = 7400f;
     private static final float HOLE_FEATHER_RADIUS = 9600f;
     private static final float LEGACY_HOLE_FEATHER_RADIUS = 20000f;
-    private static final long HYPER_ENDPOINT_SCATTER_SEED =
-            0x4f72696f6e4b6e6fL;
-    private static final float MIN_HYPER_ENDPOINT_OFFSET = 1150f;
-    private static final float HYPER_ENDPOINT_OFFSET_VARIATION = 400f;
+    private static final float MIN_HYPER_ENDPOINT_OFFSET = 900f;
+    private static final float HYPER_ENDPOINT_OFFSET_VARIATION = 650f;
+    /** Realspace jump distance that maps to the outermost hyperspace radius. */
+    private static final float MAX_LOCAL_JUMP_DISTANCE = 11500f;
     /** Vanilla-style radius for body-linked nascent gravity wells. */
     private static final float CLUSTER_BODY_WELL_RADIUS = 470f;
     private static final float REMOTE_HOLE_X_FACTOR = 0.9f;
@@ -517,6 +544,29 @@ public final class OdysseyExpanseSystem {
                 248f, 165f, 7000f, 355f, Conditions.RUINS_EXTENSIVE),
         new WorldSpec("aulis", "Aulis", "barren-bombarded",
                 326f, 115f, 8600f, 485f, null)
+    };
+    /** Pagasae's worlds; the shipyard orbits Pelias, the cryosleeper Iolcus. */
+    private static final WorldSpec[] PAGASAE_WORLDS = {
+        new WorldSpec("iolcus", "Iolcus", Planets.FROZEN1,
+                160f, 120f, 3800f, 150f, Conditions.RUINS_WIDESPREAD),
+        new WorldSpec("pelias", "Pelias", Planets.GAS_GIANT,
+                20f, 300f, 7200f, 330f, null),
+        new WorldSpec("tiphys", "Tiphys", Planets.FROZEN,
+                250f, 135f, 9600f, 470f, Conditions.RUINS_SCATTERED)
+    };
+    // Separate so a save upgrade never recreates old planets or replenishes ruins.
+    private static final String PAGASAE_ICE_WORLDS = "$chief_navigator_pagasae_ice_worlds_v1";
+    private static final WorldSpec[] PAGASAE_ADDITIONS = {
+        new WorldSpec("aeson", "Aeson", Planets.FROZEN2,
+                78f, 105f, 2100f, 65f, null),
+        new WorldSpec("atalanta", "Atalanta", Planets.FROZEN3,
+                126f, 195f, 12800f, 720f, null),
+        new WorldSpec("orpheus", "Orpheus", Planets.FROZEN1,
+                328f, 155f, 15100f, 925f, null)
+    };
+    private static final SalvageSiteSpec[] PAGASAE_SALVAGE = {
+        mining("tiphys_mine", PAGASAE_ID + "_world_tiphys",
+                80f, 650f, 60f, 140f)
     };
     private static final SalvageSiteSpec[] EXPANSE_SALVAGE = {
         habitat("argosy_habitat", SYSTEM_ID + "_world_ossa",
@@ -630,14 +680,16 @@ public final class OdysseyExpanseSystem {
         SILENT_WAKE_ID,
         ASHEN_VERGE_ID,
         LAST_LIGHT_ID,
-        DEVOURED_REACH_ID
+        DEVOURED_REACH_ID,
+        PAGASAE_ID
     };
     private static final String[] PLACEHOLDER_NAMES = {
         "Avici",
         "Sanzu",
         "Lacedaemon",
         "Bouvo Olympus",
-        "Anatolia"
+        "Anatolia",
+        "Pagasae"
     };
     /**
      * Hyperspace offsets from the center of the Odyssey Sector pocket.
@@ -650,7 +702,8 @@ public final class OdysseyExpanseSystem {
         {4250f, -2250f},
         {5900f,  1000f},
         {800f,  -2700f},
-        {5250f,  4845f}
+        {5250f,  4845f},
+        {-1500f, 3600f}
     };
     private OdysseyExpanseSystem() { }
 
@@ -715,7 +768,7 @@ public final class OdysseyExpanseSystem {
         configureClusterJumpPoints(expanse, placeholders);
         bindConstellation(expanse, placeholders);
         ensureSystemMusic(expanse, placeholders);
-        reserveAbyssalHole();
+        installOrionArm(expanse, false);
         ensureShowcaseEncounters(expanse, findSystem(DEVOURED_REACH_ID));
         invalidateSystemLookupCache();
         return expanse;
@@ -729,7 +782,12 @@ public final class OdysseyExpanseSystem {
 
     /** Targeted correction of Avici's former outward-blowing stellar corona. */
     public static void repairAviciBlackHoleTerrain() {
-        configureAviciBlackHoleTerrain(findSystem(MESSINA_ID));
+        StarSystemAPI system = findSystem(MESSINA_ID);
+        if (isOwnedSystem(system, MESSINA_ID)
+                && !AVICI_BACKGROUND.equals(system.getBackgroundTextureFilename())) {
+            system.setBackgroundTextureFilename(AVICI_BACKGROUND);
+        }
+        configureAviciBlackHoleTerrain(system);
     }
 
     private static void configureAviciBlackHoleTerrain(StarSystemAPI system) {
@@ -1009,7 +1067,7 @@ public final class OdysseyExpanseSystem {
      */
     static SectorEntityToken ensureHegemonyFobBattlestation(
             StarSystemAPI system) {
-        if (system == null) return null;
+        if (system == null || Global.getSector().getMemoryWithoutUpdate().getBoolean(HefStations.PALATINE_LOST)) return null;
         SectorEntityToken station = system.getEntityById(HEGEMONY_FOB_ID);
         boolean created = false;
         if (station != null
@@ -1161,6 +1219,10 @@ public final class OdysseyExpanseSystem {
                         PLACEHOLDER_OFFSETS[index]));
                 continue;
             }
+            if (PAGASAE_ID.equals(id)) {
+                systems.add(ensurePagasaeSystem(PLACEHOLDER_OFFSETS[index]));
+                continue;
+            }
             StarSystemAPI system = findSystem(id);
             boolean created = system == null;
             if (created) system = Global.getSector().createStarSystem(name);
@@ -1203,6 +1265,12 @@ public final class OdysseyExpanseSystem {
                 ensureAuthoredWorlds(system, LAST_LIGHT_WORLDS);
                 ensureScatteredSalvage(system, LAST_LIGHT_SALVAGE);
                 ensureLastLightGuardianWreck(system);
+            } else if (PAGASAE_ID.equals(id)) {
+                ensureAuthoredWorlds(system, PAGASAE_WORLDS);
+                updatePagasaeWorlds(system);
+                ensureScatteredSalvage(system, PAGASAE_SALVAGE);
+                ensurePagasaeInstallations(system);
+                ensurePagasaeGraveyard(system);
             }
         }
     }
@@ -1282,7 +1350,7 @@ public final class OdysseyExpanseSystem {
     }
 
     /** Adds one configured ruin tier without resetting survey/exploration state. */
-    private static void ensureRuins(PlanetAPI planet, String ruins) {
+    static void ensureRuins(PlanetAPI planet, String ruins) {
         if (planet == null || ruins == null) return;
         MarketAPI market = planet.getMarket();
         if (market == null) {
@@ -1506,7 +1574,168 @@ public final class OdysseyExpanseSystem {
         }
     }
 
-    /** The Starving Threat's centuries-old attempt to digest a Domain gate. */
+    /** The ship graveyard above Pelias. */
+    private static StarSystemAPI ensurePagasaeSystem(float[] offset) {
+        StarSystemAPI system = findSystem(PAGASAE_ID);
+        if (system == null) {
+            system = Global.getSector().createStarSystem("Pagasae");
+        }
+        configureClusterSystem(system, PAGASAE_ID, "Pagasae", offset);
+        PagasaeCloudDecks.ensureBackground(system);
+        if (!system.getMemoryWithoutUpdate().getBoolean(GENERATED_PAGASAE)) {
+            if (system.getStar() == null) {
+                PlanetAPI star = system.initStar(
+                        PAGASAE_ID + "_star", StarTypes.YELLOW, 520f, 350f);
+                star.setName("Pagasae");
+            }
+            system.getMemoryWithoutUpdate().set(GENERATED_PAGASAE, true);
+        }
+        return system;
+    }
+
+    /** Called after first generation and once for an existing, owned Pagasae. */
+    static void updatePagasaeWorlds(StarSystemAPI system) {
+        if (!PAGASAE_ID.equals(system.getOptionalUniqueId()) || system.getStar() == null) return;
+        MemoryAPI memory = system.getMemoryWithoutUpdate();
+        if (!memory.getBoolean(GENERATED_PAGASAE)) return;
+        PlanetAPI pelias = system.getEntityById(PAGASAE_ID + "_world_pelias") instanceof PlanetAPI p
+                ? p : null;
+        if (!memory.getBoolean(PAGASAE_ICE_WORLDS)) {
+            installPagasaeIceWorlds(system, pelias);
+            memory.set(PAGASAE_ICE_WORLDS, true);
+        }
+        if (pelias != null) PagasaeTerrain.install(system, pelias);
+    }
+
+    private static void installPagasaeIceWorlds(StarSystemAPI system, PlanetAPI pelias) {
+        PlanetAPI star = system.getStar();
+        // Borrow the loaded textures without changing the shared specs. Star types
+        // are not planet_gen_data entries, so changeType cannot recolor a saved sun.
+        PlanetSpecAPI sun = star.getSpec();
+        for (PlanetSpecAPI template : Global.getSettings().getAllPlanetSpecs()) {
+            if (StarTypes.YELLOW.equals(template.getPlanetType())) {
+                sun.setTexture(template.getTexture());
+            } else if (pelias != null && Planets.ICE_GIANT.equals(template.getPlanetType())) {
+                PlanetSpecAPI giant = pelias.getSpec();
+                giant.setTexture(template.getTexture());
+                giant.setAtmosphereColor(template.getAtmosphereColor());
+                giant.setCloudColor(template.getCloudColor());
+                giant.setIconColor(template.getIconColor());
+                pelias.applySpecChanges();
+            }
+        }
+        sun.setPlanetColor(new Color(255, 250, 193));
+        sun.setAtmosphereColor(new Color(255, 242, 118));
+        sun.setCoronaColor(new Color(255, 233, 92, 75));
+        sun.setIconColor(new Color(255, 237, 110));
+        star.applySpecChanges();
+        system.setLightColor(new Color(255, 244, 201));
+
+        if (system.getEntityById(PAGASAE_ID + "_world_iolcus") instanceof PlanetAPI iolcus
+                && Planets.BARREN_BOMBARDED.equals(iolcus.getTypeId())) {
+            iolcus.changeType(Planets.FROZEN1, new Random(iolcus.getId().hashCode()));
+        }
+        ensureAuthoredWorlds(system, PAGASAE_ADDITIONS);
+    }
+
+    /**
+     * The shipyard above Pelias and the cryosleeper above Iolcus. Both start
+     * derelict; HegemonyExpeditionSites mans them when the HEF arrive.
+     */
+    private static void ensurePagasaeInstallations(StarSystemAPI system) {
+        SectorEntityToken pelias = system.getEntityById(
+                PAGASAE_ID + "_world_pelias");
+        SectorEntityToken iolcus = system.getEntityById(
+                PAGASAE_ID + "_world_iolcus");
+        if (pelias != null && system.getEntityById(PAGASAE_SHIPYARD_ID) == null) {
+            SectorEntityToken shipyard = system.addCustomEntity(
+                    PAGASAE_SHIPYARD_ID, "Pagasae Shipyard",
+                    "orbital_dockyard", Factions.DERELICT);
+            shipyard.setCircularOrbitPointingDown(
+                    pelias, 300f, pelias.getRadius() + 380f, 45f);
+            makePermanentMapLandmark(shipyard);
+            HegemonyExpeditionSites.markPagasaeSite(shipyard, "shipyard");
+        }
+        if (iolcus != null
+                && system.getEntityById(PAGASAE_CRYOSLEEPER_ID) == null) {
+            SectorEntityToken cryosleeper = system.addCustomEntity(
+                    PAGASAE_CRYOSLEEPER_ID, "Domain-era Cryosleeper",
+                    Entities.DERELICT_CRYOSLEEPER, Factions.DERELICT);
+            cryosleeper.setCircularOrbitPointingDown(
+                    iolcus, 70f, iolcus.getRadius() + 320f, 40f);
+            makePermanentMapLandmark(cryosleeper);
+            HegemonyExpeditionSites.markPagasaeSite(cryosleeper, "cryosleeper");
+        }
+    }
+
+    /**
+     * Twenty-two salvageable wrecks and two debris fields orbiting Pelias, laid
+     * out like vanilla BaseThemeGenerator.addShipGraveyard: each wreck orbits
+     * the planet in its own tight band so the field stays with it.
+     */
+    private static void ensurePagasaeGraveyard(StarSystemAPI system) {
+        if (system.getMemoryWithoutUpdate().getBoolean(
+                GENERATED_PAGASAE_GRAVEYARD)) return;
+        SectorEntityToken pelias = system.getEntityById(
+                PAGASAE_ID + "_world_pelias");
+        if (pelias == null) return;
+        String campaignSeed = Global.getSector().getSeedString();
+        long baseSeed = 0x50616761736165L;
+        if (campaignSeed != null) {
+            baseSeed = baseSeed * 31L + campaignSeed.hashCode();
+        }
+        // Vanilla graveyard bands: 140 + i * 20 from the focus, inner bands weighted lower.
+        Random bandRandom = new Random(baseSeed);
+        WeightedRandomPicker<Float> bands = new WeightedRandomPicker<Float>(bandRandom);
+        for (int band = 0; band < PAGASAE_WRECK_COUNT + 5; band++) {
+            bands.add(pelias.getRadius() + 140f + band * 20f, (band + 1) * (band + 1));
+        }
+        boolean complete = true;
+        for (int index = 0; index < PAGASAE_WRECK_COUNT; index++) {
+            String id = PAGASAE_WRECK_PREFIX + index;
+            if (system.getEntityById(id) != null) continue;
+            Random random = new Random(baseSeed + index * 104729L);
+            DerelictShipData data = pickSanzuWakeDerelict(random);
+            if (data == null) {
+                complete = false;
+                continue;
+            }
+            float radius = bands.isEmpty()
+                    ? pelias.getRadius() + 140f + index * 20f
+                    : bands.pickAndRemove();
+            SectorEntityToken wreck = BaseThemeGenerator.addSalvageEntity(
+                    system, Entities.WRECK, Factions.NEUTRAL, data);
+            wreck.setId(id);
+            wreck.setCircularOrbit(pelias, random.nextFloat() * 360f, radius,
+                    radius / (5f + random.nextFloat() * 10f));
+            wreck.setFacing(random.nextFloat() * 360f);
+            wreck.setDiscoverable(true);
+            SalvageSpecialAssigner.ShipRecoverySpecialCreator creator =
+                    new SalvageSpecialAssigner.ShipRecoverySpecialCreator(
+                            random, 0, 0, false, null, null);
+            Misc.setSalvageSpecial(wreck, creator.createSpecial(wreck, null));
+        }
+        float[][] debris = {{350f, 60f}, {650f, 230f}};
+        for (int index = 0; index < debris.length; index++) {
+            String id = PAGASAE_DEBRIS_PREFIX + index;
+            if (system.getEntityById(id) != null) continue;
+            DebrisFieldTerrainPlugin.DebrisFieldParams params =
+                    new DebrisFieldTerrainPlugin.DebrisFieldParams(
+                            600f, -1f, 10000000f, 0f);
+            params.source = DebrisFieldTerrainPlugin.DebrisFieldSource.GEN;
+            params.baseSalvageXP = 500L;
+            SectorEntityToken field = Misc.addDebrisField(
+                    system, params, new Random(baseSeed + 7919L * index));
+            field.setId(id);
+            field.setCircularOrbit(pelias, debris[index][1],
+                    pelias.getRadius() + debris[index][0], 60f + index * 25f);
+        }
+        if (complete) {
+            system.getMemoryWithoutUpdate().set(
+                    GENERATED_PAGASAE_GRAVEYARD, true);
+        }
+    }
+
     private static StarSystemAPI ensureDevouredReachSystem(float[] offset) {
         StarSystemAPI system = findSystem(DEVOURED_REACH_ID);
         if (system == null) {
@@ -2548,6 +2777,41 @@ public final class OdysseyExpanseSystem {
                 FOB_ITHACA_FINAL_LABOR_ATTRITION_LOCK, true);
     }
 
+    // During Labor V these three fleets never replace a lost ship. Check the
+    // same hulls used for replenishment, including saves already mid-assault.
+    static boolean allSpartanShipsSurvived(StarSystemAPI system) {
+        if (!isFobIthacaFinalLaborAttritionLocked(system)
+                || !hasSpartanRoster(system, FOB_ITHACA_SPARTAN_GUARD_ID,
+                        FOB_ITHACA_SPARTAN_GATE_HULLS)) return false;
+        for (int i = 0; i < FOB_ITHACA_SPARTAN_MOUTH_IDS.length; i++) {
+            if (!hasSpartanRoster(system, FOB_ITHACA_SPARTAN_MOUTH_IDS[i],
+                    FOB_ITHACA_SPARTAN_MOUTH_HULLS[i])) return false;
+        }
+        return true;
+    }
+
+    private static boolean hasSpartanRoster(StarSystemAPI system, String id, String[] hulls) {
+        if (!(system.getEntityById(id) instanceof CampaignFleetAPI fleet)
+                || !isOwnedFobIthacaSpartanGuard(fleet)) return false;
+        List<String> missing = new ArrayList<>(java.util.Arrays.asList(hulls));
+        for (FleetMemberAPI member : fleet.getFleetData().getMembersListCopy()) {
+            missing.remove(member.getHullId());
+        }
+        return missing.isEmpty();
+    }
+
+    static boolean breachStationDestroyed(StarSystemAPI system) {
+        if (system == null || !system.getMemoryWithoutUpdate().getBoolean(
+                FOB_ITHACA_GATE_DEFENSE_CREATED_V1)) return false;
+        SectorEntityToken entity = system.getEntityById(FOB_ITHACA_GATE_DEFENSE_STATION_ID);
+        // Its single campaign core can be gone before the empty token despawns.
+        // Damage to individual modules or the combat-only reserves is immaterial.
+        return entity == null || (entity instanceof CampaignFleetAPI station
+                && station.isStationMode() && !isPlayerControlledFleet(station)
+                && station.getFleetData().getMembersListCopy().isEmpty() && station.getFaction() != null
+                && TaskForceSpartanFaction.ID.equals(station.getFaction().getId()));
+    }
+
     /** Ends the attrition snapshot; normal fleet replenishment may resume. */
     static void endFobIthacaFinalLaborAttrition(
             StarSystemAPI system, boolean restoreNow) {
@@ -3162,7 +3426,7 @@ public final class OdysseyExpanseSystem {
         system.getLocation().set(
                 getHoleCenterX() + offset[0],
                 getHoleCenterY() + offset[1]);
-        system.setBackgroundTextureFilename("graphics/backgrounds/background4.jpg");
+        system.setBackgroundTextureFilename(AVICI_BACKGROUND);
         system.setLightColor(new Color(92, 72, 118));
         system.setAge(StarAge.OLD);
         system.setType(StarSystemType.SINGLE);
@@ -3210,7 +3474,8 @@ public final class OdysseyExpanseSystem {
 
         breach.setId(MESSINA_BREACH_ID);
         breach.setName("Avici Jump-point");
-        breach.setFixedLocation(-10800f, -1200f);
+        breach.setFixedLocation(
+                localJumpX(MESSINA_ID, 0), localJumpY(MESSINA_ID, 0));
         breach.setRadius(200f);
         makePermanentMapLandmark(breach);
         breach.setAutoCreateEntranceFromHyperspace(false);
@@ -3351,21 +3616,22 @@ public final class OdysseyExpanseSystem {
         if (!hasCompleteAuthoredHyperspaceEndpointSet(
                 hyperspace, keepHyper)) {
             Global.getLogger(OdysseyExpanseSystem.class).error(
-                    "Odyssey world generation produced fewer than all 16 "
+                    "Odyssey world generation produced fewer than all "
                             + "authored hyperspace endpoints; preserving the "
                             + "campaign as-is instead of rebuilding it");
         }
     }
 
     /**
-     * Moves only the sixteen canonical, already-linked hyperspace endpoints.
-     * The jump objects and their destinations remain untouched so existing
-     * campaign references survive the spacing repair.
+     * Moves only the sixteen canonical, already-linked endpoints: each
+     * realspace point to its authored position and each hyperspace twin onto
+     * that point's bearing. The jump objects and their destinations remain
+     * untouched so existing campaign references survive the repair.
      */
     private static void repairClusterJumpPointSpacing(
             StarSystemAPI expanse) {
         if (expanse == null || expanse.getMemoryWithoutUpdate().getBoolean(
-                HYPERSPACE_ENDPOINT_SPACING_V1)) return;
+                HYPERSPACE_ENDPOINT_BEARING_V2)) return;
         LocationAPI hyperspace = Global.getSector().getHyperspace();
         if (hyperspace == null) return;
 
@@ -3389,16 +3655,23 @@ public final class OdysseyExpanseSystem {
                 JumpPointAPI endpoint = findExistingHyperspaceEndpoint(
                         hyperspace, local);
                 if (endpoint == null) continue;
+                float[] authored = getAuthoredLocalJumpPosition(
+                        system.getOptionalUniqueId(), routeIndex);
+                if (authored != null) {
+                    local.setFixedLocation(authored[0], authored[1]);
+                }
                 placeClusterHyperEndpoint(endpoint, system, routeIndex);
                 placedTotal++;
             }
         }
-        if (expectedTotal == 16 && placedTotal == expectedTotal) {
+        if (expectedTotal > 0 && placedTotal == expectedTotal) {
             expanse.getMemoryWithoutUpdate().set(
                     HYPERSPACE_ENDPOINT_SPACING_V1, true);
+            expanse.getMemoryWithoutUpdate().set(
+                    HYPERSPACE_ENDPOINT_BEARING_V2, true);
             Global.getLogger(OdysseyExpanseSystem.class).info(
-                    "Spread all 16 Odyssey hyperspace jump points away "
-                            + "from their previously overlapping positions");
+                    "Aligned all Odyssey hyperspace jump points with "
+                            + "the bearings of their realspace twins");
         } else {
             Global.getLogger(OdysseyExpanseSystem.class).warn(
                     "Odyssey jump-point spacing repair found " + placedTotal
@@ -3610,7 +3883,13 @@ public final class OdysseyExpanseSystem {
     /** Guards the only constellation-wide destructive jump cleanup. */
     private static boolean hasCompleteAuthoredHyperspaceEndpointSet(
             LocationAPI hyperspace, List<JumpPointAPI> keep) {
-        if (hyperspace == null || keep == null || keep.size() != 16) {
+        int expected = getAuthoredHyperspaceEndpointCount(SYSTEM_ID);
+        for (String id : PLACEHOLDER_IDS) {
+            if (findSystem(id) != null) {
+                expected += getAuthoredHyperspaceEndpointCount(id);
+            }
+        }
+        if (hyperspace == null || keep == null || keep.size() != expected) {
             return false;
         }
         List<JumpPointAPI> unique = new ArrayList<JumpPointAPI>();
@@ -3651,7 +3930,8 @@ public final class OdysseyExpanseSystem {
                 || MESSINA_ID.equals(systemId)
                 || SILENT_WAKE_ID.equals(systemId)
                 || ASHEN_VERGE_ID.equals(systemId)
-                || LAST_LIGHT_ID.equals(systemId)) {
+                || LAST_LIGHT_ID.equals(systemId)
+                || PAGASAE_ID.equals(systemId)) {
             return 3;
         }
         return 0;
@@ -3703,47 +3983,69 @@ public final class OdysseyExpanseSystem {
                 routeIndex);
     }
 
-    /** Package-visible for the headless topology regression. */
+    /**
+     * Authored realspace positions of every ordinary Orion Knot jump point,
+     * by system and route index. Avici's outer and polar points and
+     * Anatolia's Threshold face the pocket's interior so their hyperspace
+     * twins, which share their bearing, stay clear of the Abyss.
+     */
+    static float[] getAuthoredLocalJumpPosition(
+            String systemId, int routeIndex) {
+        if (systemId == null) return null;
+        float[][] routes = null;
+        if (SYSTEM_ID.equals(systemId)) {
+            routes = new float[][] {
+                {10450f, 1650f}, {-7250f, -8650f}, {-3950f, 10350f}};
+        } else if (SILENT_WAKE_ID.equals(systemId)) {
+            routes = new float[][] {
+                {1900f, 9200f}, {-7800f, -6500f}, {9300f, -2600f}};
+        } else if (ASHEN_VERGE_ID.equals(systemId)) {
+            routes = new float[][] {
+                {-2500f, 1400f}, {-11200f, -2500f}, {7800f, 8800f}};
+        } else if (MESSINA_ID.equals(systemId)) {
+            routes = new float[][] {
+                {-10800f, -1200f}, {-900f, 10300f}, {-7950f, 6670f}};
+        } else if (DEVOURED_REACH_ID.equals(systemId)) {
+            routes = new float[][] {{-8800f, -5200f}};
+        } else if (LAST_LIGHT_ID.equals(systemId)) {
+            routes = new float[][] {
+                {-2300f, 8900f}, {-8200f, -4100f}, {9100f, 1800f}};
+        } else if (PAGASAE_ID.equals(systemId)) {
+            routes = new float[][] {
+                {8900f, -6500f}, {1200f, 10600f}, {-10400f, 1800f}};
+        }
+        if (routes == null || routeIndex < 0 || routeIndex >= routes.length) {
+            return null;
+        }
+        return routes[routeIndex];
+    }
+
+    private static float localJumpX(String systemId, int routeIndex) {
+        return getAuthoredLocalJumpPosition(systemId, routeIndex)[0];
+    }
+
+    private static float localJumpY(String systemId, int routeIndex) {
+        return getAuthoredLocalJumpPosition(systemId, routeIndex)[1];
+    }
+
+    /**
+     * Package-visible for the headless topology regression. Like vanilla's
+     * autogenerated endpoints, each hyperspace endpoint lies on the same
+     * bearing from its system as its realspace twin; deeper realspace
+     * points sit a little farther out so shared bearings stay separated.
+     */
     static float[] getStableHyperspaceEndpointOffset(
             String systemId, int routeIndex) {
-        if (systemId == null || routeIndex < 0 || routeIndex > 2) {
-            return new float[] {0f, 0f};
-        }
-
-        long seed = HYPER_ENDPOINT_SCATTER_SEED
-                ^ ((long) systemId.hashCode() * 0x9e3779b97f4a7c15L);
-        Random random = new Random(seed);
-
-        float startAngle = random.nextFloat() * 360f;
-        float firstGap = 105f + random.nextFloat() * 30f;
-        float secondGap = 105f + random.nextFloat() * 30f;
-        float[] angles = {
-            startAngle,
-            startAngle + firstGap,
-            startAngle + firstGap + secondGap
-        };
-        float[] radii = new float[3];
-        for (int index = 0; index < radii.length; index++) {
-            radii[index] = MIN_HYPER_ENDPOINT_OFFSET
-                    + random.nextFloat() * HYPER_ENDPOINT_OFFSET_VARIATION;
-        }
-
-        // Avici sits in the pocket's feathered southeast edge. Scatter its
-        // apertures through an irregular inward-facing fan so none fall back
-        // into the surrounding Abyss.
-        if (MESSINA_ID.equals(systemId)) {
-            float inward = (float) Math.toDegrees(Math.atan2(5500f, -6500f));
-            float[] fan = {-65f, 0f, 65f};
-            for (int index = 0; index < fan.length; index++) {
-                angles[index] = inward + fan[index]
-                        + (random.nextFloat() - 0.5f) * 10f;
-            }
-        }
-
-        double radians = Math.toRadians(angles[routeIndex]);
+        float[] local = getAuthoredLocalJumpPosition(systemId, routeIndex);
+        if (local == null) return new float[] {0f, 0f};
+        float localDistance = (float) Math.hypot(local[0], local[1]);
+        float radius = MIN_HYPER_ENDPOINT_OFFSET
+                + HYPER_ENDPOINT_OFFSET_VARIATION
+                        * Math.min(1f, localDistance / MAX_LOCAL_JUMP_DISTANCE);
+        double bearing = Math.atan2(local[1], local[0]);
         return new float[] {
-            (float) Math.cos(radians) * radii[routeIndex],
-            (float) Math.sin(radians) * radii[routeIndex]
+            (float) Math.cos(bearing) * radius,
+            (float) Math.sin(bearing) * radius
         };
     }
 
@@ -3898,32 +4200,32 @@ public final class OdysseyExpanseSystem {
                     system,
                     CLUSTER_SECONDARY_LOCAL_PREFIX + id,
                     "Alpha Odyssey Fringe Jump-point",
-                    -7250f,
-                    -8650f);
+                    localJumpX(SYSTEM_ID, 1),
+                    localJumpY(SYSTEM_ID, 1));
         }
         if (SILENT_WAKE_ID.equals(id)) {
             return ensureLocalPassage(
                     system,
                     CLUSTER_SECONDARY_LOCAL_PREFIX + id,
                     "Sanzu Downstream Jump-point",
-                    -7800f,
-                    -6500f);
+                    localJumpX(SILENT_WAKE_ID, 1),
+                    localJumpY(SILENT_WAKE_ID, 1));
         }
         if (ASHEN_VERGE_ID.equals(id)) {
             return ensureLocalPassage(
                     system,
                     CLUSTER_SECONDARY_LOCAL_PREFIX + id,
                     "Lacedaemon Fringe Jump-point",
-                    -11200f,
-                    -2500f);
+                    localJumpX(ASHEN_VERGE_ID, 1),
+                    localJumpY(ASHEN_VERGE_ID, 1));
         }
         if (MESSINA_ID.equals(id)) {
             return ensureLocalPassage(
                     system,
                     CLUSTER_SECONDARY_LOCAL_PREFIX + id,
                     "Avici Outer Jump-point",
-                    9200f,
-                    5200f);
+                    localJumpX(MESSINA_ID, 1),
+                    localJumpY(MESSINA_ID, 1));
         }
         if (DEVOURED_REACH_ID.equals(id)) {
             return ensureLocalPassage(
@@ -3938,8 +4240,16 @@ public final class OdysseyExpanseSystem {
                     system,
                     CLUSTER_SECONDARY_LOCAL_PREFIX + id,
                     "Bouvo Olympus Inner Jump-point",
-                    -8200f,
-                    -4100f);
+                    localJumpX(LAST_LIGHT_ID, 1),
+                    localJumpY(LAST_LIGHT_ID, 1));
+        }
+        if (PAGASAE_ID.equals(id)) {
+            return ensureLocalPassage(
+                    system,
+                    CLUSTER_SECONDARY_LOCAL_PREFIX + id,
+                    "Pagasae Northern Jump-point",
+                    localJumpX(PAGASAE_ID, 1),
+                    localJumpY(PAGASAE_ID, 1));
         }
         return null;
     }
@@ -3957,6 +4267,7 @@ public final class OdysseyExpanseSystem {
         if (DEVOURED_REACH_ID.equals(id)) {
             return "Anatolia Outer Jump-point";
         }
+        if (PAGASAE_ID.equals(id)) return "Pagasae Northern Jump-point";
         return "Bouvo Olympus Inner Jump-point";
     }
 
@@ -3968,32 +4279,32 @@ public final class OdysseyExpanseSystem {
                     system,
                     CLUSTER_TERTIARY_LOCAL_PREFIX + id,
                     "Alpha Odyssey Inner Jump-point",
-                    -3950f,
-                    10350f);
+                    localJumpX(SYSTEM_ID, 2),
+                    localJumpY(SYSTEM_ID, 2));
         }
         if (SILENT_WAKE_ID.equals(id)) {
             return ensureLocalPassage(
                     system,
                     CLUSTER_TERTIARY_LOCAL_PREFIX + id,
                     "Sanzu Crosscurrent Jump-point",
-                    9300f,
-                    -2600f);
+                    localJumpX(SILENT_WAKE_ID, 2),
+                    localJumpY(SILENT_WAKE_ID, 2));
         }
         if (ASHEN_VERGE_ID.equals(id)) {
             return ensureLocalPassage(
                     system,
                     CLUSTER_TERTIARY_LOCAL_PREFIX + id,
                     "Lacedaemon Inner Jump-point",
-                    7800f,
-                    8800f);
+                    localJumpX(ASHEN_VERGE_ID, 2),
+                    localJumpY(ASHEN_VERGE_ID, 2));
         }
         if (MESSINA_ID.equals(id)) {
             return ensureLocalPassage(
                     system,
                     CLUSTER_TERTIARY_LOCAL_PREFIX + id,
                     "Avici Polar Jump-point",
-                    1300f,
-                    -10300f);
+                    localJumpX(MESSINA_ID, 2),
+                    localJumpY(MESSINA_ID, 2));
         }
         if (DEVOURED_REACH_ID.equals(id)) {
             return ensureLocalPassage(
@@ -4008,8 +4319,16 @@ public final class OdysseyExpanseSystem {
                     system,
                     CLUSTER_TERTIARY_LOCAL_PREFIX + id,
                     "Bouvo Olympus Fringe Jump-point",
-                    9100f,
-                    1800f);
+                    localJumpX(LAST_LIGHT_ID, 2),
+                    localJumpY(LAST_LIGHT_ID, 2));
+        }
+        if (PAGASAE_ID.equals(id)) {
+            return ensureLocalPassage(
+                    system,
+                    CLUSTER_TERTIARY_LOCAL_PREFIX + id,
+                    "Pagasae Western Jump-point",
+                    localJumpX(PAGASAE_ID, 2),
+                    localJumpY(PAGASAE_ID, 2));
         }
         return null;
     }
@@ -4027,6 +4346,7 @@ public final class OdysseyExpanseSystem {
         if (DEVOURED_REACH_ID.equals(id)) {
             return "Anatolia Inner Jump-point";
         }
+        if (PAGASAE_ID.equals(id)) return "Pagasae Western Jump-point";
         return "Bouvo Olympus Fringe Jump-point";
     }
 
@@ -4039,8 +4359,8 @@ public final class OdysseyExpanseSystem {
                     system,
                     EXPANSE_LOCAL_JUMP_ID,
                     "Odyssey Expanse Jump-point",
-                    10450f,
-                    1650f);
+                    localJumpX(SYSTEM_ID, 0),
+                    localJumpY(SYSTEM_ID, 0));
             local.clearDestinations();
             return local;
         }
@@ -4052,24 +4372,24 @@ public final class OdysseyExpanseSystem {
                     system,
                     SILENT_WAKE_PASSAGE_ID,
                     "Sanzu Confluence",
-                    1900f,
-                    9200f);
+                    localJumpX(SILENT_WAKE_ID, 0),
+                    localJumpY(SILENT_WAKE_ID, 0));
         }
         if (ASHEN_VERGE_ID.equals(id)) {
             return ensureLocalPassage(
                     system,
                     ASHEN_VERGE_PASSAGE_ID,
                     "Lacedaemon Jump-point",
-                    -2500f,
-                    1400f);
+                    localJumpX(ASHEN_VERGE_ID, 0),
+                    localJumpY(ASHEN_VERGE_ID, 0));
         }
         if (DEVOURED_REACH_ID.equals(id)) {
             local = ensureLocalPassage(
                     system,
                     CLUSTER_JUMP_HYPER_PREFIX + id + "_local",
                     "Anatolia Threshold",
-                    1800f,
-                    10200f);
+                    localJumpX(DEVOURED_REACH_ID, 0),
+                    localJumpY(DEVOURED_REACH_ID, 0));
             local.clearDestinations();
             return local;
         }
@@ -4078,8 +4398,18 @@ public final class OdysseyExpanseSystem {
                     system,
                     LAST_LIGHT_LOCAL_JUMP_ID,
                     "Bouvo Olympus Jump-point",
-                    -2300f,
-                    8900f);
+                    localJumpX(LAST_LIGHT_ID, 0),
+                    localJumpY(LAST_LIGHT_ID, 0));
+            local.clearDestinations();
+            return local;
+        }
+        if (PAGASAE_ID.equals(id)) {
+            local = ensureLocalPassage(
+                    system,
+                    CLUSTER_JUMP_HYPER_PREFIX + id + "_local",
+                    "Pagasae Jump-point",
+                    localJumpX(PAGASAE_ID, 0),
+                    localJumpY(PAGASAE_ID, 0));
             local.clearDestinations();
             return local;
         }
@@ -4104,7 +4434,8 @@ public final class OdysseyExpanseSystem {
             id = SILENT_WAKE_PASSAGE_ID;
         } else if (ASHEN_VERGE_ID.equals(systemId)) {
             id = ASHEN_VERGE_PASSAGE_ID;
-        } else if (DEVOURED_REACH_ID.equals(systemId)) {
+        } else if (DEVOURED_REACH_ID.equals(systemId)
+                || PAGASAE_ID.equals(systemId)) {
             id = CLUSTER_JUMP_HYPER_PREFIX + systemId + "_local";
         } else if (LAST_LIGHT_ID.equals(systemId)) {
             id = LAST_LIGHT_LOCAL_JUMP_ID;
@@ -4243,7 +4574,7 @@ public final class OdysseyExpanseSystem {
         }
     }
 
-    private static void applyClusterTags(StarSystemAPI system) {
+    static void applyClusterTags(StarSystemAPI system) {
         system.addTag(Tags.THEME_HIDDEN);
         system.addTag(Tags.THEME_SPECIAL);
         system.addTag(Tags.THEME_UNSAFE);
@@ -4274,98 +4605,62 @@ public final class OdysseyExpanseSystem {
         }
     }
 
-    /**
-     * Clears one constellation-sized cavity and suppresses Abyssal depth
-     * inside it, revealing ordinary hyperspace while preserving the enclosing
-     * Abyss beyond a broad feathered boundary.
-     */
-    private static void reserveAbyssalHole() {
-        HyperspaceTerrainPlugin plugin = Misc.getHyperspaceTerrainPlugin();
-        if (plugin == null) return;
-        OdysseyAbyssHolePlugin.install(
-                plugin,
-                getHoleCenterX(),
-                getHoleCenterY(),
-                HOLE_RADIUS,
-                HOLE_FEATHER_RADIUS);
-        NebulaEditor editor = new NebulaEditor(plugin);
-        restoreAbyssalRingFromSurroundings(plugin, editor);
-        editor.clearArc(
-                getHoleCenterX(), getHoleCenterY(),
-                0f, HOLE_RADIUS, 0f, 360f);
-        editor.clearArc(
-                getHoleCenterX(), getHoleCenterY(),
-                HOLE_RADIUS, HOLE_FEATHER_RADIUS, 0f, 360f, 0.25f);
-
-        plugin.forceClearSampleCache();
+    /** Load-time repair only for an already owned Knot. Chart opens stay read-only. */
+    static void ensureOrionArm() {
+        StarSystemAPI expanse = findExisting();
+        if (expanse != null) installOrionArm(expanse, true);
     }
 
-    /**
-     * Older saves already have the former 20,000-unit clearing baked into the
-     * hyperspace tile array. Refill its discarded outer annulus from nearby,
-     * untouched Abyss tiles before cutting the new smaller pocket.
-     */
-    private static void restoreAbyssalRingFromSurroundings(
-            HyperspaceTerrainPlugin plugin,
-            NebulaEditor editor) {
-        int[][] tiles = editor.getTiles();
-        if (tiles == null || tiles.length == 0 || tiles[0].length == 0) return;
+    private static void installOrionArm(StarSystemAPI expanse, boolean migrating) {
+        OrionFrontier.ensureGenerated(expanse);
+        if (expanse.getMemoryWithoutUpdate().getBoolean(ORION_ARM_TERRAIN)) return;
+        HyperspaceTerrainPlugin plugin = Misc.getHyperspaceTerrainPlugin();
+        if (plugin == null || plugin.getAbyssPlugin() == null || plugin.getEntity() == null) return;
+        int[][] tiles = plugin.getTiles();
+        if (tiles == null || tiles.length == 0 || tiles[0].length == 0 || plugin.getTileSize() <= 0f) return;
+        Vector2f center = getOdysseyHoleCenter();
+        OdysseyAbyssHolePlugin.install(plugin, center.x, center.y, HOLE_RADIUS, HOLE_FEATHER_RADIUS);
+        shapeArmTiles(tiles, plugin.getTileSize(), plugin.getEntity().getLocation(), center, migrating);
+        plugin.forceClearSampleCache();
+        expanse.getMemoryWithoutUpdate().set(ORION_ARM_TERRAIN, true);
+    }
 
-        float tileSize = plugin.getTileSize();
-        Vector2f terrainCenter = plugin.getEntity().getLocation();
-        float originX = terrainCenter.x - tiles.length * tileSize * 0.5f;
-        float originY = terrainCenter.y - tiles[0].length * tileSize * 0.5f;
-        int minX = Math.max(0, (int) Math.floor(
-                (getHoleCenterX() - LEGACY_HOLE_FEATHER_RADIUS - originX)
-                        / tileSize));
-        int maxX = Math.min(tiles.length - 1, (int) Math.ceil(
-                (getHoleCenterX() + LEGACY_HOLE_FEATHER_RADIUS - originX)
-                        / tileSize));
-        int minY = Math.max(0, (int) Math.floor(
-                (getHoleCenterY() - LEGACY_HOLE_FEATHER_RADIUS - originY)
-                        / tileSize));
-        int maxY = Math.min(tiles[0].length - 1, (int) Math.ceil(
-                (getHoleCenterY() + LEGACY_HOLE_FEATHER_RADIUS - originY)
-                        / tileSize));
-        float innerSquared = HOLE_FEATHER_RADIUS * HOLE_FEATHER_RADIUS;
-        float outerSquared = LEGACY_HOLE_FEATHER_RADIUS
-                * LEGACY_HOLE_FEATHER_RADIUS;
-
+    /** Modify only the new arm and the parts of the old clearing it supersedes. */
+    static void shapeArmTiles(int[][] tiles, float tileSize, Vector2f origin,
+                              Vector2f center, boolean migrating) {
+        float cx = (center.x - origin.x) / tileSize + tiles.length * 0.5f;
+        float cy = (center.y - origin.y) / tileSize + tiles[0].length * 0.5f;
+        float span = OrionArm.EXTENT / tileSize;
+        int minX = Math.max(0, (int)Math.floor(cx - span));
+        int maxX = Math.min(tiles.length - 1, (int)Math.ceil(cx + span));
+        int minY = Math.max(0, (int)Math.floor(cy - span));
+        int maxY = Math.min(tiles[0].length - 1, (int)Math.ceil(cy + span));
         for (int x = minX; x <= maxX; x++) {
-            float worldX = originX + (x + 0.5f) * tileSize;
+            float dx = (x + 0.5f - cx) * tileSize;
             for (int y = minY; y <= maxY; y++) {
-                float worldY = originY + (y + 0.5f) * tileSize;
-                float dx = worldX - getHoleCenterX();
-                float dy = worldY - getHoleCenterY();
-                float distanceSquared = dx * dx + dy * dy;
-                if (distanceSquared <= innerSquared
-                        || distanceSquared > outerSquared) {
-                    continue;
+                float dy = (y + 0.5f - cy) * tileSize;
+                float abyss = OrionArm.abyssFraction(dx, dy);
+                boolean former = migrating && dx * dx + dy * dy <= HOLE_FEATHER_RADIUS * HOLE_FEATHER_RADIUS;
+                if (abyss >= 1f && !former) continue;
+                // Fixed per-tile dithering keeps the feather stable across save loads.
+                int hash = (x * 73856093) ^ (y * 19349663);
+                float threshold = ((hash & 0xffff) + 0.5f) / 65536f;
+                if (abyss < threshold) {
+                    tiles[x][y] = -1;
+                } else if (former && tiles[x][y] < 0) {
+                    // Sample an untouched tile outside the old circle along the same bearing.
+                    float distance = (float)Math.hypot(dx, dy);
+                    if (distance < 1f) continue;
+                    float factor = (HOLE_FEATHER_RADIUS + tileSize * (2f + 3f * threshold)) / distance;
+                    int sx = (int)Math.floor(cx + dx * factor / tileSize);
+                    int sy = (int)Math.floor(cy + dy * factor / tileSize);
+                    if (sx >= 0 && sx < tiles.length && sy >= 0 && sy < tiles[0].length
+                            && OrionArm.abyssFraction(dx * factor, dy * factor) >= 1f) {
+                        tiles[x][y] = tiles[sx][sy];
+                    }
                 }
-
-                long hash = ((long) x * 73856093L)
-                        ^ ((long) y * 19349663L)
-                        ^ 0x5A17C9E3L;
-                float unit = (hash & 0xffffL) / 65535f;
-                float angle = (float) Math.atan2(dy, dx)
-                        + (unit - 0.5f) * 0.42f;
-                float sourceRadius = LEGACY_HOLE_FEATHER_RADIUS
-                        + tileSize * (1.5f + unit * 4.5f);
-                float sourceX = getHoleCenterX()
-                        + (float) Math.cos(angle) * sourceRadius;
-                float sourceY = getHoleCenterY()
-                        + (float) Math.sin(angle) * sourceRadius;
-                int sourceTileX = (int) ((sourceX - originX) / tileSize);
-                int sourceTileY = (int) ((sourceY - originY) / tileSize);
-                if (sourceTileX < 0 || sourceTileX >= tiles.length
-                        || sourceTileY < 0
-                        || sourceTileY >= tiles[0].length) {
-                    continue;
-                }
-                tiles[x][y] = tiles[sourceTileX][sourceTileY];
             }
         }
-        plugin.forceClearSampleCache();
     }
 
     private static StarSystemAPI findSystem(String id) {
@@ -4550,32 +4845,18 @@ public final class OdysseyExpanseSystem {
         return getHoleCenter();
     }
 
-    /** Includes the normal-space cavity and its visible Abyssal transition. */
+    /** Includes the arm and the same 2500-unit navigation buffer at its edges. */
     public static boolean isInOdysseyHyperspace(Vector2f location) {
         if (location == null) return false;
-        float dx = location.x - getHoleCenterX();
-        float dy = location.y - getHoleCenterY();
-        float huntRadius = HOLE_FEATHER_RADIUS + 2500f;
-        return dx * dx + dy * dy <= huntRadius * huntRadius;
+        Vector2f center = getHoleCenter();
+        return OrionArm.clearance(location.x - center.x, location.y - center.y)
+                >= -OrionArm.OUTER - 2500f;
     }
 
-    /** Returns the nearest allowed point inside the Odyssey hyperspace pocket. */
-    public static Vector2f clampToOdysseyHyperspace(
-            Vector2f location, float boundaryInset) {
+    public static Vector2f clampToOdysseyHyperspace(Vector2f location, float boundaryInset) {
         Vector2f center = getHoleCenter();
         if (location == null) return center;
-        float radius = Math.max(1f,
-                HOLE_FEATHER_RADIUS + 2500f - Math.max(0f, boundaryInset));
-        float dx = location.x - center.x;
-        float dy = location.y - center.y;
-        float distanceSquared = dx * dx + dy * dy;
-        if (distanceSquared <= radius * radius) {
-            return new Vector2f(location);
-        }
-        float distance = (float) Math.sqrt(distanceSquared);
-        if (distance <= 0.0001f) return center;
-        float scale = radius / distance;
-        return new Vector2f(center.x + dx * scale, center.y + dy * scale);
+        return OrionArm.clamp(center, location, OrionArm.OUTER + 2500f - Math.max(0f, boundaryInset));
     }
 
     static void ensureShowcaseEncounters(

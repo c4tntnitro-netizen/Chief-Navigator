@@ -92,6 +92,7 @@ public final class MenelausDialogueReadState {
             "menelaus_labor_four_report_eating",
             "menelaus_labor_four_report_learn",
             "menelaus_labor_four_sinni_choice",
+            "menelaus_labor_four_sinni_never",
             "menelaus_labor_four_sinni_refuse",
             "menelaus_labor_four_sinni_why",
             "menelaus_labor_four_starving",

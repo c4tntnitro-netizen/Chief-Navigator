@@ -136,8 +136,6 @@ Sinni joins your fleet as an officer. Before leaving the bar, she transfers a pr
 
 Eventide is marked on your navigation plot. # action:accept
 
-[Quest started: ADEPT OF THE STARS AND WAVES]
-
 [Quest started: ONE MORE HORIZON]
 
 + [Leave.] -> leave
@@ -230,6 +228,8 @@ Sinni touches two fingers to her desk. The holoscreen springs up again, mapping 
 "Depart when you are ready."
 
 Waypoint Troy is marked on your navigation plot. # action:brief
+
+[Quest started: ADEPT OF THE STARS AND WAVES]
 + [Leave Sinni's office.] -> END
 
 === leave ===

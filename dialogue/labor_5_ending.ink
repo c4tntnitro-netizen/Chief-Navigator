@@ -1,3 +1,6 @@
+VAR all_ships_returned = false
+VAR station_lost = false
+
 
 === labor_5_aftermath ===
 
@@ -43,13 +46,26 @@ Tea. Still hot.
 
 === labor_5_sinni_optical ===
 
+{all_ships_returned:
+Later, after food and a shower, you find the chance to walk through Ithaca. The blanket is light enough that you can drape it over your shoulders.
+
+The last of the thirteen-gun salutes is coming over the station's public address system as you enter one of the old embarkation concourses.
+
+A few dozen coffins stand in orderly rows beneath the names of their ships. Each coffin is draped in the flag of the Domain of Man, its Star Emblem of Humanity displayed above a navy-blue sash bearing the insignia of Task Force Spartan.
+
+The thirteenth report echoes through the concourse.
+
+You stand there for a while, waiting for the guns to start up again.
+
+Eventually, you make your way toward the observation galleries.
+- else:
 Later, after food and a shower, you find the chance to walk through Ithaca. The blanket is light enough that you can drape it over your shoulders.
 
 Somewhere in the distance, a ceremonial gun battery fires a thirteen-gun salute. The reports are carried through the station's public address system, each separated by a measured interval.
 
 You have been hearing them for hours.
 
-Passing through one of the old embarkation concourses, you find the passage occupied by hundreds of coffins, arranged in orderly rows beneath the names of their ships. Each coffin is draped in the flag of the Domain of Man, its Star Emblem of Humanity displayed above a navy-blue sash bearing the insignia of Task Force Spartan. A few are accompanied by personal effects recovered from the wrecks. Others have only a name, a rank, and a service number.
+Passing through one of the old embarkation concourses, you find the passage occupied by {station_lost:thousands|hundreds} of coffins, arranged in orderly rows beneath the names of their ships{station_lost: and the section numbers of the Breach Defense Station}. Each coffin is draped in the flag of the Domain of Man, its Star Emblem of Humanity displayed above a navy-blue sash bearing the insignia of Task Force Spartan. A few are accompanied by personal effects recovered from the wrecks. Others have only a name, a rank, and a service number.
 
 Most bear the same additional notation.
 
@@ -58,6 +74,7 @@ REMAINS NOT RECOVERED
 Most of the coffins are empty.
 
 The salutes continue behind you as you leave the concourse and make your way toward the observation galleries.
+}
 
 + [Continue.] -> labor_5_sinni_3
 
@@ -167,7 +184,11 @@ She stops.
 
 Her fingers tighten against the rail.
 
+{all_ships_returned:
+"I thought us done for. I counted them on the way back, you know. Every last ship of Task Force Spartan. You brought them all home."
+- else:
 "I thought us done for. But clash after clash, even as our ships fell away and the line threatened to break, you kept the rest together. You brought us through the storm."
+}
 
 Sinni closes her eyes, then recites:
 
@@ -237,6 +258,6 @@ She raises hers toward you.
 
 Sinni pours you another finger. You're debating whether to toss it to the side.
 
-Beyond the armored glass, the repair lights continue their slow work along Ithaca's broken ring. Farther out, the surviving ships of Task Force Spartan keep watch over the Gate, their running lights scattered among the stars. For a while, you and Sinni stay drinking at the optical, at the bridge between sectors, at the Graveyard of the Domain. In that Sea of Stars.
+Beyond the armored glass, the repair lights continue their slow work along Ithaca's broken ring. Farther out, the {not all_ships_returned:surviving }ships of Task Force Spartan keep watch over the Gate, their running lights scattered among the stars. For a while, you and Sinni stay drinking at the optical, at the bridge between sectors, at the Graveyard of the Domain. In that Sea of Stars.
 
 -> END

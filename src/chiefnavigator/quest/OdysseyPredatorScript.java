@@ -34,6 +34,7 @@ import com.fs.starfarer.api.campaign.listeners.FleetEventListener;
 import com.fs.starfarer.api.util.IntervalUtil;
 import com.fs.starfarer.api.util.Misc;
 import java.util.ArrayList;
+import java.util.List;
 import org.lwjgl.util.vector.Vector2f;
 
 /** Maintains Odyssey Sector predators and renewable hostile populations. */
@@ -133,8 +134,6 @@ public final class OdysseyPredatorScript implements EveryFrameScript {
             "$chief_navigator_gate_breach_respawn_cooldown_v1";
     private static final String ITHACA_MONTHLY_STRIKE_INITIALIZED =
             "$chief_navigator_ithaca_monthly_strike_initialized_v1";
-    private static final String ITHACA_MONTHLY_STRIKE_COOLDOWN =
-            "$chief_navigator_ithaca_monthly_strike_cooldown_v1";
     private static final String ITHACA_MONTHLY_STRIKE_ACTIVE =
             "$chief_navigator_ithaca_monthly_strike_active_v1";
     private static final String ITHACA_MONTHLY_STRIKE_TIER =
@@ -305,8 +304,6 @@ public final class OdysseyPredatorScript implements EveryFrameScript {
     static final float ITHACA_MONTHLY_STRIKE_MIN_DAYS = 25f;
     static final float ITHACA_MONTHLY_STRIKE_MAX_DAYS = 35f;
     private static final float ITHACA_MONTHLY_STRIKE_LIFETIME_DAYS = 20f;
-    private static final float ITHACA_MONTHLY_STRIKE_MIN_SPAWN_RANGE = 11000f;
-    private static final float ITHACA_MONTHLY_STRIKE_MAX_SPAWN_RANGE = 15000f;
     private static final float ITHACA_STRIKE_TARGET_TOKEN_RADIUS = 100f;
     private static final float ITHACA_STRIKE_TARGET_TOKEN_PERIOD = 60f;
     private static final float ITHACA_STRIKE_PRIORITY_DAYS = 1000f;
@@ -335,32 +332,10 @@ public final class OdysseyPredatorScript implements EveryFrameScript {
     private static final float ROGUE_DERELICT_PLAYER_SPAWN_CLEARANCE = 7000f;
     private static final float DERELICT_JUMP_AVOIDANCE_DURATION = 1f;
 
-    private static final float[][] ASHEN_STARVING_OFFSETS = {
-        {-9500f,  6800f}, {-4800f,  7100f}, { 1200f,  6900f},
-        { 9000f,  6200f}, {-9300f,  1200f}, { 9400f,   700f},
-        {-8600f, -5600f}, {-2600f, -6900f}, { 3500f, -6700f},
-        { 9200f, -5200f}
-    };
 
-    private static final float[][] DEVOURED_STARVING_OFFSETS = {
-        {    0f,  1450f}, {  560f,  1380f}, { 1080f,  1120f},
-        { 1430f,   520f}, { 1500f,     0f}, { 1380f,  -620f},
-        { 1030f, -1170f}, {  480f, -1510f}, { -120f, -1580f},
-        { -720f, -1430f}, {-1220f, -1030f}, {-1510f,  -390f},
-        {-1500f,   300f}, {-1180f,  1010f}, { -650f,  1420f},
-        { -220f,  2060f}, {-7600f,  6100f}, {-2600f,  7600f},
-        { 3600f,  7200f}, { 7900f,  4900f}, {-8200f, -2500f},
-        {-3900f, -7200f}, { 2600f, -7900f}, { 8200f, -3700f}
-    };
 
     // Kept away from the ordinary arrival corridors. PATROL_SYSTEM makes
     // these starting positions seeds rather than permanent guard posts.
-    private static final float[][] ALPHA_STARVING_PATROL_OFFSETS = {
-        {-8200f,  6100f}, { 8600f, -6300f}
-    };
-    private static final float[][] SANZU_STARVING_PATROL_OFFSETS = {
-        {-7200f,  5400f}, { 7500f, -5700f}
-    };
 
     private static final String[] REGIONAL_SMALL_PATROL_VARIANTS = {
         "chief_navigator_starving_skirmish_Type100",
@@ -461,10 +436,15 @@ public final class OdysseyPredatorScript implements EveryFrameScript {
     @Override
     public void advance(float amount) {
         if (Global.getSector() == null) return;
+        // The Orion Knot's populations, raids, repairs and bosses start on the
+        // player's first entry into any Knot system (set by the location-change
+        // listener). Until then nothing here runs and nothing is spawned.
+        if (!OdysseyStrandedFleetsScript.hasEnteredOrionKnot()) return;
         // Combat plugins cannot reliably observe the return to campaign.
         // Release encounter custom streams here before location music resumes.
         UngaikyoMusic.releaseBattleMusic();
         BudaiMusic.releaseBattleMusic();
+        PeregriniMusic.release();
         BudaiSalvageDialogPlugin.tryShowPending();
         IthacaResearchUpgrades.captureIsaRefractionUnlock();
         applyCharybdisTrackingOverride();
@@ -494,15 +474,18 @@ public final class OdysseyPredatorScript implements EveryFrameScript {
         if (CampaignMaintenanceEvents.consumeClosedInteraction()) {
             requestPopulationReconciliation();
             MenelausTrialScript.requestReconciliation();
-            AviciDwellerPopulation.install();
         }
         long revision = currentPopulationRevision();
         boolean completed = MenelausTrial.isComplete();
         boolean reconcile = observedPopulationRevision != revision || observedLaborComplete != completed;
         observedPopulationRevision = revision;
         observedLaborComplete = completed;
-        ensureStarvingPopulation();
+        installSeededPatrols();
+        retireLegacyPatrols();
         ensureMonthlyIthacaStrike();
+        // Task Force Spartan upkeep used to ride on the persistent Lacedaemon patrols.
+        IthacaThreatPolicy.spartanGuardsThisTick(OdysseyExpanseSystem.findSystemById(
+                OdysseyExpanseSystem.ASHEN_VERGE_ID));
         maintainIthacaEndgameConsoleInvasion();
         ensureRogueDerelictPopulation();
         ensureFinalLaborInvasion();
@@ -1159,6 +1142,14 @@ public final class OdysseyPredatorScript implements EveryFrameScript {
                 MemFlags.MEMORY_KEY_MAKE_NON_AGGRESSIVE, true);
     }
 
+    /** Lifts the Foxtrot arrival protection once the player has moved away. */
+    static void releaseTroyArrivalProtection(CampaignFleetAPI fleet) {
+        if (fleet == null || TroyArrivalScript.isFleetBusyForMutation(fleet)
+                || !fleet.getMemoryWithoutUpdate().getBoolean(
+                        MemFlags.MEMORY_KEY_MAKE_NON_HOSTILE)) return;
+        clearTroyArrivalProtection(fleet);
+    }
+
     private static void clearTroyArrivalProtection(CampaignFleetAPI fleet) {
         fleet.getMemoryWithoutUpdate().unset(
                 MemFlags.MEMORY_KEY_MAKE_NON_HOSTILE);
@@ -1175,12 +1166,15 @@ public final class OdysseyPredatorScript implements EveryFrameScript {
                 || fleet.getContainingLocation() != system
                 || fleet.isEmpty() || fleet.isStationMode()
                 || TroyArrivalScript.isFleetBusyForMutation(fleet)
-                || !fleet.getMemoryWithoutUpdate().getBoolean(REGIONAL_SMALL_PATROL_MARKER)
                 || !isTroyArrivalProtected(system)) {
             return false;
         }
-        boolean ownedSlot = false;
-        for (int index = 0; index < ALPHA_STARVING_PATROL_COUNT; index++) {
+        boolean ownedSlot = OrionSeededPatrols.ALPHA_STARVING_KEY.equals(
+                fleet.getMemoryWithoutUpdate().getString(OrionSeededPatrols.SEEDED_PATROL_MARKER));
+        if (!ownedSlot && !fleet.getMemoryWithoutUpdate().getBoolean(REGIONAL_SMALL_PATROL_MARKER)) {
+            return false;
+        }
+        for (int index = 0; !ownedSlot && index < ALPHA_STARVING_PATROL_COUNT; index++) {
             if ((ALPHA_STARVING_PATROL_PREFIX + index).equals(fleet.getId())) {
                 ownedSlot = true;
                 break;
@@ -1486,11 +1480,70 @@ public final class OdysseyPredatorScript implements EveryFrameScript {
     }
 
     private static boolean isDevouredFeedingMass(CampaignFleetAPI fleet) {
-        return fleet != null && !isPlayerControlledFleet(fleet)
-                && fleet.getId() != null
-                && fleet.getId().startsWith(DEVOURED_STARVING_PREFIX)
-                && fleet.getMemoryWithoutUpdate().getBoolean(
-                        STARVING_THREAT_MARKER);
+        if (fleet == null || isPlayerControlledFleet(fleet) || fleet.getId() == null
+                || !fleet.getMemoryWithoutUpdate().getBoolean(STARVING_THREAT_MARKER)) {
+            return false;
+        }
+        return fleet.getId().startsWith(DEVOURED_STARVING_PREFIX)
+                || OrionSeededPatrols.FEEDING_KEY.equals(fleet.getMemoryWithoutUpdate()
+                        .getString(OrionSeededPatrols.SEEDED_PATROL_MARKER));
+    }
+
+    /**
+     * A feeding mass picked from a seed: three Starving groups (or the rare Second/Third
+     * Strike roll), the same roster rules as the former persistent feeding masses.
+     */
+    static CampaignFleetAPI createSeededFeedingMass(java.util.Random random, String id) {
+        CampaignFleetAPI fleet = Global.getFactory().createEmptyFleet(
+                Factions.THREAT, "Starving Threat Feeding Mass", true);
+        fleet.setId(id);
+        fleet.setName("Starving Threat Feeding Mass");
+        fleet.setNoFactionInName(true);
+        fleet.setTransponderOn(false);
+        if (!addRareStrikeRoster(fleet, random.nextDouble())) {
+            int base = random.nextInt(STARVING_LOADOUTS.length);
+            for (int group = 0; group < 3; group++) {
+                for (String variant : STARVING_LOADOUTS[(base + group) % STARVING_LOADOUTS.length]) {
+                    addMember(fleet, variant);
+                }
+            }
+        }
+        if (!fleet.getFleetData().getMembersListCopy().isEmpty()) {
+            fleet.getFleetData().setFlagship(fleet.getFleetData().getMembersListCopy().get(0));
+        }
+        fleet.getFleetData().setSyncNeeded();
+        fleet.getFleetData().syncIfNeeded();
+        return fleet;
+    }
+
+    /**
+     * Configures a seeded feeding mass already in Anatolia exactly like the former
+     * persistent ones (post-Labor Strike tier, Ring or hollow-world orbit picked from its
+     * ID), then places it beside its target: at least 5000 units from the player when
+     * possible and never inside the Threshold's arrival zone.
+     */
+    static void configureSeededFeedingMass(CampaignFleetAPI fleet, StarSystemAPI system,
+            java.util.Random random) {
+        configureStarvingThreatIdentity(fleet);
+        fleet.getMemoryWithoutUpdate().set(MemFlags.MEMORY_KEY_NO_JUMP, true);
+        ensurePostLaborStrikeRoster(fleet, getPostLaborStrikeTier(fleet));
+        configureDevouredStarvingBehavior(fleet, system);
+        SectorEntityToken target = fleet.getCurrentAssignment() == null
+                ? null : fleet.getCurrentAssignment().getTarget();
+        if (target != null && target.getLocation() != null) {
+            CampaignFleetAPI player = Global.getSector().getPlayerFleet();
+            boolean playerHere = player != null && player.getContainingLocation() == system;
+            for (int attempt = 0; attempt < 12; attempt++) {
+                Vector2f point = OrionSeededPatrols.offset(target.getLocation(),
+                        random.nextFloat() * 360f,
+                        target.getRadius() + 400f + random.nextFloat() * 800f);
+                if (playerHere && Misc.getDistance(point, player.getLocation())
+                        < OrionSeededPatrols.MIN_SPAWN_DISTANCE_FROM_PLAYER) continue;
+                fleet.setLocation(point.x, point.y);
+                break;
+            }
+        }
+        clearJumpArrivalZone(fleet, system);
     }
 
     static boolean isAuthoredMobileDerelict(CampaignFleetAPI fleet) {
@@ -1588,6 +1641,33 @@ public final class OdysseyPredatorScript implements EveryFrameScript {
         refreshJumpAvoidance(fleet, system);
     }
 
+    /**
+     * RC10 StrategicModule.patrolSystem can pick a jump point for a 30-day circuit.
+     * Keep the circuit on the near side of the exclusion zone so the patrol does
+     * not continually steer against its own navigation repulsion. Only replace
+     * the temporary patrol waypoint, leaving assignments and tactical AI alone.
+     */
+    static void keepGuardPatrolClear(CampaignFleetAPI fleet, StarSystemAPI system) {
+        MemoryAPI memory = fleet.getMemoryWithoutUpdate();
+        if (!memory.getBoolean(MenelausTrial.FRIENDLY_DRONE_PATROL_MARKER)
+                || fleet.getCurrentAssignment() == null
+                || fleet.getCurrentAssignment().getAssignment() != FleetAssignment.PATROL_SYSTEM
+                || !"patrol_entity".equals(memory.getString("$ai_patrolType"))
+                || !(memory.get("$ai_patrolFrom") instanceof SectorEntityToken target)) return;
+        for (SectorEntityToken jump : system.getJumpPoints()) {
+            if (jump == null || Math.hypot(target.getLocation().x - jump.getLocation().x,
+                    target.getLocation().y - jump.getLocation().y) >= DERELICT_ANCHOR_CLEARANCE) continue;
+            float remaining = memory.getExpire("$ai_patrolFrom");
+            if (remaining <= 0f) return;
+            Vector2f approach = Vector2f.sub(fleet.getLocation(), jump.getLocation(), null);
+            if (approach.lengthSquared() > 0f) approach.normalise();
+            Vector2f.add(jump.getLocation(), approach, approach);
+            Vector2f safe = projectOutsideJumpClearance(system, approach, DERELICT_ANCHOR_CLEARANCE);
+            memory.set("$ai_patrolFrom", system.createToken(safe.x, safe.y), remaining);
+            return;
+        }
+    }
+
     private static void refreshJumpAvoidance(
             CampaignFleetAPI fleet,
             StarSystemAPI system) {
@@ -1605,6 +1685,7 @@ public final class OdysseyPredatorScript implements EveryFrameScript {
         NavigationModulePlugin navigation =
                 ((ModularFleetAIAPI) fleet.getAI()).getNavModule();
         if (navigation == null) return;
+        keepGuardPatrolClear(fleet, system);
         for (SectorEntityToken jump : system.getJumpPoints()) {
             if (jump != null) {
                 navigation.avoidEntity(
@@ -1616,39 +1697,98 @@ public final class OdysseyPredatorScript implements EveryFrameScript {
         }
     }
 
-    private static void ensureStarvingPopulation() {
-        ensureRegionalStarvingPatrols(
-                OdysseyExpanseSystem.findSystemById(
-                        OdysseyExpanseSystem.SYSTEM_ID),
-                ALPHA_STARVING_PATROL_PREFIX,
-                ALPHA_STARVING_PATROL_COUNT,
-                ALPHA_STARVING_PATROL_OFFSETS,
-                "hunting through the Odyssey Expanse");
-        ensureRegionalStarvingPatrols(
-                OdysseyExpanseSystem.findSystemById(
-                        OdysseyExpanseSystem.SILENT_WAKE_ID),
-                SANZU_STARVING_PATROL_PREFIX,
-                SANZU_STARVING_PATROL_COUNT,
-                SANZU_STARVING_PATROL_OFFSETS,
-                "hunting through Sanzu");
+    static final String SEEDED_PATROLS_RETIRED = "$chief_navigator_seeded_patrols_retired_v2";
 
-        StarSystemAPI ashen = OdysseyExpanseSystem.findSystemById(
-                OdysseyExpanseSystem.ASHEN_VERGE_ID);
-        ensureStarvingPopulation(
-                ashen,
-                ASHEN_STARVING_PREFIX,
-                ASHEN_STARVING_PATROL_COUNT,
-                ASHEN_STARVING_OFFSETS,
-                "hunting through Lacedaemon");
+    /**
+     * Adds the seeded patrol managers to their systems once. Each manager is a vanilla
+     * SeededFleetManager saved with its system, so after this the systems run them.
+     */
+    private static void installSeededPatrols() {
+        StarSystemAPI alpha = OdysseyExpanseSystem.findSystemById(OdysseyExpanseSystem.SYSTEM_ID);
+        OrionSeededPatrols.ensureInstalled(alpha, OrionSeededPatrols.ALPHA_STARVING_KEY,
+                OrionSeededPatrols.Kind.STARVING, 2, "hunting through the Odyssey Expanse", 6f, 14f);
+        OrionSeededPatrols.ensureInstalled(alpha, "alpha_drones",
+                OrionSeededPatrols.Kind.DRONES, 4, "roaming the approaches to the drifting wall", 6f, 14f);
+
+        StarSystemAPI sanzu = OdysseyExpanseSystem.findSystemById(OdysseyExpanseSystem.SILENT_WAKE_ID);
+        OrionSeededPatrols.ensureInstalled(sanzu, "sanzu_starving",
+                OrionSeededPatrols.Kind.STARVING, 2, "hunting through Sanzu", 6f, 14f);
+        OrionSeededPatrols.ensureInstalled(sanzu, "sanzu_league",
+                OrionSeededPatrols.Kind.LEAGUE, 2, "exploring Sanzu", 18f, 32f);
+
+        StarSystemAPI ashen = OdysseyExpanseSystem.findSystemById(OdysseyExpanseSystem.ASHEN_VERGE_ID);
+        OrionSeededPatrols.ensureInstalled(ashen, "lacedaemon_starving",
+                OrionSeededPatrols.Kind.STARVING, 6, "hunting through Lacedaemon", 3f, 5f);
+        OrionSeededPatrols.ensureInstalled(ashen, "lacedaemon_guards",
+                OrionSeededPatrols.Kind.GUARDS, 4, "patrolling Lacedaemon", 6f, 14f);
+        LacedaemonBastionGuards.ensureInstalled(ashen);
 
         StarSystemAPI devoured = OdysseyExpanseSystem.findSystemById(
                 OdysseyExpanseSystem.DEVOURED_REACH_ID);
-        ensureStarvingPopulation(
-                devoured,
-                DEVOURED_STARVING_PREFIX,
-                DEVOURED_STARVING_COUNT,
-                DEVOURED_STARVING_OFFSETS,
-                "feeding on the Devoured Ring");
+        OrionSeededPatrols.ensureInstalled(devoured, "anatolia_starving",
+                OrionSeededPatrols.Kind.STARVING, 3, "hunting around the Devoured Ring", 6f, 14f);
+        OrionSeededPatrols.ensureInstalled(devoured, OrionSeededPatrols.FEEDING_KEY,
+                OrionSeededPatrols.Kind.FEEDING, DEVOURED_STARVING_COUNT,
+                "feeding on the Devoured Ring", 3f, 5f);
+
+        // Avici's Dwellers start with the player's first visit, like Budai.
+        StarSystemAPI avici = OdysseyExpanseSystem.findSystemById(OdysseyExpanseSystem.MESSINA_ID);
+        if (avici != null && avici.isEnteredByPlayer()) {
+            OrionSeededPatrols.ensureInstalled(avici, "avici_dwellers",
+                    OrionSeededPatrols.Kind.DWELLERS, 4, "manifesting within Avici", 25f, 35f);
+        }
+    }
+
+    /**
+     * Removes the persistent patrols that the seeded patrols replace, once. A fleet in a
+     * battle or dialog is left for a later pass; the latch is set when none are left.
+     */
+    private static void retireLegacyPatrols() {
+        MemoryAPI memory = Global.getSector().getMemoryWithoutUpdate();
+        if (memory.getBoolean(SEEDED_PATROLS_RETIRED)) return;
+        boolean done = true;
+        done &= retireLegacyStarvingSlots(OdysseyExpanseSystem.SYSTEM_ID,
+                ALPHA_STARVING_PATROL_PREFIX, ALPHA_STARVING_PATROL_COUNT);
+        done &= retireLegacyStarvingSlots(OdysseyExpanseSystem.SILENT_WAKE_ID,
+                SANZU_STARVING_PATROL_PREFIX, SANZU_STARVING_PATROL_COUNT);
+        done &= retireLegacyStarvingSlots(OdysseyExpanseSystem.ASHEN_VERGE_ID,
+                ASHEN_STARVING_PREFIX, ASHEN_STARVING_PATROL_COUNT);
+        done &= retireLegacyStarvingSlots(OdysseyExpanseSystem.DEVOURED_REACH_ID,
+                DEVOURED_STARVING_PREFIX, DEVOURED_STARVING_COUNT);
+        done &= MenelausTrial.retireLegacyDronePatrols();
+        done &= OdysseyStrandedFleetsScript.retireLegacyExplorers();
+        done &= AviciDwellerPopulation.retireLegacyPatrols();
+        if (done) memory.set(SEEDED_PATROLS_RETIRED, true);
+    }
+
+    private static boolean retireLegacyStarvingSlots(String systemId, String prefix, int count) {
+        StarSystemAPI system = OdysseyExpanseSystem.findSystemById(systemId);
+        if (system == null) return true;
+        boolean done = true;
+        for (int index = 0; index < count; index++) {
+            SectorEntityToken token = system.getEntityById(prefix + index);
+            if (!(token instanceof CampaignFleetAPI)) continue;
+            CampaignFleetAPI fleet = (CampaignFleetAPI) token;
+            if (isPlayerControlledFleet(fleet)
+                    || !(fleet.getMemoryWithoutUpdate().getBoolean(STARVING_THREAT_MARKER)
+                        || fleet.getMemoryWithoutUpdate().getBoolean(
+                                REGIONAL_SMALL_PATROL_MARKER))) continue;
+            if (TroyArrivalScript.isFleetBusyForMutation(fleet)) {
+                done = false;
+                continue;
+            }
+            retireFleet(fleet);
+        }
+        return done;
+    }
+
+    /** Fades a retired fleet out through vanilla despawn (abort-despawn cleared first). */
+    static void retireFleet(CampaignFleetAPI fleet) {
+        if (fleet == null || fleet.isDespawning()) return;
+        fleet.clearAssignments();
+        fleet.setAbortDespawn(false);
+        fleet.setNoAutoDespawn(false);
+        fleet.despawn(CampaignEventListener.FleetDespawnReason.OTHER, null);
     }
 
     /** Retires Avici's local Starving population without touching story bosses. */
@@ -1670,10 +1810,9 @@ public final class OdysseyPredatorScript implements EveryFrameScript {
     }
 
     /**
-     * Sends one materialized-from-nowhere Strike against an
-     * Ithaca wall bastion roughly once per campaign month. The fleet exists
-     * only for a bounded attack window so a surviving raid cannot block all
-     * later deployments.
+     * Retired monthly raid upkeep. No new raids are sent; a raid that a save already
+     * has keeps its bounded attack window and is removed when it ends, and console
+     * test strikes keep working.
      */
     private static void ensureMonthlyIthacaStrike() {
         StarSystemAPI ashen = OdysseyExpanseSystem.findSystemById(
@@ -1744,29 +1883,9 @@ public final class OdysseyPredatorScript implements EveryFrameScript {
             return;
         }
 
-        if (!systemMemory.getBoolean(ITHACA_MONTHLY_STRIKE_INITIALIZED)) {
-            systemMemory.set(ITHACA_MONTHLY_STRIKE_INITIALIZED, true);
-            logIthacaStrike("Monthly strike system initialized; scheduling "
-                    + "the first deployment.");
-            scheduleNextMonthlyIthacaStrike(systemMemory, Math.random());
-            slot.defer(systemMemory.getExpire(ITHACA_MONTHLY_STRIKE_COOLDOWN));
-            return;
-        }
-        if (systemMemory.contains(ITHACA_MONTHLY_STRIKE_COOLDOWN)) {
-            slot.defer(systemMemory.getExpire(ITHACA_MONTHLY_STRIKE_COOLDOWN));
-            return;
-        }
-
-        logIthacaStrike("Monthly cooldown elapsed; attempting deployment.");
-        fleet = spawnMonthlyIthacaStrike(ashen, center, Math.random());
-        if (fleet != null) {
-            scheduleNextMonthlyIthacaStrike(systemMemory, Math.random());
-            slot.changed();
-        } else {
-            slot.defer(1f);
-            logIthacaStrikeWarning("Monthly deployment failed to create a "
-                    + "usable fleet; retry scheduled in one campaign day.");
-        }
+        // New monthly raids are retired: Lacedaemon's Starving presence is the seeded
+        // patrols and bastion guards now. A raid already out still ends on its window.
+        slot.defer(30f);
     }
 
     private static void maintainConsoleIthacaStrikes(
@@ -1792,17 +1911,6 @@ public final class OdysseyPredatorScript implements EveryFrameScript {
         }
     }
 
-    private static void scheduleNextMonthlyIthacaStrike(
-            MemoryAPI memory, double roll) {
-        float delay = getMonthlyIthacaStrikeDelay(roll);
-        memory.set(
-                ITHACA_MONTHLY_STRIKE_COOLDOWN,
-                true,
-                delay);
-        logIthacaStrike("Next monthly deployment scheduled in " + delay
-                + " campaign days.");
-    }
-
     static float getMonthlyIthacaStrikeDelay(double roll) {
         double clamped = Math.max(0d, Math.min(1d, roll));
         return ITHACA_MONTHLY_STRIKE_MIN_DAYS
@@ -1813,33 +1921,6 @@ public final class OdysseyPredatorScript implements EveryFrameScript {
     static int getMonthlyIthacaStrikeTier(double roll) {
         int rare = getRareStrikeTier(roll);
         return rare < 0 ? FIRST_STRIKE : rare;
-    }
-
-    private static CampaignFleetAPI spawnMonthlyIthacaStrike(
-            StarSystemAPI system,
-            SectorEntityToken center,
-            double tierRoll) {
-        int tier = getMonthlyIthacaStrikeTier(tierRoll);
-        logIthacaStrike("Creating monthly " + strikeTierName(tier) + ".");
-        CampaignFleetAPI fleet = createIthacaStrikeFleet(
-                ITHACA_MONTHLY_STRIKE_ID, tier);
-        if (fleet == null) return null;
-
-        double angle = Math.random() * Math.PI * 2d;
-        float distance = ITHACA_MONTHLY_STRIKE_MIN_SPAWN_RANGE
-                + (float) Math.random()
-                        * (ITHACA_MONTHLY_STRIKE_MAX_SPAWN_RANGE
-                                - ITHACA_MONTHLY_STRIKE_MIN_SPAWN_RANGE);
-        system.addEntity(fleet);
-        fleet.setLocation(
-                center.getLocation().x + (float) Math.cos(angle) * distance,
-                center.getLocation().y + (float) Math.sin(angle) * distance);
-        logIthacaStrike("Monthly fleet materialized id=" + fleet.getId()
-                + ", distanceFromIthaca=" + Misc.getDistance(fleet, center)
-                + ", x=" + fleet.getLocation().x
-                + ", y=" + fleet.getLocation().y + ".");
-        configureMonthlyIthacaStrike(fleet, system, center);
-        return fleet;
     }
 
     /**
@@ -2515,7 +2596,8 @@ public final class OdysseyPredatorScript implements EveryFrameScript {
                         || assignment == FleetAssignment.DEFEND_LOCATION);
     }
 
-    private static void blockFinalLaborSiegeContacts(
+    /** Also used by LacedaemonBastionGuards so guards hold exactly like Labor V lanes. */
+    static void blockFinalLaborSiegeContacts(
             CampaignFleetAPI invasion,
             StarSystemAPI system,
             CampaignFleetAPI bastion,
@@ -3488,175 +3570,29 @@ public final class OdysseyPredatorScript implements EveryFrameScript {
                 "[ITHACA_STRIKE] " + message);
     }
 
-    private static void ensureStarvingPopulation(
-            StarSystemAPI system,
-            String idPrefix,
-            int count,
-            float[][] offsets,
-            String assignmentText) {
-        if (system == null) return;
-
-        for (int index = 0; index < count; index++) {
-            String id = idPrefix + index;
-            String pending = "$" + id + "_replacement_pending";
-            String cooldown = "$" + id + "_replacement_cooldown";
-            PopulationSlotSchedule.Slot slot = PopulationSlotSchedule.get(system, id);
-            if (!slot.ready()) continue;
-            SectorEntityToken existing = slot.claim();
-            if (existing instanceof CampaignFleetAPI
-                    && (isPlayerControlledFleet((CampaignFleetAPI) existing)
-                        || !((CampaignFleetAPI) existing)
-                                .getMemoryWithoutUpdate().getBoolean(
-                                        STARVING_THREAT_MARKER))) {
-                // A foreign/player claimant is serialized truth. Leave it in
-                // place and suppress this population slot.
-                continue;
-            }
-            if (existing instanceof CampaignFleetAPI
-                    && TroyArrivalScript.isFleetBusyForMutation(
-                            (CampaignFleetAPI) existing)) {
-                continue;
-            }
-            if (existing instanceof CampaignFleetAPI
-                    && !((CampaignFleetAPI) existing).isEmpty()) {
-                system.getMemoryWithoutUpdate().unset(pending);
-                system.getMemoryWithoutUpdate().unset(cooldown);
-                system.getMemoryWithoutUpdate().set("$" + id + "_was_present", true);
-                configureStarvingFleet(
-                        (CampaignFleetAPI) existing,
-                        system,
-                        assignmentText);
-                continue;
-            }
-            if (existing instanceof CampaignFleetAPI) {
-                system.removeEntity(existing);
-            } else if (existing != null) {
-                // Do not replace a wrong-type serialized object.
-                continue;
-            }
-            // Defeating an Ithaca attacker buys three campaign days instead
-            // of another fleet appearing on the next half-second update.
-            if (ASHEN_STARVING_PREFIX.equals(idPrefix)
-                    && system.getMemoryWithoutUpdate().getBoolean("$" + id + "_was_present")) {
-                if (!system.getMemoryWithoutUpdate().getBoolean(pending)) {
-                    system.getMemoryWithoutUpdate().set(pending, true);
-                    system.getMemoryWithoutUpdate().set(cooldown, true, 3f);
-                }
-                if (system.getMemoryWithoutUpdate().contains(cooldown)) {
-                    slot.defer(system.getMemoryWithoutUpdate().getExpire(cooldown));
-                    continue;
-                }
-            }
-            spawnStarvingFleet(
-                    system,
-                    idPrefix,
-                    index,
-                    offsets,
-                    assignmentText);
-            system.getMemoryWithoutUpdate().unset(pending);
-            system.getMemoryWithoutUpdate().unset(cooldown);
-            system.getMemoryWithoutUpdate().set("$" + id + "_was_present", true);
-            slot.changed();
-        }
-    }
-
     /**
-     * Maintains sparse local patrols without feeding them through the
-     * post-Labor Strike upgrader used by the major Starving populations.
+     * A small Starving Threat patrol picked from a seed, for OrionSeededPatrols. Uses the
+     * same 2-4 ship roster rules as the former regional patrols (rare Line Unit), and the
+     * same rare Second/Third Strike roll as every ambient Starving spawn.
      */
-    private static void ensureRegionalStarvingPatrols(
-            StarSystemAPI system,
-            String idPrefix,
-            int count,
-            float[][] offsets,
-            String assignmentText) {
-        if (system == null) return;
-
-        for (int index = 0; index < count; index++) {
-            String id = idPrefix + index;
-            String wasPresent = "$" + id + "_was_present";
-            String replacementPending = "$" + id + "_replacement_pending";
-            String cooldown = "$" + id + "_replacement_cooldown";
-            PopulationSlotSchedule.Slot slot = PopulationSlotSchedule.get(system, id);
-            if (!slot.ready()) continue;
-            SectorEntityToken existing = slot.claim();
-            if (existing instanceof CampaignFleetAPI
-                    && (isPlayerControlledFleet((CampaignFleetAPI) existing)
-                        || !((CampaignFleetAPI) existing)
-                                .getMemoryWithoutUpdate().getBoolean(
-                                        REGIONAL_SMALL_PATROL_MARKER))) {
-                continue;
-            }
-            if (existing instanceof CampaignFleetAPI
-                    && TroyArrivalScript.isFleetBusyForMutation(
-                            (CampaignFleetAPI) existing)) {
-                continue;
-            }
-            if (existing instanceof CampaignFleetAPI
-                    && !((CampaignFleetAPI) existing).isEmpty()) {
-                system.getMemoryWithoutUpdate().unset(cooldown);
-                system.getMemoryWithoutUpdate().unset(replacementPending);
-                system.getMemoryWithoutUpdate().set(wasPresent, true);
-                configureRegionalStarvingPatrol(
-                        (CampaignFleetAPI) existing, system, assignmentText);
-                continue;
-            }
-            if (existing instanceof CampaignFleetAPI) {
-                system.removeEntity(existing);
-            } else if (existing != null) {
-                continue;
-            }
-            if (system.getMemoryWithoutUpdate().getBoolean(wasPresent)) {
-                if (!system.getMemoryWithoutUpdate().getBoolean(
-                        replacementPending)) {
-                    system.getMemoryWithoutUpdate().set(
-                            replacementPending, true);
-                    system.getMemoryWithoutUpdate().set(
-                            cooldown, true, 6f + (float) Math.random() * 8f);
-                    slot.defer(system.getMemoryWithoutUpdate().getExpire(cooldown));
-                    continue;
-                }
-                if (system.getMemoryWithoutUpdate().contains(cooldown)) {
-                    slot.defer(system.getMemoryWithoutUpdate().getExpire(cooldown));
-                    continue;
-                }
-            }
-            spawnRegionalStarvingPatrol(
-                    system, id, offsets[index], assignmentText);
-            system.getMemoryWithoutUpdate().unset(replacementPending);
-            system.getMemoryWithoutUpdate().unset(cooldown);
-            system.getMemoryWithoutUpdate().set(wasPresent, true);
-            slot.changed();
-        }
-    }
-
-    private static void spawnRegionalStarvingPatrol(
-            StarSystemAPI system,
-            String id,
-            float[] offset,
-            String assignmentText) {
+    static CampaignFleetAPI createSeededStarvingPatrol(java.util.Random random, String id) {
         CampaignFleetAPI fleet = Global.getFactory().createEmptyFleet(
                 Factions.THREAT, "Starving Threat Patrol", true);
         fleet.setId(id);
         fleet.setName("Starving Threat Patrol");
         fleet.setNoFactionInName(true);
         fleet.setTransponderOn(false);
-        fleet.getMemoryWithoutUpdate().set(
-                REGIONAL_SMALL_PATROL_MARKER, true);
-
-        if (!addRareStrikeRoster(fleet, Math.random())) {
-            int size = 2 + (int) (Math.random() * 3f);
-            boolean lineUnit = Math.random() < REGIONAL_LINE_CHANCE;
+        if (addRareStrikeRoster(fleet, random.nextDouble())) {
+            int tier = fleet.getMemoryWithoutUpdate().getInt(RARE_STRIKE_TIER);
+            fleet.getMemoryWithoutUpdate().set(MemFlags.MEMORY_KEY_FLEET_TYPE,
+                    tier == THIRD_STRIKE ? FleetTypes.PATROL_LARGE : FleetTypes.PATROL_MEDIUM);
+        } else {
+            int size = 2 + random.nextInt(3);
+            boolean lineUnit = random.nextFloat() < REGIONAL_LINE_CHANCE;
             for (int slot = 0; slot < size; slot++) {
-                String variant;
-                if (lineUnit && slot == 0) {
-                    variant = REGIONAL_LINE_VARIANTS[(int) (Math.random()
-                            * REGIONAL_LINE_VARIANTS.length)];
-                } else {
-                    variant = REGIONAL_SMALL_PATROL_VARIANTS[(int) (Math.random()
-                            * REGIONAL_SMALL_PATROL_VARIANTS.length)];
-                }
-                addMember(fleet, variant);
+                String[] pool = lineUnit && slot == 0
+                        ? REGIONAL_LINE_VARIANTS : REGIONAL_SMALL_PATROL_VARIANTS;
+                addMember(fleet, pool[random.nextInt(pool.length)]);
             }
         }
         if (!fleet.getFleetData().getMembersListCopy().isEmpty()) {
@@ -3665,65 +3601,19 @@ public final class OdysseyPredatorScript implements EveryFrameScript {
         }
         fleet.getFleetData().setSyncNeeded();
         fleet.getFleetData().syncIfNeeded();
-        system.addEntity(fleet);
-        fleet.setLocation(offset[0], offset[1]);
-        configureRegionalStarvingPatrol(fleet, system, assignmentText);
+        return fleet;
     }
 
-    private static void configureRegionalStarvingPatrol(
-            CampaignFleetAPI fleet,
-            StarSystemAPI system,
-            String assignmentText) {
-        if (TroyArrivalScript.isFleetBusyForMutation(fleet)) return;
-        configureStarvingThreatIdentity(fleet);
-        fleet.setFaction(Factions.THREAT, true);
-        fleet.setName(ambientThreatName(fleet, "Starving Threat Patrol"));
-        configureHostileFleet(fleet);
-        clearIthacaProtectionOverride(fleet);
-        if (!protectAlphaStarvingArrival(fleet, system)) {
-            clearTroyArrivalProtection(fleet);
-        }
-        fleet.getMemoryWithoutUpdate().set(
-                REGIONAL_SMALL_PATROL_MARKER, true);
-        fleet.getMemoryWithoutUpdate().set(
-                MemFlags.MEMORY_KEY_NO_JUMP, true);
-        fleet.getMemoryWithoutUpdate().set(
-                MemFlags.MEMORY_KEY_FLEET_TYPE,
-                fleet.getMemoryWithoutUpdate().contains(RARE_STRIKE_TIER)
-                        ? fleet.getMemoryWithoutUpdate().getInt(RARE_STRIKE_TIER) == THIRD_STRIKE
-                                ? FleetTypes.PATROL_LARGE : FleetTypes.PATROL_MEDIUM
-                        : FleetTypes.PATROL_SMALL);
-        if (fleet.getCurrentAssignment() == null) {
-            fleet.addAssignment(
-                    FleetAssignment.PATROL_SYSTEM,
-                    system.getCenter(),
-                    1000000f,
-                    assignmentText);
-        }
-    }
-
-    private static void spawnStarvingFleet(
-            StarSystemAPI system,
-            String idPrefix,
-            int index,
-            float[][] offsets,
-            String assignmentText) {
-        String factionId = ASHEN_STARVING_PREFIX.equals(idPrefix)
-                ? IthacaThreatPolicy.FACTION_ID : Factions.THREAT;
+    /** A bastion guard detachment picked from a seed: one of the Lacedaemon Starving loadouts. */
+    static CampaignFleetAPI createBastionGuardFleet(java.util.Random random, String id) {
         CampaignFleetAPI fleet = Global.getFactory().createEmptyFleet(
-                factionId, "Starving Threat", true);
-        fleet.setId(idPrefix + index);
-        fleet.setName("Starving Threat");
+                Factions.THREAT, "Starving Threat Siege Line", true);
+        fleet.setId(id);
+        fleet.setName("Starving Threat Siege Line");
         fleet.setNoFactionInName(true);
         fleet.setTransponderOn(false);
-
-        if (!addRareStrikeRoster(fleet, Math.random())) {
-            int groups = DEVOURED_STARVING_PREFIX.equals(idPrefix) ? 3 : 1;
-            for (int group = 0; group < groups; group++) {
-                String[] loadout = STARVING_LOADOUTS[
-                        (index + group) % STARVING_LOADOUTS.length];
-                for (String variantId : loadout) addMember(fleet, variantId);
-            }
+        for (String variant : STARVING_LOADOUTS[random.nextInt(STARVING_LOADOUTS.length)]) {
+            addMember(fleet, variant);
         }
         if (!fleet.getFleetData().getMembersListCopy().isEmpty()) {
             fleet.getFleetData().setFlagship(
@@ -3731,51 +3621,14 @@ public final class OdysseyPredatorScript implements EveryFrameScript {
         }
         fleet.getFleetData().setSyncNeeded();
         fleet.getFleetData().syncIfNeeded();
-
-        system.addEntity(fleet);
-        fleet.setLocation(
-                offsets[index][0],
-                offsets[index][1]);
-        configureStarvingFleet(fleet, system, assignmentText);
+        return fleet;
     }
 
-    private static void configureStarvingFleet(
-            CampaignFleetAPI fleet,
-            StarSystemAPI system,
-            String assignmentText) {
-        if (TroyArrivalScript.isFleetBusyForMutation(fleet)) return;
-        ensurePostLaborStrikeRoster(fleet, getPostLaborStrikeTier(fleet));
+    /** Identity and hostility for a seeded Starving patrol already added to its system. */
+    static void configureSeededStarvingPatrol(CampaignFleetAPI fleet) {
         configureStarvingThreatIdentity(fleet);
-        fleet.getMemoryWithoutUpdate().set(
-                MemFlags.MEMORY_KEY_NO_JUMP, true);
-        if (OdysseyExpanseSystem.DEVOURED_REACH_ID.equals(
-                system.getOptionalUniqueId())) {
-            configureDevouredStarvingBehavior(fleet, system);
-            return;
-        }
-        if (OdysseyExpanseSystem.ASHEN_VERGE_ID.equals(
-                system.getOptionalUniqueId())) {
-            if (!IthacaThreatPolicy.apply(fleet, system)) {
-                configureAshenStarvingBehavior(fleet, system);
-            }
-            return;
-        }
-
-        fleet.setFaction(Factions.THREAT, true);
         configureHostileFleet(fleet);
-        clearIthacaProtectionOverride(fleet);
-        if (fleet.getCurrentAssignment() != null
-                && IthacaSectionEncounter.isSectionStation(
-                        fleet.getCurrentAssignment().getTarget())) {
-            fleet.clearAssignments();
-        }
-        if (fleet.getCurrentAssignment() == null) {
-            fleet.addAssignment(
-                    FleetAssignment.PATROL_SYSTEM,
-                    system.getCenter(),
-                    1000000f,
-                    assignmentText);
-        }
+        fleet.getMemoryWithoutUpdate().set(MemFlags.MEMORY_KEY_NO_JUMP, true);
     }
 
     private static void configureDevouredStarvingBehavior(
@@ -3824,74 +3677,6 @@ public final class OdysseyPredatorScript implements EveryFrameScript {
         }
         int hash = id == null ? 0 : id.hashCode();
         return (hash & Integer.MAX_VALUE) % count;
-    }
-
-    /**
-     * Every Ashen patrol is leashed to one surviving Ithaca bastion. The
-     * explicit intercept is the only hostile assignment these fleets receive;
-     * the caller may temporarily interrupt it for a visible, nearby opportunity.
-     */
-    private static void configureAshenStarvingBehavior(
-            CampaignFleetAPI fleet, StarSystemAPI system) {
-        SectorEntityToken center = system.getEntityById(
-                IthacaSectionEncounter.FOB_ENTITY_ID);
-        if (!OdysseyExpanseSystem.isFobIthaca(center)) return;
-        int index = getAshenPatrolIndex(fleet);
-        fleet.getMemoryWithoutUpdate().unset(
-                MemFlags.MEMORY_KEY_MAKE_AGGRESSIVE);
-        fleet.getMemoryWithoutUpdate().unset(
-                MemFlags.MEMORY_KEY_MAKE_ALWAYS_PURSUE);
-        fleet.getMemoryWithoutUpdate().unset(
-                MemFlags.MEMORY_KEY_MAKE_HOSTILE);
-        fleet.setNoEngaging(0f);
-
-        ArrayList<CampaignFleetAPI> bastions = new ArrayList<CampaignFleetAPI>();
-        for (IthacaSectionEncounter.Section section
-                : IthacaSectionEncounter.Section.values()) {
-            CampaignFleetAPI station = IthacaSectionEncounter.getStation(
-                    center, section);
-            if (station != null && !station.isEmpty()
-                    && !IthacaSectionEncounter.isDisabled(center, section)) {
-                bastions.add(station);
-            }
-        }
-
-        SectorEntityToken target = bastions.isEmpty()
-                ? center : bastions.get(index % bastions.size());
-        FleetAssignment assignment = bastions.isEmpty()
-                ? FleetAssignment.ORBIT_PASSIVE : FleetAssignment.INTERCEPT;
-        String assignmentText = bastions.isEmpty()
-                ? "holding outside Ithaca"
-                : "assaulting " + target.getName();
-
-        if (target != null && (fleet.getCurrentAssignment() == null
-                || fleet.getCurrentAssignment().getAssignment()
-                        != assignment
-                || fleet.getCurrentAssignment().getTarget() != target)) {
-            fleet.clearAssignments();
-            fleet.addAssignment(
-                    assignment,
-                    target,
-                    1000000f,
-                    assignmentText);
-        } else if (target != null) {
-            fleet.getCurrentAssignment().setActionText(assignmentText);
-        }
-    }
-
-    private static int getAshenPatrolIndex(CampaignFleetAPI fleet) {
-        String id = fleet.getId();
-        if (id != null && id.startsWith(ASHEN_STARVING_PREFIX)) {
-            try {
-                return Math.abs(Integer.parseInt(
-                        id.substring(ASHEN_STARVING_PREFIX.length())))
-                        % ASHEN_STARVING_PATROL_COUNT;
-            } catch (NumberFormatException ignored) {
-                // Fall through to the stable ID hash for migrated oddities.
-            }
-        }
-        int hash = id == null ? 0 : id.hashCode();
-        return (hash & Integer.MAX_VALUE) % ASHEN_STARVING_PATROL_COUNT;
     }
 
 
@@ -3958,28 +3743,14 @@ public final class OdysseyPredatorScript implements EveryFrameScript {
         ensureFinalCenterBreach(ashen);
     }
 
-    /**
-     * Removes an invasion leaked by the former Mara-completion gate. This is
-     * deliberately limited to the unreported/unbriefed window and leaves an
-     * active battle alone until it has closed.
-     */
-    private static void clearPrematureFinalLaborInvasion(
-            StarSystemAPI ashen) {
-        SectorEntityToken center = ashen.getEntityById(
-                IthacaSectionEncounter.FOB_ENTITY_ID);
-        if (!OdysseyExpanseSystem.isFobIthaca(center)) return;
+    /** Collect only our encounter entities. A busy fleet blocks the entire removal. */
+    private static List<SectorEntityToken> removableFinalLaborEntities(StarSystemAPI ashen) {
         ArrayList<SectorEntityToken> remove =
                 new ArrayList<SectorEntityToken>();
         SectorEntityToken finale = ashen.getEntityById(
                 ITHACA_FINAL_CENTER_FLEET_ID);
-        if (finale instanceof CampaignFleetAPI
-                && isOwnedFinalLaborCenterFleet((CampaignFleetAPI) finale)
-                && TroyArrivalScript.isFleetBusyForMutation(
-                        (CampaignFleetAPI) finale)) {
-            return;
-        }
-        if (finale instanceof CampaignFleetAPI
-                && isOwnedFinalLaborCenterFleet((CampaignFleetAPI) finale)) {
+        if (finale instanceof CampaignFleetAPI boss && isOwnedFinalLaborCenterFleet(boss)) {
+            if (TroyArrivalScript.isFleetBusyForMutation(boss)) return null;
             remove.add(finale);
         }
         SectorEntityToken centerTarget = ashen.getEntityById(
@@ -3989,20 +3760,44 @@ public final class OdysseyPredatorScript implements EveryFrameScript {
                 : IthacaSectionEncounter.Section.values()) {
             SectorEntityToken fleet = ashen.getEntityById(
                     ITHACA_ENDGAME_CONSOLE_PREFIX + section.id);
-            if (fleet instanceof CampaignFleetAPI
-                    && isFinalLaborPerimeterFleet((CampaignFleetAPI) fleet)
-                    && TroyArrivalScript.isFleetBusyForMutation(
-                            (CampaignFleetAPI) fleet)) {
-                return;
-            }
-            if (fleet instanceof CampaignFleetAPI
-                    && isFinalLaborPerimeterFleet((CampaignFleetAPI) fleet)) {
+            if (fleet instanceof CampaignFleetAPI attack && isFinalLaborPerimeterFleet(attack)) {
+                if (TroyArrivalScript.isFleetBusyForMutation(attack)) return null;
                 remove.add(fleet);
             }
             SectorEntityToken siege = ashen.getEntityById(
                     ITHACA_FINAL_LABOR_SIEGE_TOKEN_PREFIX + section.id);
             if (isOwnedProxyToken(siege)) remove.add(siege);
         }
+        return remove;
+    }
+
+    static boolean resolveFinalLaborForTesting(StarSystemAPI ashen) {
+        List<SectorEntityToken> remove = removableFinalLaborEntities(ashen);
+        if (remove == null || !TroyArrivalScript.retireGautamaForFinalLabor()) return false;
+        for (SectorEntityToken entity : remove) ashen.removeEntity(entity);
+        MemoryAPI memory = Global.getSector().getMemoryWithoutUpdate();
+        memory.unset(ITHACA_ENDGAME_INVASION_ACTIVE);
+        memory.unset(ITHACA_FINAL_CENTER_REFORMATION_PENDING_V1);
+        memory.unset(ITHACA_FINAL_CENTER_ASSAULT_ORDERED);
+        memory.unset(ITHACA_FINAL_LABOR_PHASE);
+        memory.unset(ITHACA_FINAL_LABOR_TFS_TARGET);
+        for (IthacaSectionEncounter.Section section : IthacaSectionEncounter.Section.values()) {
+            memory.set(ithacaFinalLaborLaneRepelledKey(section), true);
+            memory.unset(ithacaFinalLaborSiegeStartedKey(section));
+        }
+        clearFinalCenterDefenderMarkers(ashen);
+        if (OdysseyExpanseSystem.isFobIthacaFinalLaborAttritionLocked(ashen)) {
+            OdysseyExpanseSystem.endFobIthacaFinalLaborAttrition(ashen, true);
+        }
+        return true;
+    }
+
+    /** Removes an invasion leaked by the former Mara-completion gate. */
+    private static void clearPrematureFinalLaborInvasion(StarSystemAPI ashen) {
+        SectorEntityToken center = ashen.getEntityById(IthacaSectionEncounter.FOB_ENTITY_ID);
+        if (!OdysseyExpanseSystem.isFobIthaca(center)) return;
+        List<SectorEntityToken> remove = removableFinalLaborEntities(ashen);
+        if (remove == null) return;
         if (remove.isEmpty() && !Global.getSector().getMemoryWithoutUpdate()
                 .getBoolean(ITHACA_FINAL_LABOR_INITIALIZED)) {
             return;
@@ -4500,18 +4295,28 @@ public final class OdysseyPredatorScript implements EveryFrameScript {
             if (Global.getSector() == null || battle == null) return;
             boolean enemyDefeated = battle.wasFleetDefeated(
                     fleet, primaryWinner) || fleet.isEmpty();
+            if (MenelausTrial.isGautamaDefeated() || MenelausTrial.isFinalLaborFailed()) return;
+            StarSystemAPI system = OdysseyExpanseSystem.findSystemById(
+                    OdysseyExpanseSystem.ASHEN_VERGE_ID);
+            MemoryAPI state = Global.getSector().getMemoryWithoutUpdate();
+            // Remember a lost station even if the assault takes several battles.
+            if (OdysseyExpanseSystem.breachStationDestroyed(system)) {
+                state.set(MenelausTrial.BREACH_STATION_LOST, true);
+            }
             if (battle.isPlayerInvolved()) {
-                if (enemyDefeated
-                        && !MenelausTrial.isFinalLaborFailed()) {
-                    Global.getSector().getMemoryWithoutUpdate().set(
-                            MenelausTrial.GAUTAMA_DEFEATED, true);
+                if (enemyDefeated) {
+                    // Winning unlocks normal upkeep, which repopulates all three rosters.
+                    if (!state.getBoolean(MenelausTrial.BREACH_STATION_LOST)
+                            && OdysseyExpanseSystem.allSpartanShipsSurvived(system)) {
+                        state.set(MenelausTrial.ALL_SPARTAN_SHIPS_RETURNED, true);
+                    }
+                    state.set(MenelausTrial.GAUTAMA_DEFEATED, true);
                     logIthacaStrike("Player repelled the Labor V Breach Defense "
                             + "assault; Gautama and the Heavenly Strike are "
                             + "defeated.");
                     MenelausTrialIntel.syncProgress(true);
                 }
             } else if (enemyDefeated
-                    && !MenelausTrial.isFinalLaborFailed()
                     && !fleet.getMemoryWithoutUpdate().contains(
                     ITHACA_FINAL_CENTER_AUTORE_SOLVE_LOG)) {
                 fleet.getMemoryWithoutUpdate().set(
@@ -5152,10 +4957,16 @@ public final class OdysseyPredatorScript implements EveryFrameScript {
     }
 
     private static CampaignFleetAPI spawnCharybdis(StarSystemAPI avici) {
+        // Budai starts hunting on the player's first visit to Avici. With Sinni aboard he
+        // waits for her Avici arrival scene, which will not open while a hostile is
+        // chasing the player. Older saves that finished that scene also count.
+        boolean sceneDone = SinniSystemVignetteScript.isComplete(
+                SinniSystemVignetteScript.Category.AVICI);
+        boolean sceneCanPlay = SinniSystemVignetteScript.isSinniInFleet(
+                Global.getSector().getPlayerFleet());
         if (isBudaiDefeated()
                 || Global.getSector().getMemoryWithoutUpdate().getBoolean(BUDAI_SPAWNED)
-                || !SinniSystemVignetteScript.isComplete(
-                        SinniSystemVignetteScript.Category.AVICI)) {
+                || !(sceneDone || avici.isEnteredByPlayer() && !sceneCanPlay)) {
             return null;
         }
         CampaignFleetAPI fleet = Global.getFactory().createEmptyFleet(

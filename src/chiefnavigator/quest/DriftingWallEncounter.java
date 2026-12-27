@@ -23,6 +23,7 @@ public final class DriftingWallEncounter {
 
     private static final String ENTITY_TYPE =
             "chief_navigator_drifting_wall_station";
+    private static final String OCCUPIED = "$chief_navigator_hef_occupies_wall_v1";
     private static final String COMBAT_PROXY_ID =
             "chief_navigator_drifting_wall_combat_proxy";
     /**
@@ -31,7 +32,7 @@ public final class DriftingWallEncounter {
      * not pull in campaign patrols or spawn an authored guard escort.
      */
     public static final String COMBAT_PROXY_FACTION_ID = Factions.DERELICT;
-    private static final String BASE_VARIANT_ID =
+    static final String BASE_VARIANT_ID =
             "chief_navigator_drifting_wall_base_Standard";
     private static final String[] DRONE_GUARD_VARIANTS = new String[0];
     private static final String SPAWNED = "$chief_navigator_drifting_wall_spawned";
@@ -52,6 +53,41 @@ public final class DriftingWallEncounter {
                 && ENTITY_TYPE.equals(entity.getCustomEntityType())
                 && entity.getMemoryWithoutUpdate() != null
                 && entity.getMemoryWithoutUpdate().getBoolean(MARKER);
+    }
+
+    static SectorEntityToken find() {
+        StarSystemAPI alpha = OdysseyExpanseSystem.findSystemById(OdysseyExpanseSystem.SYSTEM_ID);
+        SectorEntityToken wall = alpha == null ? null : alpha.getEntityById(FLEET_ID);
+        return isDriftingWall(wall) ? wall : null;
+    }
+
+    public static boolean occupied(SectorEntityToken wall) {
+        return isDriftingWall(wall) && wall.getMemoryWithoutUpdate().getBoolean(OCCUPIED);
+    }
+
+    /** The HEF overrides the station's IFF, leaving the player's completed Labors intact. */
+    static void occupy() {
+        SectorEntityToken wall = find();
+        if (wall == null || occupied(wall)) return;
+        var local = wall.getMemoryWithoutUpdate();
+        local.set(OCCUPIED, true);
+        wall.setFaction(HegemonyExpeditionFaction.ID);
+        local.unset(MemFlags.MEMORY_KEY_MAKE_NON_HOSTILE);
+        local.set(MemFlags.MEMORY_KEY_MAKE_HOSTILE, true);
+    }
+
+    static void liberate(boolean playerVictory) {
+        SectorEntityToken wall = find();
+        if (wall == null) return;
+        boolean captured = occupied(wall);
+        if (captured) wall.getMemoryWithoutUpdate().unset(OCCUPIED);
+        if (playerVictory && !MenelausTrial.isWallFriendly()) {
+            // Use the regular early-clear path, including Menelaus's reaction and report.
+            MenelausTrial.reportWallDisabled(wall);
+        } else if (captured) {
+            wall.getMemoryWithoutUpdate().unset(MemFlags.MEMORY_KEY_MAKE_HOSTILE);
+            applyStationIFF(wall);
+        }
     }
 
     /** Removes the journey encounter once the fleet has reached the threshold. */
@@ -98,7 +134,7 @@ public final class DriftingWallEncounter {
 
     /** Creates the invisible-behind-the-dialog combat representation. */
     public static CampaignFleetAPI createCombatProxy(SectorEntityToken station) {
-        if (!isDriftingWall(station)
+        if (!isDriftingWall(station) || occupied(station)
                 || station.getContainingLocation() == null) return null;
         if (getRepairDaysRemaining(station) > 0f) return null;
         if (!MenelausTrial.canAssaultWall()) return null;
@@ -207,6 +243,10 @@ public final class DriftingWallEncounter {
         wall.setExtendedDetectedAtRange(null);
         wall.getMemoryWithoutUpdate().set(MARKER, true);
         wall.getMemoryWithoutUpdate().set(MemFlags.MEMORY_KEY_NO_REP_IMPACT, true);
+        applyStationIFF(wall);
+    }
+
+    private static void applyStationIFF(SectorEntityToken wall) {
         if (MenelausTrial.isWallFriendly()) {
             wall.setFaction(Factions.PLAYER);
             wall.getMemoryWithoutUpdate().set(

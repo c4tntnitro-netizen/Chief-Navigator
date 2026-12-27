@@ -1,9 +1,16 @@
 {
   "ruleCommandPackages": ["data.campaign.rulecmd"],
+  "plugins": {
+    "chiefNavigatorPeregriniTransverseJump": "chiefnavigator.quest.PeregriniTransverseJump"
+  },
   "chiefNavigatorSinniOptionColor": [255, 96, 104, 255],
   "chiefNavigatorMirrorExcludedHullIds": [],
   "drop_prob_officer_chief_navigator_odyssey_combat_core": 1.0,
   "graphics": {
+    "chief_navigator_chatter": {
+      "domain_crest": "graphics/factions/crest_domain.png",
+      "peregrini_sigil": "graphics/chatter/chief_navigator_peregrini_sigil.png"
+    },
     "chief_navigator_bouvo_wrapping": {
       "front": "graphics/campaign/ungaikyo/chief_navigator_bouvo_filaments_front_v2.png",
       "rear": "graphics/campaign/ungaikyo/chief_navigator_bouvo_filaments_rear_v2.png"
@@ -14,9 +21,10 @@
       "chief_navigator_avici_hunter": "graphics/ships/chief_navigator_avici_hunter.png"
     },
     "characters": {
-      "chief_navigator_sinni": "graphics/portraits/chief_navigator_sinni_v5.png",
+      "chief_navigator_sinni": "graphics/portraits/chief_navigator_sinni_v6.png",
       "chief_navigator_menelaus": "graphics/portraits/chief_navigator_menelaus.png",
       "chief_navigator_voss": "graphics/portraits/chief_navigator_voss_v1.png",
+      "chief_navigator_muratani_avi": "graphics/portraits/chief_navigator_muratani_avi_v2.png",
       "chief_navigator_spartan_officer": "graphics/portraits/portrait35.png"
     },
     "illustrations": {
@@ -35,6 +43,8 @@
       "chief_navigator_persean_survivors_aftermath": "graphics/illustrations/chief_navigator_persean_survivors_aftermath.jpg"
     },
     "terrain": {
+      "chief_navigator_pagasae_nebula": "graphics/terrain/chief_navigator_pagasae_nebula.png",
+      "chief_navigator_pagasae_nebula_map": "graphics/terrain/chief_navigator_pagasae_nebula_map.png",
       "chief_navigator_ashen_verge_nebula_v1": "graphics/terrain/chief_navigator_ashen_verge_nebula_v1.png",
       "chief_navigator_ashen_verge_nebula_v1_map": "graphics/terrain/chief_navigator_ashen_verge_nebula_v1_map.png"
     },
@@ -47,7 +57,8 @@
       "chief_navigator_fob_ithaca_station": "graphics/campaign/fob_ithaca/ithaca_station.png",
       "chief_navigator_fob_ithaca_station_glow": "graphics/campaign/fob_ithaca/ithaca_station_glow.png",
       "chief_navigator_fob_ithaca_orbital_ring": "graphics/campaign/fob_ithaca/ithaca_orbital_ring_v4.png",
-      "chief_navigator_fob_ithaca_orbital_ring_glow": "graphics/campaign/fob_ithaca/ithaca_orbital_ring_glow_v4.png"
+      "chief_navigator_fob_ithaca_orbital_ring_glow": "graphics/campaign/fob_ithaca/ithaca_orbital_ring_glow_v4.png",
+      "chief_navigator_country_home_fragments": "graphics/fx/chief_navigator_country_home_fragments.png"
     }
   }
 }

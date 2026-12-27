@@ -59,6 +59,7 @@ public final class LaborFiveEndingNativeRegression {
             prefixes.add(List.of("stand_beside"));
             Set<String> selected = new HashSet<>();
             int paths = 0;
+            for (String memorial : List.of("ordinary", "intact", "stationLost"))
             for (String pronoun : List.of("he", "she")) {
                 for (List<String> prefix : prefixes) {
                     for (String poem : List.of("chatty", "composed_now")) {
@@ -67,6 +68,10 @@ public final class LaborFiveEndingNativeRegression {
                                 for (String reaction : List.of("spit_it_out", "cough", "what_the_hell")) {
                                     MenelausFlowRegression.Fixture f = new MenelausFlowRegression.Fixture();
                                     f.stage(MenelausTrial.LABOR_COMPLETE, true, true);
+                                    boolean intact = memorial.equals("intact");
+                                    boolean stationLost = memorial.equals("stationLost");
+                                    if (intact) f.global.set(MenelausTrial.ALL_SPARTAN_SHIPS_RETURNED, true);
+                                    if (stationLost) f.global.set(MenelausTrial.BREACH_STATION_LOST, true);
                                     f.playerPronoun = pronoun;
                                     f.install();
                                     Map<String, Object> flags = new HashMap<>();
@@ -90,8 +95,18 @@ public final class LaborFiveEndingNativeRegression {
                                     check(f.options.keySet().equals(Set.of("ending_close")) && f.dismissals == 0,
                                             "The full Pai Chiu ending is read before the existing closing action");
                                     String history = String.join("\n", f.history);
-                                    check(history.contains("REMAINS NOT RECOVERED") && history.contains("Most of the coffins are empty."),
-                                            "The memorial sequence is never skipped");
+                                    check(history.contains("A few dozen coffins") == intact
+                                            && history.contains("thousands of coffins") == stationLost
+                                            && history.contains("hundreds of coffins") == (!intact && !stationLost),
+                                            "Exactly the memorial earned by the defense is shown");
+                                    check(history.contains("The last of the thirteen-gun salutes") == intact
+                                            && history.contains("You brought them all home.") == intact
+                                            && history.contains("our ships fell away") != intact
+                                            && history.contains("Most of the coffins are empty.") != intact
+                                            && history.contains("REMAINS NOT RECOVERED") != intact
+                                            && history.contains("The salutes continue behind you") != intact
+                                            && !history.contains("lieutenant"),
+                                            "Salutes and Sinni agree with the battle. Officer introductions stay at Ithaca.");
                                     check(history.contains((pronoun.equals("she") ? "She" : "He") + " Speaks and We Move,")
                                                     && history.contains("Onwards, Victory.")
                                                     && history.contains(gift.equals("like_poem")
@@ -124,11 +139,11 @@ public final class LaborFiveEndingNativeRegression {
                     }
                 }
             }
-            check(paths == 576, "Every narrative branch must run for both native pronouns");
+            check(paths == 3 * 576, "Every narrative branch must run for both pronouns and all three memorials");
             check(selected.containsAll(Set.of("spit_it_out", "cough", "what_the_hell", "thanks_for_tea",
                     "stand_beside", "you_checked", "shawl_thank_you", "cheers_period", "cheers_bang", "down_wine")),
                     "All supplied alternatives must be reachable");
-            System.out.println("PASS: 576 actual-shell/native ending paths, both player pronouns, memorial, merged branches, drink reactions, choice echo and close; saved flags preserved.");
+            System.out.println("PASS: 1728 native ending paths across three memorials, both pronouns, merged branches, drink reactions, choice echo and close. Saved flags preserved.");
         } finally {
             Global.setSettings(oldSettings); Global.setSoundPlayer(oldSound); Global.setSector(oldSector);
         }

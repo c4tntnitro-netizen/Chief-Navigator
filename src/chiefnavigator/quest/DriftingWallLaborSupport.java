@@ -29,6 +29,7 @@ public final class DriftingWallLaborSupport {
     public static boolean supportAvailable(SectorEntityToken wall) {
         return Global.getSector() != null
                 && DriftingWallEncounter.isDriftingWall(wall)
+                && !DriftingWallEncounter.occupied(wall)
                 && wall.getContainingLocation() != null
                 && MenelausTrial.isWallFriendly()
                 && MenelausTrial.isFinalLaborActive()

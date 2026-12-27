@@ -1,0 +1,684 @@
+{
+    "hullName": "Country Home",
+    "hullId": "chief_navigator_country_home",
+    "hullSize": "CAPITAL_SHIP",
+    "style": "LOW_TECH",
+    "spriteName": "graphics/ships/chief_navigator_country_home.png",
+    "height": 348,
+    "width": 739,
+    "center": [
+        369.5, 139
+    ],
+    "collisionRadius": 392,
+    "coversColor": "",
+    "shieldCenter": [
+        35, 0
+    ],
+    "shieldRadius": 352,
+    "viewOffset": 0,
+    "builtInMods": [
+        "automated",
+        "chief_navigator_defense_swarm",
+        "chief_navigator_country_home_swarm"
+    ],
+    "builtInWeapons": {
+        "WS 011": "chief_navigator_country_home_driver",
+        "WS 012": "chief_navigator_country_home_driver"
+    },
+    "builtInWings": [],
+    "builtInModules": null,
+    "weaponSlots": [
+        {
+            "id": "WS 009",
+            "size": "LARGE",
+            "type": "HYBRID",
+            "mount": "TURRET",
+            "arc": 69,
+            "angle": 20,
+            "locations": [
+                    89.5,      109
+            ]
+        },
+        {
+            "id": "WS 010",
+            "size": "LARGE",
+            "type": "HYBRID",
+            "mount": "TURRET",
+            "arc": 69,
+            "angle": -20,
+            "locations": [
+                    89.5,     -109
+            ]
+        },
+        {
+            "id": "WS 011",
+            "size": "LARGE",
+            "type": "BUILT_IN",
+            "mount": "TURRET",
+            "arc": 51,
+            "angle": 75.5,
+            "locations": [
+                      34,    104.5
+            ]
+        },
+        {
+            "id": "WS 012",
+            "size": "LARGE",
+            "type": "BUILT_IN",
+            "mount": "TURRET",
+            "arc": 51,
+            "angle": 284.5,
+            "locations": [
+                      34,   -104.5
+            ]
+        },
+        {
+            "id": "WS 013",
+            "size": "MEDIUM",
+            "type": "ENERGY",
+            "mount": "TURRET",
+            "arc": 138,
+            "angle": 87,
+            "locations": [
+                   -27.5,      306
+            ]
+        },
+        {
+            "id": "WS 014",
+            "size": "MEDIUM",
+            "type": "ENERGY",
+            "mount": "TURRET",
+            "arc": 138,
+            "angle": 273,
+            "locations": [
+                   -27.5,     -306
+            ]
+        },
+        {
+            "id": "WS 015",
+            "size": "LARGE",
+            "type": "SYNERGY",
+            "mount": "TURRET",
+            "arc": 90,
+            "angle": 180,
+            "locations": [
+                     -34,      258
+            ]
+        },
+        {
+            "id": "WS 016",
+            "size": "LARGE",
+            "type": "SYNERGY",
+            "mount": "TURRET",
+            "arc": 90,
+            "angle": 180,
+            "locations": [
+                     -34,     -258
+            ]
+        },
+        {
+            "id": "WS 017",
+            "size": "MEDIUM",
+            "type": "MISSILE",
+            "mount": "TURRET",
+            "arc": 83,
+            "angle": 180,
+            "locations": [
+                     -31,    216.5
+            ]
+        },
+        {
+            "id": "WS 018",
+            "size": "MEDIUM",
+            "type": "MISSILE",
+            "mount": "TURRET",
+            "arc": 83,
+            "angle": 180,
+            "locations": [
+                     -31,   -216.5
+            ]
+        },
+        {
+            "id": "WS 019",
+            "size": "LARGE",
+            "type": "MISSILE",
+            "mount": "TURRET",
+            "arc": 90,
+            "angle": 180,
+            "locations": [
+                     -33,      182
+            ]
+        },
+        {
+            "id": "WS 020",
+            "size": "LARGE",
+            "type": "MISSILE",
+            "mount": "TURRET",
+            "arc": 90,
+            "angle": 180,
+            "locations": [
+                     -33,     -182
+            ]
+        },
+        {
+            "id": "WS 021",
+            "size": "MEDIUM",
+            "type": "ENERGY",
+            "mount": "TURRET",
+            "arc": 300,
+            "angle": 38.5,
+            "locations": [
+                   -24.5,      140
+            ]
+        },
+        {
+            "id": "WS 022",
+            "size": "MEDIUM",
+            "type": "ENERGY",
+            "mount": "TURRET",
+            "arc": 300,
+            "angle": 321.5,
+            "locations": [
+                   -24.5,     -140
+            ]
+        },
+        {
+            "id": "WS 025",
+            "size": "SMALL",
+            "type": "BALLISTIC",
+            "mount": "TURRET",
+            "arc": 300,
+            "angle": 90,
+            "locations": [
+                     -33,      346
+            ]
+        },
+        {
+            "id": "WS 026",
+            "size": "SMALL",
+            "type": "BALLISTIC",
+            "mount": "TURRET",
+            "arc": 300,
+            "angle": -90,
+            "locations": [
+                     -33,     -346
+            ]
+        },
+        {
+            "id": "WS 027",
+            "size": "SMALL",
+            "type": "ENERGY",
+            "mount": "TURRET",
+            "arc": 300,
+            "angle": 135,
+            "locations": [
+                     -51,     79.5
+            ]
+        },
+        {
+            "id": "WS 028",
+            "size": "SMALL",
+            "type": "ENERGY",
+            "mount": "TURRET",
+            "arc": 300,
+            "angle": -135,
+            "locations": [
+                     -51,    -78.5
+            ]
+        },
+        {
+            "id": "WS 029",
+            "size": "SMALL",
+            "type": "ENERGY",
+            "mount": "TURRET",
+            "arc": 300,
+            "angle": 160,
+            "locations": [
+                     -98,     56.5
+            ]
+        },
+        {
+            "id": "WS 030",
+            "size": "SMALL",
+            "type": "ENERGY",
+            "mount": "TURRET",
+            "arc": 300,
+            "angle": -160,
+            "locations": [
+                     -98,    -55.5
+            ]
+        },
+        {
+            "id": "WS 000",
+            "size": "SMALL",
+            "type": "ENERGY",
+            "mount": "TURRET",
+            "arc": 72,
+            "angle": 0,
+            "locations": [
+                     164,     72.5
+            ]
+        },
+        {
+            "id": "WS 001",
+            "size": "SMALL",
+            "type": "ENERGY",
+            "mount": "TURRET",
+            "arc": 72,
+            "angle": 0,
+            "locations": [
+                     164,    -72.5
+            ]
+        },
+        {
+            "id": "WS 002",
+            "size": "LARGE",
+            "type": "BALLISTIC",
+            "mount": "HARDPOINT",
+            "arc": 15,
+            "angle": 0,
+            "locations": [
+                     144,     42.5
+            ]
+        },
+        {
+            "id": "WS 003",
+            "size": "LARGE",
+            "type": "BALLISTIC",
+            "mount": "HARDPOINT",
+            "arc": 15,
+            "angle": 0,
+            "locations": [
+                     144,    -42.5
+            ]
+        }
+    ],
+    "engineSlots": [
+        {
+            "location": [
+                -81.5, 267
+            ],
+            "length": 66,
+            "width": 7,
+            "angle": 180,
+            "contrailSize": 20,
+            "style": "LOW_TECH"
+        },
+        {
+            "location": [
+                -81.5, -267
+            ],
+            "length": 66,
+            "width": 7,
+            "angle": 180,
+            "contrailSize": 20,
+            "style": "LOW_TECH"
+        },
+        {
+            "location": [
+                -81.5, 255.5
+            ],
+            "length": 66.5,
+            "width": 11,
+            "angle": 180,
+            "contrailSize": 20,
+            "style": "LOW_TECH"
+        },
+        {
+            "location": [
+                -81.5, -255.5
+            ],
+            "length": 66.5,
+            "width": 11,
+            "angle": 180,
+            "contrailSize": 20,
+            "style": "LOW_TECH"
+        },
+        {
+            "location": [
+                -81.5, 244
+            ],
+            "length": 66.5,
+            "width": 7,
+            "angle": 180.5,
+            "contrailSize": 20,
+            "style": "LOW_TECH"
+        },
+        {
+            "location": [
+                -81.5, -244
+            ],
+            "length": 66.5,
+            "width": 7,
+            "angle": 179.5,
+            "contrailSize": 20,
+            "style": "LOW_TECH"
+        },
+        {
+            "location": [
+                -91, 110.5
+            ],
+            "length": 153.5,
+            "width": 29,
+            "angle": 163,
+            "contrailSize": 36,
+            "style": "LOW_TECH"
+        },
+        {
+            "location": [
+                -91, -110.5
+            ],
+            "length": 153.5,
+            "width": 29,
+            "angle": 197,
+            "contrailSize": 36,
+            "style": "LOW_TECH"
+        },
+        {
+            "location": [
+                -133, 69.5
+            ],
+            "length": 87.5,
+            "width": 21,
+            "angle": 180,
+            "contrailSize": 32,
+            "style": "LOW_TECH"
+        },
+        {
+            "location": [
+                -133, -68.5
+            ],
+            "length": 87.5,
+            "width": 21,
+            "angle": 180,
+            "contrailSize": 32,
+            "style": "LOW_TECH"
+        },
+        {
+            "location": [
+                -135, 39.5
+            ],
+            "length": 106,
+            "width": 21,
+            "angle": 180,
+            "contrailSize": 32,
+            "style": "LOW_TECH"
+        },
+        {
+            "location": [
+                -135, -38.5
+            ],
+            "length": 106,
+            "width": 21,
+            "angle": 180,
+            "contrailSize": 32,
+            "style": "LOW_TECH"
+        },
+        {
+            "location": [
+                -137.5, 55
+            ],
+            "length": 94,
+            "width": 21,
+            "angle": 180,
+            "contrailSize": 32,
+            "style": "LOW_TECH"
+        },
+        {
+            "location": [
+                -137.5, -55
+            ],
+            "length": 94,
+            "width": 21,
+            "angle": 180,
+            "contrailSize": 32,
+            "style": "LOW_TECH"
+        },
+        {
+            "location": [
+                -130.5, 81
+            ],
+            "length": 76.5,
+            "width": 17,
+            "angle": 180,
+            "contrailSize": 32,
+            "style": "LOW_TECH"
+        },
+        {
+            "location": [
+                -130.5, -81
+            ],
+            "length": 76.5,
+            "width": 17,
+            "angle": 180,
+            "contrailSize": 32,
+            "style": "LOW_TECH"
+        },
+        {
+            "location": [
+                -121, 23.5
+            ],
+            "length": 99.5,
+            "width": 17,
+            "angle": 180,
+            "contrailSize": 32,
+            "style": "LOW_TECH"
+        },
+        {
+            "location": [
+                -121, -23.5
+            ],
+            "length": 99.5,
+            "width": 17,
+            "angle": 180,
+            "contrailSize": 32,
+            "style": "LOW_TECH"
+        },
+        {
+            "location": [
+                -110, 0
+            ],
+            "length": 218,
+            "width": 38,
+            "angle": 180,
+            "contrailSize": 32,
+            "style": "LOW_TECH"
+        },
+        {
+            "location": [
+                -73, -139.5
+            ],
+            "length": 113.5,
+            "width": 27,
+            "angle": 197,
+            "contrailSize": 36,
+            "style": "LOW_TECH"
+        },
+        {
+            "location": [
+                -73, 139.5
+            ],
+            "length": 113.5,
+            "width": 27,
+            "angle": 163,
+            "contrailSize": 36,
+            "style": "LOW_TECH"
+        }
+    ],
+    "bounds": [
+             -64,    369.5,
+             -83,    367.5,
+             -66,    362.5,
+             -70,    356.5,
+             -62,    352.5,
+
+             -63,    345.5,
+             -59,    339.5,
+             -41,    335.5,
+             -40,    318.5,
+             -47,    318.5,
+
+             -48,    336.5,
+             -49,    323.5,
+             -53,    327.5,
+             -50,    328.5,
+             -51,    334.5,
+
+             -53,    325.5,
+             -57,    326.5,
+             -58,    334.5,
+             -59,    328.5,
+             -56,    327.5,
+
+             -61,    325.5,
+             -61,    336.5,
+             -60,    278.5,
+             -63,    280.5,
+             -68,    272.5,
+
+             -80,    271.5,
+             -80,    263.5,
+             -70,    262.5,
+             -80,    260.5,
+             -80,    251.5,
+
+             -70,    249.5,
+             -80,    248.5,
+             -80,    240.5,
+             -59,    234.5,
+             -57,    188.5,
+
+             -62,    159.5,
+             -52,    147.5,
+             -69,    148.5,
+             -74,    131.5,
+             -64,    125.5,
+
+             -68,    121.5,
+             -84,    121.5,
+             -91,     99.5,
+             -89,     94.5,
+            -102,     95.5,
+
+            -112,     85.5,
+            -130,     85.5,
+            -138,     36.5,
+            -122,     32.5,
+            -120,     23.5,
+
+            -123,     15.5,
+            -110,     13.5,
+            -109,    -11.5,
+            -123,    -14.5,
+            -120,    -22.5,
+
+            -122,    -31.5,
+            -138,    -35.5,
+            -136,    -66.5,
+            -130,    -84.5,
+            -112,    -84.5,
+
+            -102,    -94.5,
+             -89,    -93.5,
+             -91,    -98.5,
+             -84,   -120.5,
+             -68,   -120.5,
+
+             -64,   -124.5,
+             -74,   -130.5,
+             -69,   -147.5,
+             -52,   -146.5,
+             -62,   -158.5,
+
+             -57,   -187.5,
+             -59,   -233.5,
+             -80,   -239.5,
+             -80,   -247.5,
+             -70,   -248.5,
+
+             -80,   -250.5,
+             -80,   -259.5,
+             -70,   -261.5,
+             -80,   -262.5,
+             -80,   -270.5,
+
+             -68,   -271.5,
+             -63,   -279.5,
+             -60,   -277.5,
+             -63,   -332.5,
+             -61,   -335.5,
+
+             -60,   -323.5,
+             -56,   -326.5,
+             -59,   -333.5,
+             -56,   -324.5,
+             -52,   -325.5,
+
+             -51,   -333.5,
+             -50,   -327.5,
+             -53,   -326.5,
+             -49,   -322.5,
+             -48,   -335.5,
+
+             -47,   -317.5,
+             -41,   -316.5,
+             -41,   -334.5,
+             -59,   -338.5,
+             -63,   -344.5,
+
+             -62,   -351.5,
+             -70,   -355.5,
+             -66,   -361.5,
+             -83,   -368.5,
+             -45,   -367.5,
+
+             -21,   -361.5,
+              61,   -169.5,
+              90,   -133.5,
+             104,   -126.5,
+             101,   -124.5,
+
+             108,   -118.5,
+             119,   -118.5,
+             120,    -95.5,
+             148,    -76.5,
+             158,    -82.5,
+
+             166,    -82.5,
+             175,    -74.5,
+             177,    -62.5,
+             184,    -60.5,
+             176,    -45.5,
+
+             190,    -33.5,
+             203,    -29.5,
+             209,    -20.5,
+             207,    -12.5,
+             177,    -16.5,
+
+             168,     -9.5,
+             167,      6.5,
+             174,     16.5,
+             207,     13.5,
+             208,     24.5,
+
+             176,     46.5,
+             184,     61.5,
+             177,     63.5,
+             175,     75.5,
+             168,     82.5,
+
+             158,     83.5,
+             148,     77.5,
+             120,     96.5,
+             119,    119.5,
+             108,    119.5,
+
+             101,    125.5,
+             104,    127.5,
+              90,    134.5,
+              61,    170.5,
+             -21,    362.5
+    # 145 points total.
+    ]
+}

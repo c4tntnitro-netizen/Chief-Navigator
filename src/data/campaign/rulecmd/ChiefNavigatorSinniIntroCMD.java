@@ -100,7 +100,9 @@ public final class ChiefNavigatorSinniIntroCMD extends BaseCommandPlugin {
             SinniOneMoreHorizonIntel.ensureExists(dialog.getTextPanel());
             return true;
         }
+        if ("canBrief".equals(action)) return SinniEventideIntel.canBrief();
         if ("brief".equals(action)) {
+            if (!SinniEventideIntel.canBrief()) return false;
             SinniEventideIntel.complete(dialog.getTextPanel());
             return true;
         }

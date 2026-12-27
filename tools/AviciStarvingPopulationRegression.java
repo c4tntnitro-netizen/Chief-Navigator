@@ -173,21 +173,24 @@ public final class AviciStarvingPopulationRegression {
     private static void populationPassNeverRespawnsAvici() throws Exception {
         Fixture f = new Fixture();
         AlphaOdysseyArrivalRegression.Fleet old = f.fleet("existing-starving-population", true);
-        Method population = OdysseyPredatorScript.class.getDeclaredMethod("ensureStarvingPopulation");
-        population.setAccessible(true);
+        // Retirement belongs to load/relevant events. No recurring persistent Starving
+        // population remains (they are seeded patrols now), so nothing can respawn here.
+        OdysseyPredatorScript.retireAviciStarvingThreat(f.avici);
+        boolean recurring = true;
         try {
-            // Retirement now belongs to load/relevant events; recurring live
-            // population behavior must not reintroduce the retired slots.
-            OdysseyPredatorScript.retireAviciStarvingThreat(f.avici);
-            population.invoke(null);
-            population.invoke(null);
-        } catch (InvocationTargetException failure) {
-            if (failure.getCause() instanceof Error error) throw error;
-            if (failure.getCause() instanceof Exception exception) throw exception;
-            throw failure;
+            OdysseyPredatorScript.class.getDeclaredMethod("ensureStarvingPopulation");
+        } catch (NoSuchMethodException expected) {
+            recurring = false;
         }
+        String source = Files.readString(Path.of("src/chiefnavigator/quest/OdysseyPredatorScript.java"));
+        int start = source.indexOf("private static void installSeededPatrols()");
+        int end = source.indexOf("private static void retireLegacyPatrols()", start);
+        String install = start >= 0 && end > start ? source.substring(start, end) : "";
+        check(!recurring && !install.isEmpty() && !install.contains("Kind.STARVING, 2, \"hunting through Avici")
+                        && !install.contains("avici_starving"),
+                "No recurring population may install Starving Threat patrols in Avici");
         check(f.removed.equals(List.of(old.api)) && f.fleets.equals(List.of(f.player.api)),
-                "Event retirement followed by repeated population maintenance must not respawn Avici Starving patrols");
+                "Event retirement removes the old Avici Starving patrol");
         f.unchanged();
     }
 

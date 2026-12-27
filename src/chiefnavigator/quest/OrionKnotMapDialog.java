@@ -6,20 +6,14 @@ import com.fs.starfarer.api.campaign.CustomDialogDelegate.CustomDialogCallback;
 import com.fs.starfarer.api.campaign.InteractionDialogAPI;
 import com.fs.starfarer.api.ui.CustomPanelAPI;
 
-/** Full-size contact overlay modeled on Hall of Triumph's Ship Gallery. */
+/** Use the available screen area, allowing for the dialog frame and dismissal row. */
 public final class OrionKnotMapDialog {
-    private static final float MAX_WIDTH = 1000f;
-    private static final float MAX_HEIGHT = 820f;
-    private static final float SCREEN_MARGIN = 180f;
-
     private OrionKnotMapDialog() { }
 
     public static void show(InteractionDialogAPI dialog) {
         if (dialog == null) return;
-        float width = Math.max(700f, Math.min(MAX_WIDTH,
-                Global.getSettings().getScreenWidth() - SCREEN_MARGIN));
-        float height = Math.max(500f, Math.min(MAX_HEIGHT,
-                Global.getSettings().getScreenHeight() - SCREEN_MARGIN));
+        float width = Global.getSettings().getScreenWidth() - 84f;
+        float height = Global.getSettings().getScreenHeight() - 146f;
         dialog.showCustomDialog(width, height,
                 new MapDelegate(dialog, width, height));
     }
@@ -52,11 +46,13 @@ public final class OrionKnotMapDialog {
 
         @Override
         public void customDialogConfirm() {
+            plugin.closeAdvisory();
             dialog.dismiss();
         }
 
         @Override
         public void customDialogCancel() {
+            plugin.closeAdvisory();
             dialog.dismissAsCancel();
         }
 

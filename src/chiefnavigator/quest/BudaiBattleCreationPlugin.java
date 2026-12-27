@@ -18,9 +18,7 @@ public final class BudaiBattleCreationPlugin
         engine.addPlugin(new BaseEveryFrameCombatPlugin() {
             @Override
             public void advance(float amount, List<InputEventAPI> events) {
-                // Deployment starts paused and may discard an early streaming
-                // request, so retain the same delayed verification used by
-                // the final-Labor music handoff.
+                // Only the real boss can trigger the second track.
                 ShipAPI budai = null;
                 for (ShipAPI ship : engine.getShips()) {
                     if (ship != null && ship.isAlive() && !ship.isHulk()

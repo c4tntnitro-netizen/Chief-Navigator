@@ -17,7 +17,11 @@ public final class FobIthacaApproachScript implements EveryFrameScript {
 
     @Override
     public void advance(float amount) {
-        if (Global.getSector() == null || isCompleteOrSuperseded()) return;
+        if (Global.getSector() == null) return;
+        // Set by the location-change listener; avoids per-frame system lookups.
+        if (!CampaignMaintenanceEvents.isPlayerInOrionSystem(
+                OdysseyExpanseSystem.ASHEN_VERGE_ID)) return;
+        if (isCompleteOrSuperseded()) return;
 
         CampaignFleetAPI player = Global.getSector().getPlayerFleet();
         SectorEntityToken ithaca = OdysseyExpanseSystem.getFobIthaca();

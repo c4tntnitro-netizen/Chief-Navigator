@@ -33,8 +33,8 @@
                             "contrailSize":  64,
                             "length":  64,
                             "location":  [
-                                             -57,
-                                             49
+                                             -50,
+                                             41
                                          ],
                             "style":  "THREAT",
                             "width":  12
@@ -44,8 +44,8 @@
                             "contrailSize":  64,
                             "length":  64,
                             "location":  [
-                                             -58,
-                                             -49
+                                             -25,
+                                             -45
                                          ],
                             "style":  "THREAT",
                             "width":  12
@@ -55,7 +55,7 @@
                             "contrailSize":  64,
                             "length":  32,
                             "location":  [
-                                             -69,
+                                             -57,
                                              23
                                          ],
                             "style":  "THREAT",
@@ -66,8 +66,8 @@
                             "contrailSize":  64,
                             "length":  32,
                             "location":  [
-                                             -56,
-                                             55
+                                             -48,
+                                             48
                                          ],
                             "style":  "THREAT",
                             "width":  8
@@ -77,8 +77,8 @@
                             "contrailSize":  64,
                             "length":  32,
                             "location":  [
-                                             -69,
-                                             -23
+                                             -45,
+                                             -3
                                          ],
                             "style":  "THREAT",
                             "width":  8
@@ -88,8 +88,8 @@
                             "contrailSize":  64,
                             "length":  32,
                             "location":  [
-                                             -57,
-                                             -55
+                                             -18,
+                                             -21
                                          ],
                             "style":  "THREAT",
                             "width":  8
@@ -99,8 +99,8 @@
                             "contrailSize":  64,
                             "length":  64,
                             "location":  [
-                                             -70,
-                                             17
+                                             -65,
+                                             13
                                          ],
                             "style":  "THREAT",
                             "width":  12
@@ -110,8 +110,8 @@
                             "contrailSize":  64,
                             "length":  64,
                             "location":  [
-                                             -70,
-                                             -16
+                                             -55,
+                                             6
                                          ],
                             "style":  "THREAT",
                             "width":  12

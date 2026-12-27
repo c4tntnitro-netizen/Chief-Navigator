@@ -44,6 +44,7 @@ public final class SilentWakeFlowEntityPlugin
     /** How often the Sanzu clouds setting is re-read while rendering. */
     private static final long CLOUD_SETTING_REFRESH_NANOS = 1_000_000_000L;
     private static final float LEE_LENGTH_RADII = 8f;
+    private static final float FOG_TIME_RATE = 0.055f;
     private static final String FOG_VERTEX_SHADER =
             "#version 120\n"
             + "varying vec2 v_local;\n"
@@ -388,7 +389,7 @@ public final class SilentWakeFlowEntityPlugin
         systemCloudPhase = (systemCloudPhase + amount * 0.006f) % 1f;
         backgroundCloudPhase = (
                 backgroundCloudPhase + amount * 0.00348f) % 1f;
-        fogTime += amount * 0.055f;
+        fogTime += amount * FOG_TIME_RATE;
         if (fogTime > 4096f) fogTime -= 4096f;
 
     }
@@ -426,17 +427,22 @@ public final class SilentWakeFlowEntityPlugin
         float alpha = viewport.getAlphaMult();
         if (alpha <= 0f) return;
         if (layer == CampaignEngineLayers.TERRAIN_1) {
-            if (cloudsEnabled()) renderBackgroundClouds(viewport, alpha);
+            if (cloudsEnabled()) {
+                SanzuCloudDecks.drawBelow(viewport, alpha, fogTime / FOG_TIME_RATE);
+                renderBackgroundClouds(viewport, alpha);
+            }
         } else if (layer == CampaignEngineLayers.TERRAIN_2) {
             renderFlowSheet(alpha);
             if (cloudsEnabled()) renderClouds(viewport, alpha);
         } else if (layer == CampaignEngineLayers.ABOVE_STATIONS) {
             renderPlanetOverflow(viewport, alpha);
+        } else if (layer == CampaignEngineLayers.ABOVE) {
+            if (cloudsEnabled()) SanzuCloudDecks.drawAbove(viewport, alpha, fogTime / FOG_TIME_RATE);
         }
     }
 
     /**
-     * The LunaLib "Sanzu clouds" setting turns off both cloud banks; the
+     * The LunaLib "Sanzu clouds" setting turns off both cloud banks and the cloud decks; the
      * glints and the vapor flowing off the planets stay. Re-read once a second
      * so a saved change applies without reloading.
      */

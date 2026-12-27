@@ -273,6 +273,8 @@ public final class FinalLaborSpawnRegression {
                 if (name.equals("getCampaignUI")) return ui;
                 if (name.equals("getClock")) return clock;
                 if (name.equals("isPaused")) return paused;
+                if (name.equals("getListenerManager")) return mock(
+                        com.fs.starfarer.api.campaign.listeners.ListenerManagerAPI.class, (n, a) -> null);
                 if (name.equals("getIntelManager")) return intel;
                 if (name.equals("getHyperspace")) return system;
                 return null;
@@ -320,6 +322,15 @@ public final class FinalLaborSpawnRegression {
             return fleet;
         }
         Fleet finale() { return fleetStates.get(entities.get(CENTER_ID)); }
+        Fleet addGuard(String id, String... hulls) {
+            Fleet guard = new Fleet();
+            guard.id = id;
+            guard.location = system;
+            guard.flags.put("$chief_navigator_fob_ithaca_spartan_guard_fleet_v1", true);
+            for (String hull : hulls) guard.members.add(new Member(hull).api);
+            add(guard.api);
+            return guard;
+        }
         void days(float days) { timestamp += Math.round(days * 1000f); }
         void advance() throws Exception {
             try { ADVANCE.invoke(null); }
@@ -331,11 +342,49 @@ public final class FinalLaborSpawnRegression {
             }
         }
     }
+    private static void checkMemorials() throws Exception {
+        for (String outcome : List.of("intact", "casualty", "formation", "station", "both")) {
+            Fixture f = new Fixture();
+            Fleet defender = f.defender(false);
+            f.systemFlags.put("$chief_navigator_fob_ithaca_gate_defense_created_v1", true);
+            f.advance();
+            Fleet enemy = f.finale();
+            Fleet gate = f.addGuard(OdysseyExpanseSystem.FOB_ITHACA_SPARTAN_GUARD_ID,
+                    "onslaught_xiv", "onslaught_xiv", "onslaught_xiv", "dominator_xiv",
+                    "dominator_xiv", "dominator_xiv", "dominator_xiv", "lasher", "lasher",
+                    "lasher", "lasher", "lasher");
+            Fleet north = f.addGuard(OdysseyExpanseSystem.FOB_ITHACA_SPARTAN_MOUTH_NORTH_ID,
+                    "onslaught_xiv", "dominator_xiv", "dominator_xiv", "enforcer_xiv",
+                    "enforcer_xiv", "lasher", "lasher", "lasher");
+            f.addGuard(OdysseyExpanseSystem.FOB_ITHACA_SPARTAN_MOUTH_SOUTH_ID,
+                    "legion_xiv", "dominator_xiv", "dominator_xiv", "enforcer_xiv",
+                    "enforcer_xiv", "lasher", "lasher", "lasher");
+            if (outcome.equals("casualty") || outcome.equals("both")) gate.members.remove(0);
+            if (outcome.equals("formation")) f.remove(north.api);
+            boolean lost = outcome.equals("station") || outcome.equals("both");
+            if (lost) f.remove(defender.api);
+            BattleAPI victory = mock(BattleAPI.class, (name, args) -> switch (name) {
+                case "isPlayerInvolved" -> true;
+                case "wasFleetDefeated" -> args[0] == enemy.api;
+                default -> null;
+            });
+            enemy.listeners.get(0).reportBattleOccurred(enemy.api, f.player.api, victory);
+            // A later restoration and a duplicate callback cannot change the result.
+            f.add(defender.api);
+            f.add(north.api);
+            f.systemFlags.remove(ATTRITION);
+            enemy.listeners.get(0).reportBattleOccurred(enemy.api, f.player.api, victory);
+            check(f.memory.getBoolean(MenelausTrial.ALL_SPARTAN_SHIPS_RETURNED) == outcome.equals("intact")
+                    && FobIthacaContacts.hasSuccessor() == lost,
+                    "Frozen memorial after " + outcome);
+        }
+    }
+
     public static void main(String[] args) throws Exception {
         SectorAPI previousSector = Global.getSector();
         FactoryAPI previousFactory = Global.getFactory();
         SettingsAPI previousSettings = Global.getSettings();
-        try { run(); }
+        try { run(); checkMemorials(); checkCompleteCommand(); }
         finally {
             Global.setSector(previousSector);
             Global.setFactory(previousFactory);
@@ -346,6 +395,58 @@ public final class FinalLaborSpawnRegression {
                 + "observed AI losses re-form once, thirty eligible scan days survive pauses/reload, "
                 + "expiry queues defeat/departure, player victory prevents expiry, and foreign/busy state is preserved.");
     }
+    private static void addExpanse(Fixture f) {
+        MemoryAPI saved = memory(new HashMap<>());
+        saved.set("$chief_navigator_odyssey_authored_system_v1", true);
+        saved.set("$chief_navigator_orion_frontier_v2", true);
+        f.systems.add(mock(StarSystemAPI.class, (n,a) -> switch (n) {
+            case "getOptionalUniqueId" -> OdysseyExpanseSystem.SYSTEM_ID;
+            case "getMemoryWithoutUpdate" -> saved;
+            case "getFleets" -> List.of();
+            default -> null;
+        }));
+    }
+
+    private static void checkCompleteCommand() throws Exception {
+        Fixture f = new Fixture();
+        f.advance();
+        check(MenelausTrial.completeFinalLaborForTesting() == MenelausTrial.FinalLaborResult.MISSING_WORLD,
+                "Refuse a missing Odyssey without removing the invasion");
+        addExpanse(f);
+        Fleet finalFleet = f.finale();
+        finalFleet.busy = true;
+        check(MenelausTrial.completeFinalLaborForTesting() == MenelausTrial.FinalLaborResult.BUSY
+                        && f.finale() == finalFleet && !MenelausTrial.isGautamaDefeated(),
+                "Busy finale blocks the skip before quest changes");
+        finalFleet.busy = false;
+        Fleet attack = new Fleet();
+        attack.id = "chief_navigator_ithaca_endgame_invasion_north";
+        attack.flags.put("$chief_navigator_ithaca_endgame_invasion", true);
+        f.add(attack.api);
+        Fleet foreign = new Fleet();
+        foreign.id = "chief_navigator_ithaca_endgame_invasion_east";
+        f.add(foreign.api);
+        f.flags.remove("$chief_navigator_ithaca_final_labor_lane_repelled_north");
+        check(MenelausTrial.completeFinalLaborForTesting() == MenelausTrial.FinalLaborResult.COMPLETED
+                && MenelausTrial.isComplete() && OdysseyPredatorScript.getFinalLaborInvasionProgress() == 4
+                && f.memory.getBoolean(MenelausCompletionDialogPlugin.PENDING)
+                && !f.systemMemory.getBoolean(ATTRITION), "Finish the defense, debrief and attrition lock");
+        check(f.finale() == null && !f.entities.containsKey(attack.id) && f.entities.get(foreign.id) == foreign.api,
+                "Only owned invasion fleets are removed");
+        f.advance();
+        check(f.finale() == null && MenelausTrial.completeFinalLaborForTesting()
+                == MenelausTrial.FinalLaborResult.ALREADY_COMPLETE, "Do not restart or repeat rewards");
+
+        f = new Fixture();
+        addExpanse(f);
+        f.flags.clear();
+        f.systemFlags.remove(ATTRITION);
+        check(MenelausTrial.completeFinalLaborForTesting() == MenelausTrial.FinalLaborResult.COMPLETED
+                && MenelausTrial.isComplete() && !MenelausTrial.isWallFriendly()
+                && !MenelausTrial.areMothershipsCleared() && f.centerCreations == 0,
+                "Early shortcut preserves prerequisite objectives and skips spawning");
+    }
+
     private static void run() throws Exception {
         Fixture f = new Fixture();
         check(OdysseyPredatorScript.getFinalLaborInvasionProgress() == 3,

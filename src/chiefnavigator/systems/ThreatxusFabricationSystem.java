@@ -1,5 +1,6 @@
 package chiefnavigator.systems;
 
+import chiefnavigator.compat.ThreatConstruction;
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.combat.*;
 import com.fs.starfarer.api.impl.combat.BaseShipSystemScript;
@@ -140,7 +141,7 @@ public final class ThreatxusFabricationSystem extends BaseShipSystemScript {
             cloud.addMembers(cloud.getParams().initialMembers);
             // Only the disposable construction carrier becomes protected by the
             // native script. The Threatxus parent stays vulnerable and mobile.
-            ThreatShipConstructionScript construction = new ThreatShipConstructionScript(variant, -1f, carrier, 0f, CONSTRUCTION_TIME); // RC10: -1 CR = vanilla default
+            ThreatShipConstructionScript construction = ThreatConstruction.create(variant, carrier, 0f, CONSTRUCTION_TIME);
             unit = construction.getShip();
             unit.getLocation().set(loc);
             unit.getVelocity().set(parent.getVelocity());

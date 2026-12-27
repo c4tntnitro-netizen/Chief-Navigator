@@ -1,5 +1,6 @@
 package chiefnavigator.campaign;
 
+import chiefnavigator.quest.CampaignMaintenanceEvents;
 import chiefnavigator.quest.OdysseyExpanseSystem;
 import com.fs.starfarer.api.EveryFrameScript;
 import com.fs.starfarer.api.Global;
@@ -37,8 +38,8 @@ public final class BouvoOlympusFilamentWrapping
     @Override public void advance(float amount) {
         SectorAPI sector = Global.getSector();
         if (sector == null || sector.isPaused() || amount <= 0) return;
-        StarSystemAPI system = OdysseyExpanseSystem.findSystemById(OdysseyExpanseSystem.LAST_LIGHT_ID);
-        if (system != null && sector.getCurrentLocation() == system) {
+        // Set by the location-change listener; avoids a per-frame system lookup.
+        if (CampaignMaintenanceEvents.isPlayerInOrionSystem(OdysseyExpanseSystem.LAST_LIGHT_ID)) {
             rotation = (rotation + amount * 0.006f) % TAU;
         }
     }
@@ -46,6 +47,7 @@ public final class BouvoOlympusFilamentWrapping
     PlanetAPI visibleStar(ViewportAPI viewport) {
         SectorAPI sector = Global.getSector();
         if (sector == null || viewport == null || viewport.getAlphaMult() <= 0) return null;
+        if (!CampaignMaintenanceEvents.isPlayerInOrionSystem(OdysseyExpanseSystem.LAST_LIGHT_ID)) return null;
         StarSystemAPI system = OdysseyExpanseSystem.findSystemById(OdysseyExpanseSystem.LAST_LIGHT_ID);
         if (system == null || sector.getCurrentLocation() != system) return null;
         CampaignUIAPI ui = sector.getCampaignUI();

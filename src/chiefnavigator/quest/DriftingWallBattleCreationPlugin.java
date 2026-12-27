@@ -1,6 +1,9 @@
 package chiefnavigator.quest;
 
 import com.fs.starfarer.api.Global;
+import com.fs.starfarer.api.campaign.BattleAPI;
+import com.fs.starfarer.api.campaign.CampaignFleetAPI;
+import com.fs.starfarer.api.fleet.FleetGoal;
 import com.fs.starfarer.api.combat.AutofireAIPlugin;
 import com.fs.starfarer.api.combat.BaseEveryFrameCombatPlugin;
 import com.fs.starfarer.api.combat.ArmorGridAPI;
@@ -33,7 +36,29 @@ public final class DriftingWallBattleCreationPlugin extends BattleCreationPlugin
     @Override
     public void afterDefinitionLoad(final CombatEngineAPI engine) {
         super.afterDefinitionLoad(engine);
-        engine.addPlugin(new DriftingWallCombatPlugin(engine));
+        engine.addPlugin(new DriftingWallCombatPlugin(engine, null));
+    }
+
+    private static final String SUPPORT_DISABLED = "$chief_navigator_voss_wall_disabled";
+
+    // The campaign Wall is a custom token, so it cannot join a fleet battle on its own.
+    static void reinforceVoss(CombatEngineAPI engine, BattleAPI battle) {
+        if (!HegemonyExpeditionQuest.isActive()
+                || !Global.getSector().getMemoryWithoutUpdate().getBoolean(HefArmadaYard.FINAL_ASSEMBLED)
+                || battle.getNonPlayerSide() == null) return;
+        BattleCreationContext context = engine.getContext();
+        if (context != null && (context.getOtherGoal() == FleetGoal.ESCAPE
+                || context.getPlayerGoal() == FleetGoal.ESCAPE)) return;
+        for (CampaignFleetAPI fleet : battle.getNonPlayerSide()) {
+            if (!OdysseyStrandedFleetsScript.HEGEMONY_FLEET_ID.equals(fleet.getId())
+                    || fleet.getMemoryWithoutUpdate().getBoolean(SUPPORT_DISABLED)) continue;
+            var wall = DriftingWallEncounter.find();
+            if (!DriftingWallEncounter.occupied(wall) || fleet.getContainingLocation() != wall.getContainingLocation()
+                    || Misc.getDistance(fleet.getLocation(), wall.getLocation()) - fleet.getRadius()
+                            - wall.getRadius() > Misc.getBattleJoinRange()) continue;
+            engine.addPlugin(new DriftingWallCombatPlugin(engine, fleet));
+            return;
+        }
     }
 
     private static final class DriftingWallCombatPlugin extends BaseEveryFrameCombatPlugin {
@@ -57,22 +82,36 @@ public final class DriftingWallBattleCreationPlugin extends BattleCreationPlugin
         private float repairDelayRemaining;
         private float debugElapsed;
 
-        private DriftingWallCombatPlugin(CombatEngineAPI engine) {
+        private final CampaignFleetAPI supportedFleet;
+
+        private DriftingWallCombatPlugin(CombatEngineAPI engine, CampaignFleetAPI supportedFleet) {
             this.engine = engine;
+            this.supportedFleet = supportedFleet;
         }
 
         @Override
         public void advance(float amount, List<InputEventAPI> events) {
+            if (core == null && supportedFleet != null) {
+                // Let the normal fleet deploy first. This station costs Voss no deployment points.
+                if (engine.isPaused() || amount <= 0f) return;
+                if (engine.isCombatOver()) {
+                    engine.removePlugin(this);
+                    return;
+                }
+                core = engine.getFleetManager(FleetSide.ENEMY).spawnShipOrWing(
+                        DriftingWallEncounter.BASE_VARIANT_ID, new Vector2f(ANCHOR), FOUNDATION_FACING, 0f, null);
+                if (core == null) {
+                    engine.removePlugin(this);
+                    return;
+                }
+                initialize(core);
+            }
             // Match the intact Ithaca foundation: configure fire control even
             // during the deployment pause, before the first live combat frame.
             if (core == null) {
                 for (ShipAPI ship : engine.getShips()) {
                     if (ship.isAlive() && isWallFoundation(ship)) {
-                        core = ship;
-                        immobilize(core);
-                        restoreFoundation(core);
-                        restoreLiveWeapons(core);
-                        logFoundationSnapshot("initialized");
+                        initialize(ship);
                         break;
                     }
                 }
@@ -118,6 +157,14 @@ public final class DriftingWallBattleCreationPlugin extends BattleCreationPlugin
                     "DRIFTING WALL",
                     "Rear reactor integrity: " + integrity + "%",
                     false);
+        }
+
+        private void initialize(ShipAPI ship) {
+            core = ship;
+            immobilize(core);
+            restoreFoundation(core);
+            restoreLiveWeapons(core);
+            logFoundationSnapshot("initialized");
         }
 
         private void findReactor() {
@@ -188,6 +235,15 @@ public final class DriftingWallBattleCreationPlugin extends BattleCreationPlugin
             core.setShipSystemDisabled(true);
             core.setDefenseDisabled(true);
             core.setControlsLocked(true);
+            if (supportedFleet != null) {
+                // Disable the reinforcement for subsequent engagements without resolving a Labor
+                // or granting victory over the rest of the armada.
+                supportedFleet.getMemoryWithoutUpdate().set(SUPPORT_DISABLED, true);
+                // The manager also removes the attached modules from play and its deployed roster.
+                engine.getFleetManager(FleetSide.ENEMY).removeDeployed(core, true);
+                engine.removePlugin(this);
+                return;
+            }
             DriftingWallEncounter.reportReactorDisabled();
             engine.endCombat(1.5f, FleetSide.PLAYER);
         }

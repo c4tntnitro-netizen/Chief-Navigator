@@ -1,5 +1,6 @@
 package chiefnavigator.campaign;
 
+import chiefnavigator.config.ChiefNavigatorSettings;
 import chiefnavigator.quest.OdysseyExpanseSystem;
 import com.fs.starfarer.api.EveryFrameScript;
 import com.fs.starfarer.api.GameState;
@@ -34,7 +35,7 @@ public final class SanzuMusicScript
         CampaignFleetAPI player = Global.getSector().getPlayerFleet();
         LocationAPI location = player == null
                 ? null : player.getContainingLocation();
-        boolean isInSanzu = isSanzu(location);
+        boolean isInSanzu = isSanzu(location) && ChiefNavigatorSettings.isCustomMusicEnabled();
         boolean isInCampaign = Global.getCurrentState() == GameState.CAMPAIGN;
 
         if (isInSanzu && isInCampaign

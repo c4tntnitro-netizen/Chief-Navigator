@@ -2,10 +2,11 @@ package chiefnavigator.quest;
 
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.campaign.SectorEntityToken;
-import com.fs.starfarer.api.campaign.StarSystemAPI;
 import com.fs.starfarer.api.campaign.TextPanelAPI;
 import com.fs.starfarer.api.campaign.comm.IntelInfoPlugin;
 import com.fs.starfarer.api.campaign.econ.MarketAPI;
+import com.fs.starfarer.api.impl.campaign.GateEntityPlugin;
+import com.fs.starfarer.api.impl.combat.threat.DisposableThreatFleetManager;
 import com.fs.starfarer.api.impl.campaign.ids.Factions;
 import com.fs.starfarer.api.impl.campaign.ids.Tags;
 import com.fs.starfarer.api.impl.campaign.intel.BaseIntelPlugin;
@@ -24,25 +25,32 @@ public final class SinniEventideIntel extends BaseIntelPlugin {
 
     private boolean completed;
 
+    /** Janus integration is global. The mk1_explore7 calibration belongs to the player. */
+    static String preparation() {
+        var sector = Global.getSector();
+        var player = sector.getPlayerMemoryWithoutUpdate();
+        boolean scan = player != null && player.getBoolean(DisposableThreatFleetManager.SENSOR_MODS_KEY);
+        boolean janus = sector.getMemoryWithoutUpdate().getBoolean(GateEntityPlugin.PLAYER_CAN_USE_GATES);
+        if (!scan && !janus) return "Scan the Onslaught Mk.I and integrate the Janus Device before meeting Sinni.";
+        if (!scan) return "Scan the Onslaught Mk.I to calibrate your sensors before meeting Sinni.";
+        if (!janus) return "Integrate the Janus Device into your fleet before meeting Sinni.";
+        return null;
+    }
+
+    public static boolean canBrief() {
+        if (Global.getSector() == null) return false;
+        var state = Global.getSector().getMemoryWithoutUpdate();
+        return state.getBoolean(SinniBarEvent.STARTED) && !state.getBoolean(BRIEFED) && preparation() == null;
+    }
+
     public static boolean isBriefed() {
         if (Global.getSector() == null) return false;
-        boolean savedProgress = Global.getSector().getMemoryWithoutUpdate()
-                .getBoolean(BRIEFED)
-                || Global.getSector().getMemoryWithoutUpdate().getBoolean(
-                        TroyArrivalScript.WORMHOLE_OPENED)
-                || Global.getSector().getMemoryWithoutUpdate().getBoolean(
-                        TreadmillEntryScript.ARRIVAL_NOTICE_SHOWN)
-                || Global.getSector().getMemoryWithoutUpdate().getBoolean(
-                        OdysseyExpanseSystem.ENTERED);
-        if (savedProgress) return true;
-        if (Global.getSector().getPlayerFleet() == null
-                || !(Global.getSector().getPlayerFleet()
-                        .getContainingLocation() instanceof StarSystemAPI)) {
-            return false;
-        }
-        StarSystemAPI current = (StarSystemAPI) Global.getSector()
-                .getPlayerFleet().getContainingLocation();
-        return current == TroyArrivalScript.findWaypointTroy();
+        // Visiting Troy is possible before the meeting. Only migrate recorded route progress.
+        var state = Global.getSector().getMemoryWithoutUpdate();
+        return state.getBoolean(BRIEFED)
+                || state.getBoolean(TroyArrivalScript.WORMHOLE_OPENED)
+                || state.getBoolean(TreadmillEntryScript.ARRIVAL_NOTICE_SHOWN)
+                || state.getBoolean(OdysseyExpanseSystem.ENTERED);
     }
 
     /** Adds the persistent story Intel at its initial Eventide objective. */
@@ -79,7 +87,7 @@ public final class SinniEventideIntel extends BaseIntelPlugin {
 
     /** Completes the tea meeting and reveals the expedition destination. */
     public static void complete(TextPanelAPI text) {
-        if (Global.getSector() == null) return;
+        if (!canBrief()) return;
         Global.getSector().getMemoryWithoutUpdate().set(BRIEFED, true);
         retireActive(false);
         markEventide(false);

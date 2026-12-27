@@ -26,7 +26,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Random;
 
-/** Native THREAT sensor unlock plus real topography stages, payout and saved eligibility. */
+/** Independent bar recruitment, Eventide access and native topography payout. */
 public final class SinniBarEligibilityRegression {
     private static final String DECLINED = "$chief_navigator_sinni_declined_recently";
     private static final String SENSOR_MODS = "$hasThreatDetectionSensorMods";
@@ -170,66 +170,63 @@ public final class SinniBarEligibilityRegression {
             Global.setSector(null);
             check(!SinniBarEvent.isEligible(), "No sector must suppress the bar event");
 
-            Fixture janus = new Fixture();
-            janus.completed();
-            janus.saved.remove(GateEntityPlugin.PLAYER_CAN_USE_GATES);
-            SinniBarEvent waiting = new SinniBarEvent();
-            MarketAPI anyMarket = mock(MarketAPI.class, (name, values) -> null);
-            check(!SinniBarEvent.isEligible() && !waiting.shouldShowAtMarket(anyMarket),
-                    "Mk.I and 700-point completion must still wait for integrated Janus");
-            janus.carriedJanus = true;
-            check(GateEntityPlugin.canUseGates() && !SinniBarEvent.isEligible(),
-                    "A loose Janus item may satisfy native gate capability but is not integration");
-            janus.saved.put(GateEntityPlugin.GATES_ACTIVE, true);
-            janus.playerSaved.put(GateEntityPlugin.PLAYER_CAN_USE_GATES, true);
-            janus.fleetSaved.put(GateEntityPlugin.PLAYER_CAN_USE_GATES, true);
-            check(!SinniBarEvent.isEligible(),
-                    "Active gates or a same-named player/fleet flag do not prove global integration");
-            janus.saved.put(GateEntityPlugin.PLAYER_CAN_USE_GATES, true);
-            check(SinniBarEvent.isEligible() && waiting.shouldShowAtMarket(anyMarket),
-                    "The cached bar event becomes eligible after the native Janus integration unlock");
-
             Fixture fixture = new Fixture();
-            fixture.completed();
+            fixture.saved.clear();
             fixture.playerSaved.clear();
-            SinniBarEvent cached = new SinniBarEvent();
+            SinniBarEvent waiting = new SinniBarEvent();
             MarketAPI market = mock(MarketAPI.class, (name, values) -> null);
-            check(!SinniBarEvent.isEligible() && !cached.shouldShowAtMarket(market),
-                    "Completed topography must still wait for the Onslaught Mk.I sensor unlock");
-            cached.addPromptAndOption(null, null);
+            check(waiting.shouldShowAtMarket(market) && !SinniEventideIntel.canBrief(),
+                    "First bar visit is open before both unlocks");
+            fixture.saved.put(SinniBarEvent.STARTED, true);
+            check(!waiting.shouldShowAtMarket(market) && !SinniEventideIntel.canBrief(),
+                    "Recruitment alone does not open Eventide");
+            check(SinniEventideIntel.preparation().contains("Janus") && SinniEventideIntel.preparation().contains("Mk.I"),
+                    "Intel gives both prerequisites");
+            fixture.playerSaved.put(SENSOR_MODS, true);
+            fixture.carriedJanus = true;
+            fixture.saved.put(GateEntityPlugin.GATES_ACTIVE, true);
+            fixture.playerSaved.put(GateEntityPlugin.PLAYER_CAN_USE_GATES, true);
+            fixture.fleetSaved.put(GateEntityPlugin.PLAYER_CAN_USE_GATES, true);
+            check(GateEntityPlugin.canUseGates() && !SinniEventideIntel.canBrief()
+                            && !SinniEventideIntel.preparation().contains("Mk.I"),
+                    "A loose Janus item and gate capability cannot substitute for integration");
+            SinniEventideIntel.complete(null);
+            check(!fixture.saved.containsKey(SinniEventideIntel.BRIEFED), "Blocked completion is inert");
+            fixture.saved.put(GateEntityPlugin.PLAYER_CAN_USE_GATES, true);
+            check(SinniEventideIntel.canBrief(), "Scan followed by Janus");
+            fixture.playerSaved.clear();
             fixture.saved.put(SENSOR_MODS, true);
             fixture.fleetSaved.put(SENSOR_MODS, true);
             fixture.playerSaved.put("$foundOneslaught", true);
             fixture.playerSaved.put("$encounteredThreat", true);
-            check(!SinniBarEvent.isEligible(),
-                    "Other Mk.I milestones and same-named sector/fleet flags cannot replace player sensor calibration");
-            fixture.playerSaved.put(SENSOR_MODS, false);
-            check(!SinniBarEvent.isEligible(), "An explicitly false sensor unlock must remain locked");
+            check(!SinniEventideIntel.canBrief() && !SinniEventideIntel.preparation().contains("Janus"),
+                    "Only player THREAT sensor calibration qualifies");
             fixture.playerSaved.put(SENSOR_MODS, true);
-            check(SinniBarEvent.isEligible() && cached.shouldShowAtMarket(market),
-                    "The same cached event becomes available immediately after the real native unlock");
+            check(SinniEventideIntel.canBrief() && SinniEventideIntel.preparation() == null,
+                    "Janus followed by scan, without topography progress");
             fixture.playerMemoryAvailable = false;
-            check(!SinniBarEvent.isEligible(), "Unavailable player memory cannot qualify the event");
-
+            check(!SinniEventideIntel.canBrief(), "Missing player memory fails closed");
+            fixture.saved.put(SinniEventideIntel.BRIEFED, true);
+            check(SinniEventideIntel.isBriefed() && !SinniEventideIntel.canBrief(), "Preserve a completed briefing");
             fixture = new Fixture();
-            check(!SinniBarEvent.isEligible(), "No topography event must suppress Sinni");
+            check(SinniBarEvent.isEligible(), "No topography event required");
             check(HyperspaceTopographyEventIntel.get() == null,
                     "Eligibility must not create a topography event");
 
             fixture = new Fixture();
             fixture.vanilla(0);
-            check(!SinniBarEvent.isEligible(), "A fresh zero-progress campaign must suppress Sinni");
+            check(SinniBarEvent.isEligible(), "A zero-progress campaign qualifies");
 
             fixture = new Fixture();
             fixture.vanilla(HyperspaceTopographyEventIntel.PROGRESS_5 - 1);
-            check(!SinniBarEvent.isEligible(), "The point before the last vanilla ability must fail");
+            check(SinniBarEvent.isEligible(), "Topography level does not gate recruitment");
 
             fixture = new Fixture();
             HyperspaceTopographyEventIntel event =
                     fixture.vanilla(HyperspaceTopographyEventIntel.PROGRESS_5);
             check(event.isStageActive(Stage.GENERATE_SLIPSURGE),
                     "700 points must activate the real final permanent native stage");
-            check(SinniBarEvent.isEligible(), "The final vanilla ability must permit Sinni");
+            check(SinniHyperspaceTopographyEventIntel.hasCompletedVanillaTree(), "Native progress tracking remains available");
             check(Boolean.TRUE.equals(fixture.saved.get(
                             SinniHyperspaceTopographyEventIntel.SINNI_REQUIREMENT_MET)),
                     "Earned completion must be preserved for future loads");
@@ -239,7 +236,7 @@ public final class SinniBarEligibilityRegression {
                     new SinniHyperspaceTopographyEventIntel(null, false);
             check(extended.getMaxProgress() == 1950,
                     "The real extension must keep its post-recruitment cap");
-            check(!SinniBarEvent.isEligible(), "Installing the extension at zero must not unlock Sinni");
+            check(SinniBarEvent.isEligible(), "Extension at zero permits recruitment");
             savedProgress(extended, HyperspaceTopographyEventIntel.PROGRESS_5);
             check(SinniBarEvent.isEligible(),
                     "The extension must qualify at the vanilla threshold without reaching 1950");
@@ -288,8 +285,8 @@ public final class SinniBarEligibilityRegression {
             check(Global.getSector().getPlayerFleet().getAbility(
                             Abilities.GENERATE_SLIPSURGE) != null,
                     "The zero-progress fixture must really own the pre-granted ability");
-            check(!SinniBarEvent.isEligible(),
-                    "An ability granted without topography completion must not bypass the gate");
+            check(SinniBarEvent.isEligible(),
+                    "Pre-granted abilities do not affect recruitment");
             check(!Boolean.TRUE.equals(fixture.saved.get(
                             SinniHyperspaceTopographyEventIntel.SINNI_REQUIREMENT_MET)),
                     "A pre-granted ability must not become durable completion");
@@ -298,7 +295,7 @@ public final class SinniBarEligibilityRegression {
             ForeignTopography foreign = new ForeignTopography();
             Object foreignState = foreign.privateState;
             int added = fixture.intelAdded;
-            check(!SinniBarEvent.isEligible(), "A foreign event at zero must obey the same gate");
+            check(SinniBarEvent.isEligible(), "Foreign topography at zero permits recruitment");
             savedProgress(foreign, HyperspaceTopographyEventIntel.PROGRESS_5);
             check(SinniBarEvent.isEligible(), "A foreign event may prove native completion");
             check(HyperspaceTopographyEventIntel.get() == foreign
@@ -310,7 +307,6 @@ public final class SinniBarEligibilityRegression {
             Global.setSector(priorSector);
             Global.setSettings(priorSettings);
         }
-        System.out.println("PASS: Sinni requires integrated Janus, the native player-memory Mk.I THREAT sensor unlock and earned "
-                + "vanilla Topography completion; cached events, payout, saved history, decline, and foreign-event continuity remain intact.");
+        System.out.println("PASS: independent bar recruitment, Eventide scan and Janus, topography compatibility.");
     }
 }

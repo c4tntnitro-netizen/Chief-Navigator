@@ -8,7 +8,6 @@ import com.fs.starfarer.api.SoundPlayerAPI;
 import com.fs.starfarer.api.combat.CombatEngineAPI;
 import com.fs.starfarer.api.combat.ShipAPI;
 import com.fs.starfarer.api.combat.ShipHullSpecAPI;
-import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -28,11 +27,11 @@ public final class GautamaMusicRegression {
         checkAuthoredLaborMusicRemainsProtected();
         checkCampaignHandoff();
         System.out.println("PASS: already-present Gautama defense music, shared "
-                + "construction/presence latch, one delayed retry, identity/death "
+                + "construction/presence latch, one start per battle, identity/death "
                 + "guards, Labor V protection, and campaign handoff.");
     }
 
-    private static void checkAlreadyPresentDefense() throws Exception {
+    private static void checkAlreadyPresentDefense() {
         Fixture fixture = new Fixture();
         LiveShip gautama = new LiveShip("chief_navigator_scylla");
         fixture.ships.add(gautama.ship);
@@ -46,10 +45,6 @@ public final class GautamaMusicRegression {
         fixture.hullmod.advanceInCombat(gautama.ship, 0.1f);
         check(fixture.sound.cues.size() == 1,
                 "The next hull callback must not restart the initial request");
-        makeRetryDue();
-        fixture.hullmod.advanceInCombat(gautama.ship, 0.1f);
-        check(fixture.sound.cues.size() == 2,
-                "The live hull must deliver one delayed startup retry");
         for (int frame = 0; frame < 100; frame++) {
             fixture.hullmod.advanceInCombat(gautama.ship, 0.1f);
         }
@@ -57,20 +52,19 @@ public final class GautamaMusicRegression {
                 "chief_navigator_scylla_reincarnating");
         fixture.ships.add(reincarnated.ship);
         fixture.hullmod.advanceInCombat(reincarnated.ship, 0.1f);
-        check(fixture.sound.cues.size() == 2,
+        check(fixture.sound.cues.size() == 1,
                 "Repeated hull updates and another Gautama cannot restart this battle's cue");
 
         Fixture nextBattle = new Fixture(fixture.sound, false);
         nextBattle.ships.add(gautama.ship);
         nextBattle.hullmod.advanceInCombat(gautama.ship, 0.1f);
-        check(fixture.sound.cues.size() == 3
-                        && fixture.sound.cues.get(2).equals(BudaiMusic.BATTLE_ID),
+        check(fixture.sound.cues.size() == 2
+                        && fixture.sound.cues.get(1).equals(BudaiMusic.BATTLE_ID),
                 "A new combat engine must start its own Heart cue");
-        makeRetryDue();
         nextBattle.hullmod.advanceInCombat(gautama.ship, 0.1f);
         nextBattle.hullmod.advanceInCombat(gautama.ship, 0.1f);
-        check(fixture.sound.cues.size() == 4,
-                "The new battle must get its own single retry");
+        check(fixture.sound.cues.size() == 2,
+                "The new battle must start Heart only once");
     }
 
     private static void checkConstructionAndPresenceShareOneStart()
@@ -88,15 +82,14 @@ public final class GautamaMusicRegression {
         fixture.hullmod.advanceInCombat(gautama.ship, 0.1f);
         check(fixture.sound.cues.size() == 1,
                 "A newly visible reconstructed hull must not reset its construction cue");
-        makeRetryDue();
         fixture.hullmod.advanceInCombat(gautama.ship, 0.1f);
         constructionCue.invoke(null, fixture.engine);
         fixture.hullmod.advanceInCombat(gautama.ship, 0.1f);
-        check(fixture.sound.cues.size() == 2,
-                "Construction and presence callbacks must share one bounded retry");
+        check(fixture.sound.cues.size() == 1,
+                "Construction and presence callbacks must share a single start");
     }
 
-    private static void checkOnlyLiveGautamaStartsMusic() throws Exception {
+    private static void checkOnlyLiveGautamaStartsMusic() {
         Fixture fixture = new Fixture();
         fixture.hullmod.advanceInCombat(null, 0.1f);
         fixture.hullmod.advanceInCombat(
@@ -119,11 +112,10 @@ public final class GautamaMusicRegression {
         fixture.hullmod.advanceInCombat(live.ship, 0.1f);
         check(fixture.sound.cues.size() == 1,
                 "Rejected ships must not consume the real Gautama's startup latch");
-        makeRetryDue();
         live.alive = false;
         fixture.hullmod.advanceInCombat(live.ship, 0.1f);
         check(fixture.sound.cues.size() == 1,
-                "A dead Gautama must not dispatch the pending retry");
+                "A dead Gautama must not restart the track");
     }
 
     private static void checkAuthoredLaborMusicRemainsProtected() {
@@ -176,12 +168,6 @@ public final class GautamaMusicRegression {
                 "Campaign return must release Gautama music exactly once");
     }
 
-    private static void makeRetryDue() throws Exception {
-        Field due = BudaiMusic.class.getDeclaredField("verificationAtMillis");
-        due.setAccessible(true);
-        due.setLong(null, 0L);
-    }
-
     private static void check(boolean condition, String message) {
         WallResearchRegression.check(condition, message);
     }
@@ -193,6 +179,8 @@ public final class GautamaMusicRegression {
         final ScyllaBossHullmod hullmod = new ScyllaBossHullmod();
         final CombatEngineAPI engine = WallResearchRegression.mock(
                 CombatEngineAPI.class, (name, values) -> {
+                    // Deployment pauses the fragment renderer while the cue still runs.
+                    if (name.equals("isPaused")) return true;
                     if (name.equals("getCustomData")) return data;
                     if (name.equals("getShips")) return ships;
                     return null;

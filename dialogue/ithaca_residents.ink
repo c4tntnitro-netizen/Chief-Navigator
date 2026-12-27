@@ -12,11 +12,31 @@ VAR league_asked_attack = false
 VAR league_asked_future = false
 VAR league_crew_joined = false
 VAR ithaca_prototype_claimed = false
+VAR BorrowedNameCompleted = false // $global.shipTrophyGanEdenQuestStage == COMPLETED
 VAR kshaya_met = false
 VAR kshaya_asked_settling = false
 VAR kshaya_asked_past = false
 VAR kshaya_asked_future = false
 VAR kshaya_asked_sara = false
+
+// The commander tokens resolve to the selected contact. Only the successor gets this greeting.
+VAR successor_met = false
+=== spartan_successor ===
+{not successor_met:
+~ successor_met = true
+The officer at Kleon's desk rises to salute you.
+
+"I'm Commander $chiefNavigatorCommanderName. I was Captain Kleon's lieutenant. He was aboard the Breach Defense Station when we lost her."
+
+The officer sits down again.
+
+"I have the watch now. What can I do for you?"
+- else:
+Commander $chiefNavigatorCommanderLast returns your salute.
+
+"Go ahead, Captain."
+}
+-> kleon_hunts
 
 // Post-Labor V hunts start only after Menelaus's final debrief is committed.
 // These repeatable Kleon topics reveal each hunt location independently.
@@ -32,7 +52,7 @@ VAR kshaya_asked_sara = false
 
 === kleon_hunt_budai ===
 
-Kleon brings up Avici on his tactical slate.
+$chiefNavigatorCommanderLast brings up Avici on $chiefNavigatorCommanderPossessive tactical slate.
 
 "We've heard of some anomaly down galactic south. We'd appreciate it if you could check it out."
 
@@ -40,7 +60,7 @@ Kleon brings up Avici on his tactical slate.
 
 === kleon_hunt_ungaikyo ===
 
-Kleon marks Bouvo Olympus.
+$chiefNavigatorCommanderLast marks Bouvo Olympus.
 
 "Telemetry revealed what Gautama actually is. It's a web. The strands are just nanometers wide but they span light years. We think we've found the central processing unit of this web here in Bouvo Olympus. Destroy it, and put an end to this nightmare."
 
@@ -49,11 +69,11 @@ Kleon marks Bouvo Olympus.
 
 === kleon_prototype_offer ===
 
-Kleon turns his slate toward you. A familiar battleship hangs in one of Ithaca's construction berths, its armor now painted teal and navy.
+$chiefNavigatorCommanderLast turns $chiefNavigatorCommanderPossessive slate toward you. A familiar battleship hangs in one of Ithaca's construction berths, its armor now painted teal and navy.
 
 "SPN-17. The Onslaught from the forge hall. We've finished her trials."
 
-He brings up the armament schematic.
+$chiefNavigatorCommanderSubject brings up the armament schematic.
 
 "Two naval lasers in place of the thermal pulse cannons. She'll take the same battery upgrades you've brought us. Menelaus has authorized her transfer to your command."
 
@@ -63,7 +83,7 @@ He brings up the armament schematic.
 === kleon_prototype_received ===
 ~ ithaca_prototype_claimed = true
 
-Kleon countersigns the transfer and sends it to berth control.
+$chiefNavigatorCommanderLast countersigns the transfer and sends it to berth control.
 
 "She's yours, Captain. Let us know how the guns behave."
 
@@ -71,17 +91,307 @@ The Onslaught clears her construction berth. Docking instructions and the ship's
 
 -> kleon_hunts
 
+=== kleon_prototype_unavailable ===
+The transfer does not clear berth control. $chiefNavigatorCommanderLast closes the request.
+
+"I'll keep the authorization open. Come back when you're ready."
+
+-> kleon_hunts
+
 // Isa is listed only while her actual officer record is in the player's roster.
-// This private Ithaca menu has one topic; it has no upgrade side effects.
 === ithaca_isa ===
 
-+ [Discuss Ithaca's naval lasers.] -> ithaca_isa_upgrade
++ [Discuss Ithaca's naval lasers.] -> isa_laser
++ [Return to the comm directory.] -> END
 
-=== ithaca_isa_upgrade ===
 
-Isa's engineering skills adds an extra upgrade to ithaca's naval lasers. TODO
+=== isa_laser ===
 
--> ithaca_isa
+You've seen remarkably little of your chief engineer since your arrival at the Defense Macrocomplex. Every time your men disembark at FOB Ithaca, she practically fights to be the first one off the shuttle.
+
+Every now and then, in the course of your business about the installation, you hear the familiar voice of an exuberant young woman talking the ear off one of the base engineers, or catch a flash of red hair disappearing down yet another ventilation shaft.
+
+She's in heaven.
+
+Today, however, you've finally managed to catch her unawares. On your way back to the shuttle you happen upon a small figure slumped over one of the engineering consoles, fast asleep. An extensive inventory of spare parts scrolls slowly past her nose, one cheek resting upon the directional controls.
+
+* ["Isa?"] -> isa_laser_call
+* [Gently nudge her.] -> isa_laser_nudge
+* [Reach for a grease marker.] -> isa_hostile
+
+
+=== isa_laser_call ===
+
+"Mm?"
+
+The inventory continues its leisurely procession across the screen.
+
+"Five more minutes, Dad."
+
+* ["Isa."] -> isa_laser_call_2
+
+
+=== isa_laser_call_2 ===
+
+One eye opens, followed shortly thereafter by the other.
+
+"Captain!"
+
+Isa sits bolt upright.
+
+"How long have you been standing there?"
+
+-> isa_laser_awake
+
+
+=== isa_laser_nudge ===
+
+Isa stirs at your touch, makes a little noise of protest and settles herself rather more comfortably upon the console.
+
+The inventory begins to scroll in the opposite direction.
+
+* [Give her another nudge.] -> isa_laser_nudge_2
+
+
+=== isa_laser_nudge_2 ===
+
+"Alright, alright. I'm up."
+
+Isa rubs the sleep from her eyes with the heels of her hands. The directional controls have left a remarkably faithful impression of themselves upon her cheek.
+
+"Oh! Hey, Captain."
+
+She yawns enormously.
+
+-> isa_laser_awake
+
+
+=== isa_hostile ===
+
+You lean across the desk and help yourself to a grease marker. Slowly, carefully, you work the cap free.
+
+"Chief Engineer Leicester."
+
+A voice booms from somewhere overhead.
+
+"Hostile inbound."
+
+Isa's head comes up with a start.
+
+"Whuh?!"
+
+"Astern."
+
+She whirls about in her seat. Her eyes travel from your face to the uncapped grease marker in your hand.
+
+"Captain! Traitor!"
+
+* ["Strategos! Traitor!"] -> isa_hostile_traitor
+* ["Tsk."] -> isa_hostile_traitor
+* [Recap the marker.] -> isa_hostile_traitor
+
+
+=== isa_hostile_traitor ===
+
+"Domain law affords Chief Engineer Leicester certain protections against the abuse of authority."
+
+Isa sticks her tongue out at you.
+
+-> isa_laser_awake
+
+
+=== isa_laser_awake ===
+
+* ["What were you doing?"] -> isa_laser_reading
+* ["Bedtime reading?"] -> isa_laser_bedtime
+
+
+=== isa_laser_bedtime ===
+
+"Very funny."
+
+Isa makes a rather unsuccessful attempt to stifle another yawn.
+
+-> isa_laser_reading
+
+
+=== isa_laser_reading ===
+
+"Here, check this out."
+
+Isa scrolls back through several hundred entries in the inventory, occasionally overshooting her destination by a page or two.
+
+"Engineering logs. They've got the original documentation for practically every piece of machinery aboard this station."
+
+She brings up a particularly elaborate sectional drawing of one of the installation's enormous naval lasers. There are extensive handwritten annotations in the margins, several of which have spilled over into the adjoining diagrams.
+
+"Know how they compensate for thermal expansion in the focusing assembly?"
+
+* ["How?"] -> isa_laser_technical
+* ["I suspect I'm about to find out."] -> isa_laser_technical
+
+
+=== isa_laser_technical ===
+
+"They don't!"
+
+Isa grins.
+
+"The whole damn thing floats. See these little guys here?"
+
+She enlarges a section of the drawing. The little guys in question are, going by the accompanying scale, each approximately the size of a frigate.
+
+"Magnetic bearings. You could put a torpedo through half of these and she'd still hold a beam steady enough to shave with."
+
+-> isa_laser_upgrade
+
+
+=== isa_laser_upgrade ===
+
+"Anyways, look at this."
+
+Isa returns to the sectional drawing of the naval laser. A number of the original engineer's annotations have acquired annotations of their own, in a hand considerably more familiar to you.
+
+"See the secondary focusing assembly? That's to keep the beam coherent once it starts boiling off whatever you're shooting at."
+
+"Which is great and all, but look how much energy they're dumping into all that expanding plasma!"
+
+Isa indicates a little cluster of her own annotations.
+
+"Which got me thinking."
+
+* ["I take it you've got a better use for it?"] -> isa_laser_upgrade_2
+
+
+=== isa_laser_upgrade_2 ===
+
+"Heh."
+
+Isa brings up a recording of what appears to be a live firing exercise. A little procession of obsolete Domain target hulks sails across the display.
+
+"Watch."
+
+There is a brief flare of intolerable brilliance. A great lance of light impales the foremost of the vessels, plays about its hull for a fraction of a second, then does something quite peculiar.
+
+It forks.
+
+Great, crooked branches of incandescent light leap from the stricken vessel to its immediate neighbors. For an instant the little flotilla is joined together in a brilliant, flickering web of light.
+
+Then the firing ceases.
+
+The target hulks continue upon their appointed courses, shedding considerable quantities of molten metal.
+
+Isa is positively beaming.
+
+"Neat, huh?"
+
+* ["Since when do lasers do that?"] -> isa_laser_upgrade_4
+* ["I want one."] -> isa_laser_want_one
+
+
+=== isa_laser_upgrade_4 ===
+
+"About three hours ago."
+
+She consults the timestamp on the recording.
+
+"Four, actually."
+
+-> isa_laser_upgrade_5
+
+
+=== isa_laser_want_one ===
+
+"Sure. Get me a ship big enough."
+
+-> isa_laser_upgrade_5
+
+
+=== isa_laser_upgrade_5 ===
+
+Your TriPad announces the receipt of a revised set of specifications for FOB Ithaca's naval lasers, together with a rather extensive list of modifications to the associated fire control software.
+
+{BorrowedNameCompleted:
+    -> isa_laser_credit
+- else:
+    -> isa_laser_unknown
+}
+
+
+// A Borrowed Name completed.
+
+=== isa_laser_credit ===
+
+Something about the title page catches your eye.
+
+At the head of a very long list of contributing engineers is a familiar name.
+
+LEICESTER, ISAAC THOMAS
+
+Isa follows your gaze.
+
+"Thomas built this place, you know. One of his first big jobs."
+
+She takes up her stylus. There is a little space remaining at the foot of the document, beneath the signatures of several dozen engineers of the Domain Navy.
+
+Isa makes a final entry.
+
+LEICESTER, ISA
+
+"Hee. There."
+
+-> isa_laser_reward
+
+
+// A Borrowed Name incomplete or not yet started.
+
+=== isa_laser_unknown ===
+
+By the time you take your leave, Isa has discovered the maintenance documentation for the installation's main reactor complex.
+
+You suspect you'll be making the trip back to your flagship alone.
+
+"Her father built this place."
+
+The voice issues from your TriPad. A little blue spark has taken up residence in a corner of the display. Menelaus.
+
+* ["Isa's father?"] -> isa_laser_unknown_2
+
+
+=== isa_laser_unknown_2 ===
+
+"Yes."
+
+"Prior to my appointment as Strategos I was employed in the construction of this installation. I had the privilege of working under her father for a number of years."
+
+"He was our chief engineer."
+
+* ["Does she know?"] -> isa_laser_unknown_3
+
+
+=== isa_laser_unknown_3 ===
+
+"I have not told her. She will learn soon enough."
+
+* ["Learn what, Menelaus?"] -> isa_laser_unknown_4
+
+
+=== isa_laser_unknown_4 ===
+
+"That this great work of the Domain, for all its magnificence, was among the lesser of her father's accomplishments."
+
+-> isa_laser_reward
+
+
+=== isa_laser_reward ===
+
+// Recruitment grants the permanent upgrade. Continue returns to the comm directory.
+
+[Weapon upgraded: Naval Laser]
+
+[Beams now arc from their initial target to nearby enemy vessels.]
+
+* [Continue.] -> END
 
 # league victory
 === league_victory ===

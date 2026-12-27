@@ -1,11 +1,14 @@
 package chiefnavigator.quest;
 
+import com.fs.starfarer.api.Global;
 import chiefnavigator.abilities.SinniAmbushStanceAbility;
 import com.fs.starfarer.api.PluginPick;
 import com.fs.starfarer.api.campaign.BaseCampaignPlugin;
+import com.fs.starfarer.api.campaign.BattleAPI;
 import com.fs.starfarer.api.campaign.CampaignFleetAPI;
 import com.fs.starfarer.api.campaign.InteractionDialogPlugin;
 import com.fs.starfarer.api.campaign.LocationAPI;
+import com.fs.starfarer.api.campaign.ReputationActionResponsePlugin;
 import com.fs.starfarer.api.campaign.SectorEntityToken;
 import com.fs.starfarer.api.campaign.StarSystemAPI;
 import com.fs.starfarer.api.campaign.BattleCreationPlugin;
@@ -21,7 +24,35 @@ public final class TreadmillCampaignPlugin extends BaseCampaignPlugin {
     @Override public boolean isTransient() { return true; }
 
     @Override
+    public PluginPick<ReputationActionResponsePlugin> pickReputationActionResponsePlugin(
+            Object action, String factionId) {
+        if (!HegemonyExpeditionFaction.ID.equals(factionId)
+                && !PeregriniFleets.TEMPLATE_FACTION.equals(factionId)) return null;
+        return new PluginPick<>(new HefReputation(), PickPriority.MOD_SPECIFIC);
+    }
+
+    /**
+     * Battles that include one of Ithaca's wall bastions use vanilla's autoresolver with
+     * the bastion side always winning undamaged (see IthacaBastionAutoresolver).
+     * Vanilla supplies its own resolver at CORE_GENERAL; MOD_SPECIFIC outranks it.
+     */
+    @Override
+    public PluginPick<com.fs.starfarer.api.campaign.BattleAutoresolverPlugin>
+            pickBattleAutoresolverPlugin(com.fs.starfarer.api.campaign.BattleAPI battle) {
+        if (!IthacaBastionAutoresolver.involvesBastion(battle)) return null;
+        return new PluginPick<com.fs.starfarer.api.campaign.BattleAutoresolverPlugin>(
+                new IthacaBastionAutoresolver(battle), PickPriority.MOD_SPECIFIC);
+    }
+
+    @Override
     public PluginPick<InteractionDialogPlugin> pickInteractionDialogPlugin(SectorEntityToken target) {
+        if (target != null && GateHaulerDepot.ID.equals(target.getId())
+                && GateHaulerDepot.ID.equals(target.getCustomEntityType())) {
+            return new PluginPick<>(new GateHaulerDepotDialog(), PickPriority.MOD_SPECIFIC);
+        }
+        if (GateHaulerDepot.isHauler(target)) {
+            return new PluginPick<>(new GateHaulerDepotDialog.HaulerOrders(), PickPriority.MOD_SPECIFIC);
+        }
         // Retry a narrowly scoped duplicate-exit correction if a transition
         // or open jump dialog deferred it during load. Vanilla owns the UI.
         if (target instanceof com.fs.starfarer.api.campaign.JumpPointAPI
@@ -66,10 +97,17 @@ public final class TreadmillCampaignPlugin extends BaseCampaignPlugin {
                                 "ChiefNavigatorDronePatrol"),
                         PickPriority.HIGHEST);
             }
-            if (OdysseyStrandedFleetsScript.isHegemonyExpedition(enemy)) {
+            if (OdysseyStrandedFleetsScript.isHegemonyExpedition(enemy)
+                    && (OdysseyStrandedFleetsScript.HEGEMONY_FLEET_ID.equals(enemy.getId())
+                        || !HegemonyExpeditionFaction.isHostile())
+                    && !Global.getSector().getMemoryWithoutUpdate().getBoolean(HegemonyExpeditionQuest.DONE)) {
                 return new PluginPick<InteractionDialogPlugin>(
                         new HegemonyExpeditionInteraction(),
                         PickPriority.HIGHEST);
+            }
+            if (HefQShipRouteManager.isConvoy(enemy)) {
+                return new PluginPick<InteractionDialogPlugin>(
+                        new QShipInteractionDialog(), PickPriority.HIGHEST);
             }
             if (OdysseyStrandedFleetsScript.isRescueEscortCandidate(enemy)) {
                 return new PluginPick<InteractionDialogPlugin>(
@@ -152,16 +190,23 @@ public final class TreadmillCampaignPlugin extends BaseCampaignPlugin {
                                 && (player.isHostileTo(enemy) || enemy.isHostileTo(player))
                                 && SinniAmbushStanceAbility.isAmbushReady(player)), PickPriority.HIGHEST);
             }
-            if (player != null && (player.isHostileTo(enemy) || enemy.isHostileTo(player))
-                    && SinniAmbushStanceAbility.isAmbushReady(player)) {
-                FleetInteractionDialogPluginImpl.FIDConfig config =
-                        new FleetInteractionDialogPluginImpl.FIDConfig();
-                config.alwaysPursue = true;
-                config.firstTimeEngageOptionText = "Spring the ambush";
-                return new PluginPick<InteractionDialogPlugin>(
-                        new FleetInteractionDialogPluginImpl(config),
-                        PickPriority.HIGHEST);
+            boolean ambush = player != null && (player.isHostileTo(enemy) || enemy.isHostileTo(player))
+                    && SinniAmbushStanceAbility.isAmbushReady(player);
+            boolean avi = HefAviFleet.isTaskForce(enemy);
+            if (avi || ambush) {
+                FleetInteractionDialogPluginImpl.FIDConfig config = null;
+                if (ambush) {
+                    config = new FleetInteractionDialogPluginImpl.FIDConfig();
+                    config.alwaysPursue = true;
+                    config.firstTimeEngageOptionText = "Spring the ambush";
+                }
+                return new PluginPick<InteractionDialogPlugin>(avi ? new HefAviInteraction(config)
+                        : new FleetInteractionDialogPluginImpl(config), PickPriority.HIGHEST);
             }
+        }
+        if (TroyAnchorageSiege.isBeacon(target)) {
+            return new PluginPick<InteractionDialogPlugin>(
+                    new TroyBeaconInteraction(), PickPriority.HIGHEST);
         }
         if (TroyArrivalScript.isDepartureStation(target)) {
             return new PluginPick<InteractionDialogPlugin>(
@@ -186,6 +231,20 @@ public final class TreadmillCampaignPlugin extends BaseCampaignPlugin {
             return new PluginPick<InteractionDialogPlugin>(
                     new RuleBasedInteractionDialogPluginImpl(
                             "ChiefNavigatorDevouredRing"),
+                    PickPriority.HIGHEST);
+        }
+        // HEF supply depots and the Pagasae shipyard and cryosleeper.
+        if (HegemonyExpeditionSites.isSite(target)) {
+            return new PluginPick<InteractionDialogPlugin>(
+                    new RuleBasedInteractionDialogPluginImpl(
+                            "ChiefNavigatorHefSite"),
+                    PickPriority.HIGHEST);
+        }
+        // The occupied forward base: donate for passage or fight its Star Fortress.
+        if (HegemonyBaseInteraction.isActiveBase(target)) {
+            return new PluginPick<InteractionDialogPlugin>(
+                    new RuleBasedInteractionDialogPluginImpl(
+                            "ChiefNavigatorHegemonyBase"),
                     PickPriority.HIGHEST);
         }
         if (OdysseyExpanseSystem.isDomainDerelictBattlestation(target)) {
@@ -234,6 +293,7 @@ public final class TreadmillCampaignPlugin extends BaseCampaignPlugin {
 
     @Override
     public PluginPick<BattleCreationPlugin> pickBattleCreationPlugin(SectorEntityToken opponent) {
+        NavigatorMusic.prepareBattle(opponent);
         if (OdysseyPredatorScript.isUngaikyoRematchBattle(opponent)) {
             return new PluginPick<BattleCreationPlugin>(
                     new GautamaFinalRematchBattleCreationPlugin(),
@@ -279,6 +339,12 @@ public final class TreadmillCampaignPlugin extends BaseCampaignPlugin {
         }
         if (opponent != null && opponent.getMemoryWithoutUpdate().getBoolean(TroyArrivalScript.DEFENSE_MARKER)) {
             return new PluginPick<BattleCreationPlugin>(new IthacaBattleCreationPlugin(), PickPriority.HIGHEST);
+        }
+        BattleAPI battle = HefBattleReinforcements.battleOf(opponent);
+        boolean cambra = HefBattleReinforcements.isCambraBattle(battle);
+        if (cambra) {
+            return new PluginPick<BattleCreationPlugin>(
+                    new HefArmadaBattleCreationPlugin(cambra), PickPriority.MOD_SPECIFIC);
         }
         return null;
     }

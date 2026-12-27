@@ -14,6 +14,7 @@ import com.fs.starfarer.api.impl.combat.threat.RoilingSwarmEffect;
 import com.fs.starfarer.api.impl.combat.threat.FragmentSwarmHullmod;
 import com.fs.starfarer.api.impl.combat.threat.SwarmLauncherEffect;
 import com.fs.starfarer.api.impl.combat.threat.ThreatHullmod;
+import com.fs.starfarer.api.ui.TooltipMakerAPI;
 import com.fs.starfarer.api.util.Misc;
 import org.lwjgl.util.vector.Vector2f;
 
@@ -26,7 +27,6 @@ public final class StarvingThreatHullmod extends ThreatHullmod {
 
     private static final String ATTACK_SWARMS_RELEASED_KEY =
             "chief_navigator_starving_attack_swarms_released";
-    private static final float MANEUVERABILITY_MULT = 5f;
     private static final float HULL_MULT = 0.67f;
     private static final float ARMOR_BONUS_PERCENT = 15f;
     private static final float SENSOR_PROFILE_BONUS_PERCENT = 200f;
@@ -61,10 +61,6 @@ public final class StarvingThreatHullmod extends ThreatHullmod {
                     .modifyMult(id, HIVE_UNIT_SWARM_SIZE_MULT);
         }
         applyRavenousSensorProfile(stats.getSensorProfile(), id);
-        stats.getAcceleration().modifyMult(id, MANEUVERABILITY_MULT);
-        stats.getDeceleration().modifyMult(id, MANEUVERABILITY_MULT);
-        stats.getMaxTurnRate().modifyMult(id, MANEUVERABILITY_MULT);
-        stats.getTurnAcceleration().modifyMult(id, MANEUVERABILITY_MULT);
         stats.getHullBonus().modifyMult(id, HULL_MULT);
         stats.getArmorBonus().modifyPercent(id, ARMOR_BONUS_PERCENT);
         stats.getSuppliesToRecover().modifyMult(id, 0f);
@@ -204,17 +200,38 @@ public final class StarvingThreatHullmod extends ThreatHullmod {
         return 0f;
     }
 
+    @Override
+    public void addPostDescriptionSection(TooltipMakerAPI tooltip, ShipAPI.HullSize hullSize,
+                                          ShipAPI ship, float width, boolean isForModSpec) {
+        java.awt.Color highlight = Misc.getHighlightColor();
+        tooltip.addPara("Hull integrity reduced by %s. Armor increased by %s. Maneuverability is unchanged.",
+                10f, highlight, Math.round((1f - HULL_MULT) * 100f) + "%", Math.round(ARMOR_BONUS_PERCENT) + "%");
+        tooltip.addPara("Sensor profile increased by %s.", 3f, highlight,
+                Math.round(SENSOR_PROFILE_BONUS_PERCENT) + "%");
+        ShipAPI.HullSize size = ship == null ? hullSize : ship.getHullSize();
+        if (size == null || isForModSpec) {
+            tooltip.addPara("On destruction, frigates release %s attack swarms, destroyers %s, cruisers %s and Fabricators %s.",
+                    10f, highlight, String.valueOf(getAttackSwarmCount(ShipAPI.HullSize.FRIGATE)),
+                    String.valueOf(getAttackSwarmCount(ShipAPI.HullSize.DESTROYER)),
+                    String.valueOf(getAttackSwarmCount(ShipAPI.HullSize.CRUISER)),
+                    String.valueOf(getAttackSwarmCount(ShipAPI.HullSize.CAPITAL_SHIP)));
+        } else {
+            tooltip.addPara("Releases %s attack swarms on destruction.", 10f, highlight,
+                    String.valueOf(getAttackSwarmCount(size)));
+        }
+        tooltip.addPara("Weapons and missiles have maximum targeting accuracy. Enemy ECM effects are reduced by %s.",
+                10f, highlight, Math.round((1f - EW_PENALTY_MULT) * 100f) + "%");
+        tooltip.addPara("Weapon and engine damage taken is reduced by %s. EMP damage taken is reduced by %s. "
+                + "Functional weapons and engines can be repaired under fire.", 3f, highlight,
+                Math.round((1f - MODULE_DAMAGE_TAKEN_MULT) * 100f) + "%",
+                Math.round((1f - EMP_DAMAGE_TAKEN_MULT) * 100f) + "%");
+    }
+
     private static int getAttackSwarmCount(ShipAPI.HullSize hullSize) {
-        if (hullSize == ShipAPI.HullSize.CAPITAL_SHIP) {
-            return 5;
-        }
-        if (hullSize == ShipAPI.HullSize.CRUISER) {
-            return 3;
-        }
-        if (hullSize == ShipAPI.HullSize.DESTROYER) {
-            return 2;
-        }
-        return 1;
+        if (hullSize == ShipAPI.HullSize.CAPITAL_SHIP) return 10;
+        if (hullSize == ShipAPI.HullSize.CRUISER) return 6;
+        if (hullSize == ShipAPI.HullSize.DESTROYER) return 4;
+        return 2;
     }
 
     private static void releaseAttackSwarms(

@@ -1,9 +1,11 @@
 package chiefnavigator.quest;
 
+import chiefnavigator.config.ChiefNavigatorSettings;
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.GameState;
 import com.fs.starfarer.api.SoundPlayerAPI;
 import com.fs.starfarer.api.campaign.StarSystemAPI;
+import com.fs.starfarer.api.combat.CombatEngineAPI;
 import com.fs.starfarer.api.impl.MusicPlayerPluginImpl;
 
 /** Owns Labor V's campaign, perimeter-combat, and center-breach cues. */
@@ -18,10 +20,7 @@ public final class FinalLaborMusic {
             "chief_navigator_final_labor_perimeter";
     public static final String FINAL_FIGHT_ID =
             "chief_navigator_final_labor_fight";
-    private static final long RETRY_DELAY_MILLIS = 2500L;
     private static String lastRequestedId;
-    private static String verificationId;
-    private static long verificationAtMillis;
     private static boolean ownsMusic;
     private static boolean combatOverrideActive;
 
@@ -29,6 +28,7 @@ public final class FinalLaborMusic {
 
     /** Starts the looping instrumental between Labor V battles. */
     public static void playMissionStart() {
+        if (!ChiefNavigatorSettings.isCustomMusicEnabled()) return;
         ensureMissionLocationMusic();
         SoundPlayerAPI soundPlayer = Global.getSoundPlayer();
         if (soundPlayer != null) {
@@ -37,23 +37,25 @@ public final class FinalLaborMusic {
         }
         ownsMusic = true;
         lastRequestedId = MISSION_START_ID;
-        verificationId = null;
-        verificationAtMillis = 0L;
         combatOverrideActive = false;
     }
 
     /** Starts Abyssal Rhapsody for Scylla, Siren, and Cyclops combat. */
     public static void playPerimeterFight() {
-        play(PERIMETER_FIGHT_ID, true, "perimeter fight", true);
+        play(PERIMETER_FIGHT_ID, "perimeter fight");
     }
 
     /** Replaces battle music with the vocal version for the center breach. */
     public static void playFinalFight() {
-        play(FINAL_FIGHT_ID, true, "center fight", true);
+        play(FINAL_FIGHT_ID, "center fight");
     }
 
-    /** Repairs a campaign-transition request that the audio thread discarded. */
+    /** Switches between the native location track and perimeter combat. */
     public static void maintainMissionMusic() {
+        if (!ChiefNavigatorSettings.isCustomMusicEnabled()) {
+            if (ownsMusic) releaseMissionMusic();
+            return;
+        }
         ensureMissionLocationMusic();
         if (Global.getCurrentState() == GameState.CAMPAIGN) {
             if (combatOverrideActive) {
@@ -66,24 +68,53 @@ public final class FinalLaborMusic {
             }
             ownsMusic = true;
             lastRequestedId = MISSION_START_ID;
-            verificationId = null;
-            verificationAtMillis = 0L;
             return;
         }
-        play(PERIMETER_FIGHT_ID, true, "perimeter keeper", false);
+        playPerimeterFight();
     }
 
-    /** Repairs an early combat-loading request without restarting a live track. */
+    /** Starts the cue if the sound player was unavailable during battle setup. */
     public static void maintainFinalFightMusic() {
-        play(FINAL_FIGHT_ID, true, "center-fight keeper", false);
+        playFinalFight();
+    }
+
+    /** Each Heavenly Strike engagement gets its own start and one recovery from a lost stream. */
+    static final class CenterCue {
+        private boolean requested, playing, retried;
+        private float checkIn;
+
+        void advance(CombatEngineAPI engine, float amount) {
+            if (retried || amount <= 0f || engine.isPaused() || engine.isCombatOver()) return;
+            if (requested && (checkIn -= amount) > 0f) return;
+            var ui = engine.getCombatUI();
+            if (ui == null || ui.isShowingDeploymentDialog() || ui.isShowingCommandUI()
+                    || engine.getTotalElapsedTime(false) <= 0f) return;
+            if (!requested && (engine.getPlayerShip() == null || !engine.isEntityInPlay(engine.getPlayerShip()))) return;
+            if (!ChiefNavigatorSettings.isCustomMusicEnabled()) return;
+            SoundPlayerAPI audio = Global.getSoundPlayer();
+            if (audio == null) return;
+            if (requested) {
+                checkIn = 1f;
+                // A delayed transition can stop the stream after the request succeeded.
+                // Never restart a playing song or overwrite a different cue.
+                if (playing && (!FINAL_FIGHT_ID.equals(lastRequestedId)
+                        || !"nothing".equals(audio.getCurrentMusicId()))) return;
+                retried = true;
+            }
+            // The per-engagement guard supersedes any id cached by a previous fight.
+            requested = true;
+            playing = request(audio, FINAL_FIGHT_ID, "center fight");
+            checkIn = 3f;
+        }
     }
 
     /** Returns campaign music ownership when Labor V is no longer active. */
     public static void releaseMissionMusic() {
+        if (ChiefNavigatorSettings.isCustomMusicEnabled()) clearMissionLocationMusic();
+        if (!ownsMusic) return;
         SoundPlayerAPI soundPlayer = Global.getSoundPlayer();
-        clearMissionLocationMusic();
-        if (soundPlayer == null || !ownsMusic) return;
         try {
+            if (soundPlayer == null) return;
             if (combatOverrideActive) soundPlayer.pauseCustomMusic();
             soundPlayer.setSuspendDefaultMusicPlayback(false);
             soundPlayer.restartCurrentMusic();
@@ -93,8 +124,6 @@ public final class FinalLaborMusic {
         } finally {
             ownsMusic = false;
             lastRequestedId = null;
-            verificationId = null;
-            verificationAtMillis = 0L;
             combatOverrideActive = false;
         }
     }
@@ -111,53 +140,30 @@ public final class FinalLaborMusic {
         ownsMusic = false;
         combatOverrideActive = false;
         lastRequestedId = null;
-        verificationId = null;
-        verificationAtMillis = 0L;
     }
 
-    private static void play(
-            String musicId, boolean loop, String cue, boolean forceRequest) {
+    private static void play(String musicId, String cue) {
+        if (musicId.equals(lastRequestedId) || !ChiefNavigatorSettings.isCustomMusicEnabled()) return;
         SoundPlayerAPI soundPlayer = Global.getSoundPlayer();
-        if (soundPlayer == null) return;
-        try {
-            long now = System.currentTimeMillis();
-            if (forceRequest || !musicId.equals(lastRequestedId)) {
-                request(soundPlayer, musicId, loop, cue);
-                verificationId = musicId;
-                verificationAtMillis = now + RETRY_DELAY_MILLIS;
-                return;
-            }
-            if (!musicId.equals(verificationId)
-                    || now < verificationAtMillis) return;
+        if (soundPlayer != null) request(soundPlayer, musicId, cue);
+    }
 
-            // getCurrentMusicId() reports the underlying vanilla state for
-            // custom streams. Retry once after combat loading, not forever.
-            verificationId = null;
-            verificationAtMillis = 0L;
-            request(soundPlayer, musicId, loop,
-                    cue + " delayed startup retry");
+    private static boolean request(SoundPlayerAPI soundPlayer, String musicId, String cue) {
+        try {
+            soundPlayer.setSuspendDefaultMusicPlayback(true);
+            soundPlayer.playCustomMusic(1, 1, musicId, true);
+            ownsMusic = true;
+            combatOverrideActive = true;
+            lastRequestedId = musicId;
+            Global.getLogger(FinalLaborMusic.class).info(
+                    "Labor V music cue requested: " + cue + ", id=" + musicId + ", loop=true");
+            return true;
         } catch (RuntimeException ex) {
             Global.getLogger(FinalLaborMusic.class).error(
                     "Could not start Labor V music cue " + cue
                             + " (" + musicId + ")", ex);
+            return false;
         }
-    }
-
-    private static void request(
-            SoundPlayerAPI soundPlayer,
-            String musicId,
-            boolean loop,
-            String cue) {
-        // Vanilla campaign music otherwise remains eligible to immediately
-        // replace a custom stream, especially during dialog transitions.
-        soundPlayer.setSuspendDefaultMusicPlayback(true);
-        soundPlayer.playCustomMusic(1, 1, musicId, loop);
-        ownsMusic = true;
-        combatOverrideActive = true;
-        lastRequestedId = musicId;
-        Global.getLogger(FinalLaborMusic.class).info(
-                "Labor V music cue requested: " + cue
-                        + ", id=" + musicId + ", loop=" + loop);
     }
 
     private static void ensureMissionLocationMusic() {

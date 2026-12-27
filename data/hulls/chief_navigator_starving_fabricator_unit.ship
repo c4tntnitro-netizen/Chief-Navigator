@@ -155,7 +155,7 @@
   ],
   "engineSlots": [
     {
-      "location": [-91.5, 94.5],
+      "location": [-41, 92],
       "length": 64,
       "width": 20,
       "angle": 148,
@@ -163,7 +163,7 @@
       "style": "THREAT"
     },
     {
-      "location": [-105, 81],
+      "location": [-55, 73],
       "length": 90,
       "width": 20,
       "angle": 166.5,
@@ -171,7 +171,7 @@
       "style": "THREAT"
     },
     {
-      "location": [-124, -97],
+      "location": [-110, -92],
       "length": 64,
       "width": 20,
       "angle": 185,
@@ -179,7 +179,7 @@
       "style": "THREAT"
     },
     {
-      "location": [-111, -112],
+      "location": [-82, -113],
       "length": 64,
       "width": 20,
       "angle": 205,
@@ -187,7 +187,7 @@
       "style": "THREAT"
     },
     {
-      "location": [-85.5, 29],
+      "location": [-82, 33],
       "length": 120,
       "width": 30,
       "angle": 180,
@@ -195,7 +195,7 @@
       "style": "THREAT"
     },
     {
-      "location": [-129, -30],
+      "location": [-116, -43],
       "length": 120,
       "width": 30,
       "angle": 180,
@@ -203,7 +203,7 @@
       "style": "THREAT"
     },
     {
-      "location": [-124, -19],
+      "location": [-102, -29],
       "length": 100,
       "width": 30,
       "angle": 180,
@@ -211,7 +211,7 @@
       "style": "THREAT"
     },
     {
-      "location": [-77, 19],
+      "location": [-72, 16],
       "length": 100,
       "width": 30,
       "angle": 180,
@@ -219,7 +219,7 @@
       "style": "THREAT"
     },
     {
-      "location": [-97.5, 40.5],
+      "location": [-73, 47],
       "length": 76,
       "width": 20,
       "angle": 175,
@@ -227,7 +227,7 @@
       "style": "THREAT"
     },
     {
-      "location": [-122, -45],
+      "location": [-107, -56],
       "length": 76,
       "width": 20,
       "angle": 185,
@@ -235,7 +235,7 @@
       "style": "THREAT"
     },
     {
-      "location": [-108, 75],
+      "location": [-73, 61],
       "length": 64,
       "width": 20,
       "angle": 180,
@@ -243,7 +243,7 @@
       "style": "THREAT"
     },
     {
-      "location": [-98.5, 87],
+      "location": [-48, 84],
       "length": 64,
       "width": 20,
       "angle": 153.5,
@@ -251,7 +251,7 @@
       "style": "THREAT"
     },
     {
-      "location": [-130, -84],
+      "location": [-104, -82],
       "length": 90,
       "width": 20,
       "angle": 180,
@@ -259,7 +259,7 @@
       "style": "THREAT"
     },
     {
-      "location": [-115, -105],
+      "location": [-103, -102],
       "length": 64,
       "width": 20,
       "angle": 195,

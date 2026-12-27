@@ -60,6 +60,8 @@ public final class ChiefNavigatorPeopleCMD extends BaseCommandPlugin {
                 person = Global.getSector().getPlayerPerson();
             } else if ("sara".equals(role)) {
                 person = saraPortrait();
+            } else if ("avi".equals(role)) {
+                person = aviPortrait();
             } else if ("isa".equals(role)) {
                 person = BudaiSalvageDialogPlugin.createIsaPortrait();
             } else if ("contact".equals(role)) {
@@ -80,6 +82,18 @@ public final class ChiefNavigatorPeopleCMD extends BaseCommandPlugin {
             ConversationPortraits.show(dialog, cast);
         }
         return true;
+    }
+
+    /** Muratani Avi's page-local display identity; never a contact or saved person. */
+    private static PersonAPI aviPortrait() {
+        PersonAPI avi = Global.getFactory().createPerson();
+        avi.setId("chief_navigator_muratani_avi");
+        avi.setName(new FullName("Muratani", "Avi", FullName.Gender.FEMALE));
+        avi.setGender(FullName.Gender.FEMALE);
+        avi.setPortraitSprite(Global.getSettings().getSpriteName(
+                "characters", "chief_navigator_muratani_avi"));
+        avi.setFaction(Factions.HEGEMONY);
+        return avi;
     }
 
     /** A page-local display identity, never an officer, contact, or saved person. */

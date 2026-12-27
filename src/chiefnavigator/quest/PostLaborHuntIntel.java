@@ -6,7 +6,6 @@ import com.fs.starfarer.api.campaign.StarSystemAPI;
 import com.fs.starfarer.api.campaign.TextPanelAPI;
 import com.fs.starfarer.api.campaign.comm.IntelInfoPlugin;
 import com.fs.starfarer.api.campaign.rules.MemoryAPI;
-import com.fs.starfarer.api.characters.PersonAPI;
 import com.fs.starfarer.api.impl.campaign.ids.Tags;
 import com.fs.starfarer.api.impl.campaign.intel.BaseIntelPlugin;
 import com.fs.starfarer.api.ui.SectorMapAPI;
@@ -88,13 +87,6 @@ public final class PostLaborHuntIntel extends BaseIntelPlugin {
         return true;
     }
 
-    public static boolean isKleon(PersonAPI person) {
-        return person != null
-                && FobIthacaContacts.SPARTAN_CAPTAIN_PERSON_ID.equals(person.getId())
-                && person.getMemoryWithoutUpdate().getBoolean(
-                        FobIthacaContacts.SPARTAN_CAPTAIN_MARKER);
-    }
-
     private static PostLaborHuntIntel findActive(Target target) {
         for (IntelInfoPlugin item : new ArrayList<IntelInfoPlugin>(
                 Global.getSector().getIntelManager().getIntel(PostLaborHuntIntel.class))) {
@@ -120,7 +112,7 @@ public final class PostLaborHuntIntel extends BaseIntelPlugin {
         } else if (!briefed) {
             info.addPara("Speak to %s in %s's comm directory to learn where to find %s, "
                     + "then destroy the target.", 10f, Misc.getTextColor(),
-                    Misc.getHighlightColor(), "Captain Aias Kleon", "FOB Ithaca", target.name);
+                    Misc.getHighlightColor(), FobIthacaContacts.commanderName(), "FOB Ithaca", target.name);
         } else {
             info.addPara("Destroy %s in %s.", 10f, Misc.getTextColor(),
                     Misc.getHighlightColor(), target.name, target.systemName);
@@ -160,12 +152,12 @@ public final class PostLaborHuntIntel extends BaseIntelPlugin {
 
     @Override
     public String getIcon() {
-        return Global.getSettings().getSpriteName("characters", "chief_navigator_spartan_officer");
+        return FobIthacaContacts.commanderPortrait();
     }
 
     private String status() {
         if (completed || target.defeated()) return "Target destroyed";
         return briefed ? "Destroy " + target.name + " in " + target.systemName
-                : "Speak to Captain Aias Kleon at FOB Ithaca";
+                : "Speak to " + FobIthacaContacts.commanderName() + " at FOB Ithaca";
     }
 }

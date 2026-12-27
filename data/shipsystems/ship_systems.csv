@@ -8,3 +8,5 @@ Banshee's Scream,chief_navigator_avici_banshee_jump,0,0,0,0,0,0,0,1,25,0.3,10,0.
 Forced Reality,chief_navigator_avici_hunter_domain,0,0,0,0,0,0,0,1,20,0.4,12,0.5,24,false,false,false,false,false,false,false,false,false,false,false,"buff, domain, shrouded",graphics/icons/hullsys/high_energy_focus.png
 Exodus Plague,chief_navigator_exodus_plague,0,,,0,,,,,,1,5,0,20,,,,,,,,,,,,offensive,graphics/icons/hullsys/construction_swarm.png
 Fabricate Threat Units,chief_navigator_threatxus_fabrication,0,,,0,,,,,,2,1,0,25,,,,,,,,,,,,offensive,graphics/icons/hullsys/construction_swarm.png
+Command Arc,chief_navigator_command_arc,,,,,,,,,,1,,0.1,10,,,,,,,,,,,,"offensive, defensive",graphics/icons/hullsys/energy_lash.png
+Silent Flight,chief_navigator_silent_flight,,,,,,,,,,0.4,0.2,0.4,32,,,,,,,,,TRUE,,,"movement, defensive",graphics/icons/hullsys/phase_cloak.png

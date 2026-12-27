@@ -5,6 +5,12 @@ Original project code and original procedural effects are covered by the
 their owners' terms; see [Third-party materials](../../THIRD_PARTY_NOTICES.md)
 and the complete [README music credits](../../README.md#music-credits).
 
+`superior_data_loading.wav` plays during the Orion Knot Superior chart reveal.
+The Audio Horizon SFX created [Loading Data and Bits / HQ Tech Sound FX](https://www.youtube.com/watch?v=DWwCeXYjPqM)
+and describes the sound effect as royalty-free with unrestricted use. The full
+recording was decoded from stereo Opus to 48 kHz, 16-bit stereo PCM for the game.
+It contains 1,339,142 frames at the original speed. The game sets playback volume.
+
 `omega_time_freeze.wav` and `omega_time_freeze_charge.wav` are original,
 procedurally synthesized effects. They contain no recordings, samples, or other
 third-party audio. The reproducible source is
@@ -150,3 +156,15 @@ ffmpeg -n -i sounds/chief_navigator/budai_enrage_screech.mp3 -vn -c:a pcm_s16le 
 The provenance and license for `naval_gun_load.wav` and `naval_gun_fire.wav`
 have likewise not been recorded. This project does not assert ownership or
 grant MIT rights to those supplied recordings.
+
+`sounds/music/chief_navigator_lappy_world_eclipse.ogg` is **World Eclipse** by
+**Lappy**. Task Force Peregrinus fleet battles, the defense of Cambra Peregrini,
+and transverse jump-ins use the `chief_navigator_peregrini_battle` cue.
+`sounds.json` sets its volume to 1.1. The first four seconds are 13% louder
+than the rest of the recording. The original YouTube audio is kept in
+`sounds/music/source`. The full recording was
+converted to Ogg Vorbis without trimming. Chief Navigator does not claim
+ownership of the composition or recording, or a blanket redistribution license.
+
+- Credit: Music by Lappy
+- Source: https://www.youtube.com/watch?v=Ut41wj7buXo
