@@ -201,6 +201,7 @@ public final class CustomMusicRegression {
                 "Restore the correct pre-debrief playlist");
         // Re-engage a saved Cambra garrison and stop at the handoff to the fleet dialog.
         opponent.set(COMBAT_MUSIC_SET_MEM_KEY, "chief_navigator_lappy_world_eclipse");
+        campaign.set(HefWarIntel.LURE_READY, true);
         Memory station = new Memory();
         station.set(HegemonyExpeditionSites.MANNED_KEY, true);
         station.set(HefSiteDefense.DEFENDERS, enemy);

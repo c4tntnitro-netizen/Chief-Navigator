@@ -197,8 +197,13 @@ public final class StarvingWeaponLoadoutRegression {
         }
         for (String row : read(Path.of("data/weapons/weapon_data.csv")).split("\\R")) {
             String id = secondCsvField(row);
+            check(!id.startsWith(RETIRED_PREFIX), "Retired weapon registered: " + id);
             check(id.equals("id") || id.isEmpty() || !stockIds.contains(id),
                     "Chief Navigator must not override native weapon statistics: " + id);
+        }
+        try (Stream<Path> paths = Files.walk(Path.of("data/weapons"))) {
+            check(paths.noneMatch(p -> p.getFileName().toString().startsWith(RETIRED_PREFIX)),
+                    "Retired weapon or projectile specifications remain");
         }
         String generator = read(Path.of("tools/generate_starving_threat_hulls.ps1"));
         check(!generator.contains(RETIRED_PREFIX) && !generator.contains("$starvingWeapons"),

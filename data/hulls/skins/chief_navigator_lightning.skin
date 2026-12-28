@@ -9,6 +9,8 @@
   "tags": [
     "no_dealer",
     "no_autofit",
-    "no_bp_drop"
+    "no_bp_drop",
+    "restricted",
+    "no_sell"
   ]
 }

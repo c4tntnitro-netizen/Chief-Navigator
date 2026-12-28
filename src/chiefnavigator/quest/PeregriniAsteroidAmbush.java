@@ -23,6 +23,9 @@ public final class PeregriniAsteroidAmbush extends BaseEveryFrameCombatPlugin {
     static final int MAX_ROCKS = 3;
     static final int MIN_RANGE = 650;
     static final int MAX_RANGE = 1100;
+    // The four standard combat asteroids roll radii of 7-9, 12-16, 17-23 and 28-37.
+    private static final float MEDIUM_RADIUS = 10f;
+    private static final float LARGE_RADIUS = 25f;
     private static final float SCAN_INTERVAL = 0.5f;
     private static final float TORPEDO_DELAY = 2f;
     private static final Color FLASH = new Color(255, 188, 95);
@@ -117,16 +120,13 @@ public final class PeregriniAsteroidAmbush extends BaseEveryFrameCombatPlugin {
             }
         }
         if (rock != null) {
-            // Moving clear, phasing or destroying the launcher spoils its second shot.
+            // Only a HIMARS launcher keeps its target for a second wave.
             if (source != null && usable(rock)
                     && eligible(target, 0) && engine.isEntityInPlay(target)
                     && inRange(rock, target, 250f, 1200f)) {
-                firePair(source, "atropos", "atropos_fire");
+                fire(source, "atropos", "atropos_fire", 2, "HIMARS torpedoes!");
             }
-            rock = null;
-            target = null;
-            if (spent.size() >= MAX_ROCKS) engine.removePlugin(this);
-            else wait = 2f + random.nextFloat() * 2f;
+            finishLauncher();
             return;
         }
         if (source == null) return;
@@ -146,8 +146,25 @@ public final class PeregriniAsteroidAmbush extends BaseEveryFrameCombatPlugin {
         }
         if (rock == null) return;
         spent.add(rock);
-        firePair(source, "sabot", "sabot_srm_fire");
-        wait = TORPEDO_DELAY;
+        float radius = rock.getCollisionRadius();
+        if (radius >= LARGE_RADIUS) {
+            fire(source, "sabot", "sabot_srm_fire", 2, "HIMARS launch!");
+            wait = TORPEDO_DELAY;
+            return;
+        }
+        if (radius >= MEDIUM_RADIUS) {
+            fire(source, "atropos", "atropos_fire", 2, "Twin torpedo launch!");
+        } else {
+            fire(source, "atropos", "atropos_fire", 1, "MANPADs launch!");
+        }
+        finishLauncher();
+    }
+
+    private void finishLauncher() {
+        rock = null;
+        target = null;
+        if (spent.size() >= MAX_ROCKS) engine.removePlugin(this);
+        else wait = 2f + random.nextFloat() * 2f;
     }
 
     private static boolean eligible(ShipAPI ship, int owner) {
@@ -181,17 +198,18 @@ public final class PeregriniAsteroidAmbush extends BaseEveryFrameCombatPlugin {
                 && engine.isEntityInPlay(asteroid);
     }
 
-    private void firePair(ShipAPI source, String weapon, String sound) {
+    private void fire(ShipAPI source, String weapon, String sound, int count, String label) {
         Vector2f aim = Vector2f.sub(target.getLocation(), rock.getLocation(), null);
         float facing = (float) Math.toDegrees(Math.atan2(aim.y, aim.x));
         aim.normalise();
-        // Start beyond the asteroid and the missile's collision circle, on separate rails.
+        // Start beyond the asteroid and the missile's collision circle.
         float radius = rock.getCollisionRadius() + 22f;
         Vector2f origin = new Vector2f(rock.getLocation().x + aim.x * radius,
                 rock.getLocation().y + aim.y * radius);
         Vector2f velocity = new Vector2f(rock.getVelocity());
         boolean launched = false;
-        for (int side = -1; side <= 1; side += 2) {
+        // A single torpedo fires down the center. Paired shots use opposite rails.
+        for (int side = 1 - count; side < count; side += 2) {
             Vector2f muzzle = new Vector2f(origin.x - side * aim.y * 18f, origin.y + side * aim.x * 18f);
             CombatEntityAPI missile = engine.spawnProjectile(source, null, weapon, muzzle,
                     facing + side * 4f, new Vector2f(velocity));
@@ -205,14 +223,14 @@ public final class PeregriniAsteroidAmbush extends BaseEveryFrameCombatPlugin {
         engine.addHitParticle(origin, velocity, 95f, 1f, 0.24f, FLASH);
         engine.addSmokeParticle(origin, velocity, 85f, 0.65f, 1.3f, DUST);
         if (Global.getSoundPlayer() != null) Global.getSoundPlayer().playSound(sound, 1f, 1f, origin, velocity);
-        announceLaunch("sabot".equals(weapon));
+        announceLaunch(label);
     }
 
-    private void announceLaunch(boolean sabot) {
+    private void announceLaunch(String message) {
         try {
             Vector2f label = new Vector2f(rock.getLocation());
             label.y += rock.getCollisionRadius() + 16f;
-            engine.addFloatingTextAlways(label, sabot ? "MANPADs launch!" : "Launch detected!",
+            engine.addFloatingTextAlways(label, message,
                     20f, FLASH, rock, 0f, 0f, 0.45f, 0.5f, 0.45f, 1f);
         } catch (RuntimeException | LinkageError failure) {
             Global.getLogger(PeregriniAsteroidAmbush.class).warn("Could not show asteroid launch warning", failure);

@@ -36,8 +36,8 @@ public final class BudaiWeaponIsolationRegression {
     }
 
     private static Map<String, JSONObject> nativeWeaponRows() throws Exception {
-        JSONArray rows = (JSONArray) Class.forName("com.fs.starfarer.loading.G")
-                .getMethod("o00000", String.class).invoke(null, read("data/weapons/weapon_data.csv"));
+        JSONArray rows = (JSONArray) RulesCsvValidation.nativeCsvParser()
+                .invoke(null, read("data/weapons/weapon_data.csv"));
         Map<String, JSONObject> result = new LinkedHashMap<>();
         for (int index = 0; index < rows.length(); index++) {
             JSONObject row = rows.getJSONObject(index);
@@ -114,7 +114,9 @@ public final class BudaiWeaponIsolationRegression {
     private static void actualNativeListsAndFit(BaseWeaponSpec rift, BaseWeaponSpec jet,
             BaseWeaponSpec reward) throws Exception {
         Class<?> registry = Class.forName("com.fs.starfarer.loading.Q");
-        Field registryField = registry.getDeclaredField("new");
+        Field registryField = Arrays.stream(registry.getDeclaredFields())
+                .filter(f -> f.getGenericType().getTypeName().equals("java.util.Map<java.lang.String, "
+                        + BaseWeaponSpec.class.getName() + ">")).findFirst().orElseThrow();
         registryField.setAccessible(true);
         Map<String, BaseWeaponSpec> registryMap = (Map<String, BaseWeaponSpec>) registryField.get(null);
         Map<String, BaseWeaponSpec> previousRegistry = new LinkedHashMap<>(registryMap);
@@ -124,7 +126,7 @@ public final class BudaiWeaponIsolationRegression {
         Map<String, Object> previousStore = new LinkedHashMap<>(storeMap);
         try {
             registryMap.clear(); storeMap.clear();
-            Method register = registry.getMethod("super", String.class, BaseWeaponSpec.class);
+            Method register = registry.getMethod("o00000", String.class, BaseWeaponSpec.class);
             Method storeSpec = store.getMethod("o00000", Class.class, String.class, Object.class);
             for (BaseWeaponSpec spec : new BaseWeaponSpec[] {rift, jet, reward}) {
                 register.invoke(null, spec.getWeaponId(), spec);
@@ -168,16 +170,16 @@ public final class BudaiWeaponIsolationRegression {
     }
 
     private static WeaponSlotAPI nativeSlot(WeaponType type, WeaponSize size) throws Exception {
-        Class<?> slot = Class.forName("com.fs.starfarer.loading.specs.nullsuper");
+        Class<?> slot = Class.forName("com.fs.starfarer.loading.specs.voidsuper");
         Constructor<?> constructor = slot.getConstructor(String.class, WeaponType.class, WeaponSize.class,
-                Class.forName("com.fs.starfarer.loading.specs.nullsuper$o"), Vector2f.class,
-                Class.forName("com.fs.starfarer.loading.specs.W"), float.class, float.class);
+                Class.forName("com.fs.starfarer.loading.specs.voidsuper$o"), Vector2f.class,
+                Class.forName("com.fs.starfarer.loading.specs.classsuper"), float.class, float.class);
         return (WeaponSlotAPI) constructor.newInstance("test", type, size, null, new Vector2f(), null, 0f, 360f);
     }
 
     private static void authoredFit(BaseWeaponSpec rift, BaseWeaponSpec jet) throws Exception {
         JSONObject authored = new JSONObject(read("data/variants/chief_navigator_charybdis_Ravenous.variant"));
-        Class<?> hullClass = Class.forName("com.fs.starfarer.loading.specs.g");
+        Class<?> hullClass = Class.forName("com.fs.starfarer.loading.specs.O00o");
         Object hull = hullClass.getConstructor(String.class).newInstance(authored.getString("hullId"));
         ShipVariantAPI variant = (ShipVariantAPI) Class.forName("com.fs.starfarer.loading.specs.HullVariantSpec")
                 .getConstructor(String.class, hullClass).newInstance(authored.getString("variantId"), hull);

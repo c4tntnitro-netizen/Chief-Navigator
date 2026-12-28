@@ -75,7 +75,10 @@ public final class HefStations {
         }
     }
 
-    private static boolean unlocked(boolean cambra) {
+    static boolean unlocked(boolean cambra) {
+        if (!cambra && !HefWarIntel.pastPagasae()) return false;
+        HefWarIntel war = HefWarIntel.get();
+        if (war != null) return war.getProgress() >= (cambra ? HefWarIntel.LURE : HefWarIntel.MAX);
         return state().getBoolean(cambra ? HefWarIntel.LURE_READY : HefWarIntel.PALATINE_READY);
     }
 
@@ -89,7 +92,6 @@ public final class HefStations {
         local.set(HefSiteDefense.DEFEATED, true);
         if (unlocked(cambra) && HegemonyExpeditionQuest.isActive()) {
             destroy(station, cambra);
-            if (cambra) HefWarIntel.credit(HefWarIntel.Action.CAMBRA);
         } else {
             local.set(REPAIRS, true);
             state().set(timer(cambra), Global.getSector().getClock().getTimestamp());
@@ -116,6 +118,7 @@ public final class HefStations {
         if (cambra) {
             HefSiteDefense.goDark(station);
             HegemonyExpeditionQuest.onTaskForceDefeated();
+            HefWarIntel.reconcileObjectives();
         } else {
             state().set(PALATINE_LOST, true);
             state().set(HefWarIntel.FINAL_READY, true);
@@ -128,6 +131,7 @@ public final class HefStations {
     private static void removePalatine(SectorEntityToken station, boolean explode) {
         LocationAPI location = station.getContainingLocation();
         if (location == null || location.getEntityById(station.getId()) != station) return;
+        HefStationGarrison.retirePalatine(location);
         if (!explode) {
             location.removeEntity(station);
             return;

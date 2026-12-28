@@ -28,6 +28,7 @@ import com.fs.starfarer.api.campaign.TextPanelAPI;
 import com.fs.starfarer.api.campaign.econ.CommoditySpecAPI;
 import com.fs.starfarer.api.impl.campaign.ids.Factions;
 import com.fs.starfarer.api.impl.campaign.ids.MemFlags;
+import com.fs.starfarer.api.impl.campaign.fleets.RouteManager.RouteData;
 import com.fs.starfarer.api.util.Misc;
 import data.campaign.rulecmd.ChiefNavigatorHefRequisitionCMD;
 import com.fs.starfarer.api.FactoryAPI;
@@ -176,6 +177,7 @@ public final class HefBattleEventRegression {
         strikeLaunchPoints();
         strikeGroup();
         transverseOdds();
+        transverseShips();
         transverseDetector();
         qShips();
         if (failures > 0) {
@@ -1413,6 +1415,36 @@ public final class HefBattleEventRegression {
         }
     }
 
+    static void transverseShips() {
+        var random = new java.util.Random(195);
+        Set<String> variants = new HashSet<>();
+        for (int i = 0; i < 500; i++) {
+            if (!PeregriniFleets.LEGION.equals(PeregriniFleets.flagshipVariant(true, random))) {
+                throw new AssertionError("A Cambra jump lost its Legion");
+            }
+            variants.add(PeregriniFleets.flagshipVariant(false, random));
+        }
+        check(variants.equals(Set.of(PeregriniFleets.EAGLE, PeregriniFleets.FALCON, PeregriniFleets.LEGION)),
+                "Every transverse wave has a Peregrini flagship");
+        var legion = mock(FleetMemberAPI.class, (n, a) -> n.equals("getDeploymentPointsCost") ? 40f : null);
+        var cruiser = mock(FleetMemberAPI.class, (n, a) -> n.equals("getDeploymentPointsCost") ? 20f : null);
+        var escort = mock(FleetMemberAPI.class, (n, a) -> n.equals("getDeploymentPointsCost") ? 9f : null);
+        var ships = new ArrayList<>(List.of(cruiser, escort, legion));
+        var data = mock(FleetDataAPI.class, (n, a) -> switch(n) {
+            case "getMembersListCopy" -> new ArrayList<>(ships);
+            case "removeFleetMember" -> ships.remove(a[0]);
+            default -> null;
+        });
+        var fleet = mock(CampaignFleetAPI.class, (n, a) -> switch(n) {
+            case "getFlagship" -> legion;
+            case "getFleetData" -> data;
+            default -> null;
+        });
+        PeregriniFleets.trimToDP(fleet, PeregriniTransverseJump.scaledDP(1f));
+        check(ships.equals(List.of(escort, legion)) && PeregriniFleets.getDeploymentPoints(fleet) == 49f,
+                "Cambra's Legion and a fitting escort survive the smallest jump budget");
+    }
+
     static void transverseOdds() {
         JumpWorld world = new JumpWorld().install();
         world.fleetDP(50f);
@@ -1443,15 +1475,18 @@ public final class HefBattleEventRegression {
         world.jumpPoints.add(world.body(SectorEntityToken.class, 1000f, 100f));
         world.memory.values.put(PeregriniTransverseJump.DEBUT_JUMPED, true);
         odds = PeregriniTransverseJump.odds(world.player, 9);
-        check(!odds.debut && Math.abs(odds.chance - 1f / 3f) < 0.0001f, "after the debut, at 50 DP: one in three");
-        world.fleetDP(240f);
-        odds = PeregriniTransverseJump.odds(world.player, 9);
-        check(Math.abs(odds.chance - 0.1f) < 0.0001f, "at 240 DP: one in ten");
+        check(!odds.debut && odds.chance == 0.33f, "after the debut, at 50 DP: 33%");
+        for (float dp : new float[] {10f, 140f, 240f, 500f}) {
+            world.fleetDP(dp);
+            odds = PeregriniTransverseJump.odds(world.player, 9);
+            check(odds.chance == 0.33f && PeregriniTransverseJump.scaledDP(odds.fleetDP)
+                    == Math.min(240f, Math.max(50f, dp)), "only the force scales at " + dp + " DP");
+        }
 
         world.memory.values.put(PeregriniTransverseJump.HOSTILE_FIGHTS, 4);
         BattleAPI battle = world.hefBattle();
         PeregriniTransverseJump.Odds upcoming = PeregriniTransverseJump.upcoming(battle, world.player);
-        check(upcoming != null && Math.abs(upcoming.chance - 0.1f) < 0.0001f,
+        check(upcoming != null && upcoming.chance == 0.33f,
                 "the pre-battle odds are the ones the roll will use");
         world.hefHostile = false;
         upcoming = PeregriniTransverseJump.upcoming(battle, world.player);
@@ -1476,9 +1511,9 @@ public final class HefBattleEventRegression {
         HefWarIntel war = HefWarIntel.ensure(null);
         check(TransverseDetector.level() == 0, "peaceful briefing");
         world.memory.api.set(HegemonyExpeditionQuest.STARTED, true);
-        check(TransverseDetector.formatPercent(1f / 3f).equals("33.3%") && TransverseDetector.formatPercent(1f).equals("100%")
+        check(TransverseDetector.formatPercent(0.33f).equals("33%") && TransverseDetector.formatPercent(1f).equals("100%")
                         && TransverseDetector.formatPercent(0f).equals("0%") && TransverseDetector.formatPercent(0.1f).equals("10%"),
-                "the exact chance reads 33.3%, 100%, 0%, 10%");
+                "the exact chance reads 33%, 100%, 0%, 10%");
 
         List<String> lines = new ArrayList<>();
         List<String> highlights = new ArrayList<>();
@@ -1518,6 +1553,8 @@ public final class HefBattleEventRegression {
                 "25 opens both warnings, pure HEF can jump but cannot rig asteroids");
         lines.clear();
         highlights.clear();
+        world.memory.api.set(HegemonyExpeditionQuest.TFP_DEFEATED, true);
+        world.memory.api.set(HefAviFleet.CODES, true);
         war.setProgress(74);
         TransverseDetector.report(dialog, ambush);
         check(lines.size() == 2 && highlights.equals(List.of("possible", "possible")),
@@ -1526,7 +1563,7 @@ public final class HefBattleEventRegression {
         highlights.clear();
         war.setProgress(75);
         TransverseDetector.report(dialog, ambush);
-        check(lines.size() == 2 && highlights.equals(List.of("33.3%", "possible", "3", "650-1100")),
+        check(lines.size() == 2 && highlights.equals(List.of("33%", "possible", "3", "650-1100")),
                 "75 opens the exact jump chance and launcher count and range");
         lines.clear();
         highlights.clear();
@@ -1579,6 +1616,7 @@ public final class HefBattleEventRegression {
         List<String> originalTags = new ArrayList<>();
         java.util.function.BiFunction<ShipAPI.HullSize, Boolean, FleetMemberAPI> member = (size, freighter) -> {
             ShipHullSpecAPI spec = mock(ShipHullSpecAPI.class, (n, a) -> {
+                if (n.equals("getBaseHullId")) return size == ShipAPI.HullSize.CAPITAL_SHIP ? "atlas" : "buffalo";
                 if (n.equals("getHullSize")) return size;
                 if (n.equals("getHints")) {
                     java.util.EnumSet<ShipHullSpecAPI.ShipTypeHints> hints =
@@ -1601,6 +1639,7 @@ public final class HefBattleEventRegression {
             ShipVariantAPI[] current = {original};
             FleetMemberAPI m = mock(FleetMemberAPI.class, (n, a) -> {
                 if (n.equals("getHullSpec")) return spec;
+                if (n.equals("getRepairTracker")) return mock(RepairTrackerAPI.class, (name, args) -> null);
                 if (n.equals("getVariant")) return current[0];
                 if (n.equals("setVariant")) current[0] = (ShipVariantAPI) a[0];
                 return null;
@@ -1627,6 +1666,43 @@ public final class HefBattleEventRegression {
         for (int i = 0; i < 6; i++) member.apply(ShipAPI.HullSize.DESTROYER, true);
         check(HefQShipRouteManager.disguise(convoy) == HefQShipRouteManager.MAX_DECOYS,
                 "at most four freighters are disguised");
+
+        RouteData atlasRun = new RouteData(HefQShipRouteManager.ROUTE_SOURCE, null, 123L, null);
+        RouteData second = new RouteData(HefQShipRouteManager.ROUTE_SOURCE, null, 234L, null);
+        RouteData regular = new RouteData(HefHaulerRouteManager.ROUTE_SOURCE, null, 345L, null);
+        HefQShipRouteManager.assignAtlasRun(atlasRun, List.of(atlasRun));
+        HefQShipRouteManager.assignAtlasRun(second, List.of(atlasRun, second));
+        check("atlas_Standard".equals(atlasRun.getCustom()) && second.getCustom() == null,
+                "one dedicated Atlas route alongside ordinary Q-ships");
+        for (int i = 0; i < 5; i++) {
+            members.clear();
+            for (int j = 0; j < 5; j++) member.apply(ShipAPI.HullSize.DESTROYER, true);
+            boolean rolledAtlas = i == 1 || i == 3;
+            if (rolledAtlas) member.apply(ShipAPI.HullSize.CAPITAL_SHIP, true);
+            RouteData route = i < 2 ? regular : i < 4 ? atlasRun : second;
+            Memory memory = new Memory();
+            FleetDataAPI cargo = mock(FleetDataAPI.class, (n, a) -> {
+                if (n.equals("getMembersListCopy")) return new ArrayList<>(members);
+                if (n.equals("addFleetMember") && "atlas_Standard".equals(a[0]))
+                    return member.apply(ShipAPI.HullSize.CAPITAL_SHIP, true);
+                return null;
+            });
+            CampaignFleetAPI run = mock(CampaignFleetAPI.class, (n, a) -> switch(n) {
+                case "getFleetData" -> cargo;
+                case "getMemoryWithoutUpdate" -> memory.api;
+                default -> null;
+            });
+            check(HefQShipRouteManager.prepareHauler(run, route)
+                    && HefQShipRouteManager.isConvoy(run) == (i != 0)
+                    && memory.api.getBoolean(MemFlags.MEMORY_KEY_NO_SHIP_RECOVERY) == (i != 0),
+                    "Q-ship routing and recovery for hauler case " + i);
+            boolean hasAtlas = rolledAtlas || route == atlasRun;
+            check(members.size() == (hasAtlas ? 6 : 5)
+                    && (!hasAtlas || addedTags.get(members.get(5)).equals(List.of(tag + HefQShipRouteManager.CRUISER_A))),
+                    "Atlas is present once and gets a disguise before smaller freighters, case " + i);
+        }
+        HefQShipRouteManager.assignAtlasRun(second, List.of(second));
+        check("atlas_Standard".equals(second.getCustom()), "replacement Atlas run after the previous one leaves");
 
         Memory convoyMemory = new Memory();
         convoyMemory.values.put(HefQShipRouteManager.MARKER, true);

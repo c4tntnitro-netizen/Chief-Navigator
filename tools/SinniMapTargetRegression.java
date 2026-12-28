@@ -5,9 +5,13 @@ import com.fs.starfarer.api.*;
 import com.fs.starfarer.api.campaign.*;
 import com.fs.starfarer.api.campaign.econ.*;
 import com.fs.starfarer.api.campaign.rules.MemoryAPI;
+import com.fs.starfarer.api.characters.ImportantPeopleAPI;
 import com.fs.starfarer.api.characters.PersonAPI;
 import com.fs.starfarer.api.impl.campaign.GateEntityPlugin;
 import com.fs.starfarer.api.impl.campaign.ids.Entities;
+import com.fs.starfarer.api.ui.IntelUIAPI;
+import com.fs.starfarer.api.ui.TooltipMakerAPI;
+import java.awt.Color;
 import java.lang.reflect.*;
 import java.util.*;
 import org.lwjgl.util.vector.Vector2f;
@@ -109,8 +113,19 @@ public final class SinniMapTargetRegression {
             EconomyAPI economy = mock(EconomyAPI.class, (n,a) -> {
                 if (n.equals("getMarket")) { marketReads++; return market; } return null;
             });
+            Memory personal = new Memory();
+            personal.values.put("$chatterChar", SinniContact.PERSON_ID);
+            PersonAPI person = mock(PersonAPI.class, (n,a) -> switch (n) {
+                case "getId" -> SinniContact.PERSON_ID;
+                case "getMemoryWithoutUpdate" -> personal.api;
+                case "getPortraitSprite" -> "sinni.png";
+                default -> null;
+            });
+            var people = mock(ImportantPeopleAPI.class, (n,a) ->
+                    n.equals("getPerson") && SinniContact.PERSON_ID.equals(a[0]) ? person : null);
             Global.setSector(mock(SectorAPI.class, (n,a) -> {
                 switch(n) {
+                    case "getImportantPeople": return people;
                     case "getMemoryWithoutUpdate": return global.api;
                     case "getCurrentLocation": return location;
                     case "getHyperspace": return hyperspace;
@@ -120,7 +135,6 @@ public final class SinniMapTargetRegression {
                     case "getStarSystems": systemReads++; return new ArrayList<>(systems);
                 } return null;
             }));
-            PersonAPI person = mock(PersonAPI.class, (n,a) -> n.equals("getMemoryWithoutUpdate") ? global.api : null);
             contact = new SinniContactIntel(person,market);
         }
         SectorEntityToken entity(String id, String type, Memory mem) {
@@ -143,6 +157,53 @@ public final class SinniMapTargetRegression {
             check(story.getMapLocation(null)==expected,why+" (story)");
             if (expected != null) check(contact.getMapLocation(null)==expected,why+" (contact)");
         }
+    }
+    static void mapButtons() throws Exception {
+        Fixture f = new Fixture();
+        var buttons = new HashMap<Object, Object[]>();
+        var paragraphs = new ArrayList<String>();
+        TooltipMakerAPI portrait = mock(TooltipMakerAPI.class, (n,a) -> null);
+        TooltipMakerAPI panel = mock(TooltipMakerAPI.class, (n,a) -> {
+            if (n.equals("beginImageWithText")) return portrait;
+            if (n.equals("addButton")) buttons.put(a[1], a);
+            if (n.equals("addPara")) paragraphs.add((String)a[0]);
+            return null;
+        });
+        String story = "chief_navigator_adept_orion_knot_map";
+        String contact = "chief_navigator_sinni_contact_orion_knot_map";
+        for (int stage = 0; stage <= 3; stage++) {
+            f.global.values.put(OdysseyExpanseSystem.ENTERED, stage >= 1);
+            f.global.values.put(MenelausTrial.FINAL_DEBRIEF_COMPLETE, stage >= 2);
+            f.global.values.put(OrionKnotChartPanelPlugin.ACCESS_SEEN, stage >= 3);
+            buttons.clear();
+            paragraphs.clear();
+            f.story.createSmallDescription(panel, 315f, 700f);
+            f.contact.createSmallDescription(panel, 315f, 700f);
+            check(paragraphs.stream().anyMatch(p -> p.contains("six systems")) == (stage == 1),
+                    "Only the original map describes six systems");
+            for (String id : List.of(story, contact)) {
+                Object[] button = buttons.get(id);
+                if (stage == 0) check(button == null, "Map hidden before arrival");
+                else if (stage == 1) check(button.length == 5 && "Open Sinni's Orion Knot map".equals(button[0]),
+                        "Standard button until the debrief");
+                else {
+                    check(button.length == 7 && "Sinni's Orion Knot Maxima Map".equals(button[0]),
+                            "Maxima name both before and after the first reveal");
+                    Color text = (Color)button[2], bg = (Color)button[3];
+                    check(text.getRed() > text.getGreen() && bg.getRed() > bg.getBlue()
+                            && text.getRed() > bg.getRed(), "Light red text on a dark red button");
+                }
+            }
+        }
+        var triggers = new ArrayList<Object>();
+        var ui = mock(IntelUIAPI.class, (n,a) -> {
+            if (n.equals("showDialog")) triggers.add(a[1]);
+            return null;
+        });
+        f.story.buttonPressConfirmed(story, ui);
+        f.contact.buttonPressConfirmed(contact, ui);
+        check(triggers.equals(Collections.nCopies(2, "ChiefNavigatorSinniOrionKnotMap")),
+                "Both Maxima buttons open the existing map");
     }
     static void troyMarker() throws Exception {
         Fixture f = new Fixture();
@@ -252,6 +313,7 @@ public final class SinniMapTargetRegression {
             Global.setSector(null);
             check(SinniNavigationGuidance.getCurrentMapTarget()==null,"No campaign has no marker");
             troyMarker();
+            mapButtons();
             System.out.println("PASS: 1200 marker calls share one resolution, zero repeated world/cargo queries; negative cache, UI/location/save invalidation, bounded quest refresh, and live briefings.");
         } finally {
             Global.setSector(oldSector); Global.setSettings(oldSettings);

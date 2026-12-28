@@ -57,7 +57,7 @@ final class HefArmadaYard {
     }
 
     static boolean unlocked() {
-        return sector().getBoolean(HefWarIntel.PALATINE_READY)
+        return HefStations.unlocked(false)
                 || sector().getBoolean(HefWarIntel.FINAL_READY)
                 || sector().getBoolean(FINAL_ASSEMBLED);
     }
@@ -93,9 +93,14 @@ final class HefArmadaYard {
         MemoryAPI memory = sector();
         if (!memory.getBoolean(HefRequisitionCrews.HEGEMONY_ARRIVED)) return;
         StarSystemAPI alpha = OdysseyExpanseSystem.findSystemById(OdysseyExpanseSystem.SYSTEM_ID);
-        HefStations.sync(alpha == null ? null : OdysseyExpanseSystem.findHegemonyFobBattlestation(alpha));
-        HefStations.sync(HefSiteDefense.findCambra());
+        var palatine = alpha == null ? null : OdysseyExpanseSystem.findHegemonyFobBattlestation(alpha);
+        HefStations.sync(palatine);
+        var cambra = HefSiteDefense.findCambra();
+        HefStations.sync(cambra);
         HefAviFleet.sync();
+        HefStationGarrison.sync(cambra);
+        if (palatine == null) HefStationGarrison.retirePalatine(alpha);
+        else HefStationGarrison.sync(palatine);
         CampaignFleetAPI armada = HefBattleReinforcements.findArmada();
         if (armada != null && TroyArrivalScript.isFleetBusyForMutation(armada)) return;
         if (!unlocked() && !memory.getBoolean(HegemonyExpeditionQuest.DONE)) {
@@ -128,7 +133,7 @@ final class HefArmadaYard {
         // The first deployment is independent of later replacements and yard shutdown.
         if (armada == null && !memory.contains(FULL) && !assembled
                 && HegemonyExpeditionQuest.isActive()
-                && memory.getBoolean(HefWarIntel.PALATINE_READY)) {
+                && HefStations.unlocked(false)) {
             SectorEntityToken camp = OdysseyExpanseSystem.findHegemonyFobBattlestation(alpha);
             if (camp == null || alpha.getEntityById(OdysseyStrandedFleetsScript.HEGEMONY_FLEET_ID) != null
                     || Global.getSector().getCampaignUI().getCurrentInteractionDialog() != null) return;

@@ -138,20 +138,28 @@ public final class HegemonyExpeditionQuest extends BaseIntelPlugin {
                 || Global.getSector().getCampaignUI().isShowingDialog();
     }
 
-    /** FleetEncounterContext reports the victor before despawning the empty fleets.
-     * The original armada has the same id, so also require the final muster. */
+    /** Check the original fleet, since the combined side can contain unrelated reinforcements. */
     static void onFinalBattle(CampaignFleetAPI winner, BattleAPI battle) {
         if (!isActive() || !sector().getBoolean(HefArmadaYard.FINAL_ASSEMBLED)
                 || winner == null || !battle.isOnPlayerSide(winner)) return;
         for (CampaignFleetAPI enemy : battle.getNonPlayerSideSnapshot()) {
-            if (!OdysseyStrandedFleetsScript.HEGEMONY_FLEET_ID.equals(enemy.getId())
-                    || (enemy.isAlive() && !enemy.isEmpty())) continue;
-            sector().set(VOSS_ARRESTED, true);
-            AviColonyQuest.arrest();
-            complete("destroyed", null);
-            HefVictoryScene.queue();
-            return;
+            if (OdysseyStrandedFleetsScript.HEGEMONY_FLEET_ID.equals(enemy.getId())) {
+                surrenderFinalArmada(enemy);
+                return;
+            }
         }
+    }
+
+    /** A victorious player need not chase civilian tankers. All callbacks share one award. */
+    static void surrenderFinalArmada(CampaignFleetAPI fleet) {
+        if (!isActive() || !sector().getBoolean(HefArmadaYard.FINAL_ASSEMBLED)
+                || !OdysseyStrandedFleetsScript.HEGEMONY_FLEET_ID.equals(fleet.getId())
+                || fleet.isPlayerFleet()) return;
+        if (fleet.isAlive() && !fleet.isEmpty() && !Misc.isFleetCivOnly(fleet)) return;
+        sector().set(VOSS_ARRESTED, true);
+        AviColonyQuest.arrest();
+        complete("destroyed", null);
+        HefVictoryScene.queue();
     }
 
     private static boolean finalFleetLost() {
@@ -362,7 +370,7 @@ public final class HegemonyExpeditionQuest extends BaseIntelPlugin {
 
     @Override
     public String getName() {
-        return "Hegemony Expeditionary Fleet" + (outcome == null ? "" : " - Complete");
+        return HefWarIntel.TITLE + (outcome == null ? "" : " - Complete");
     }
 
     @Override

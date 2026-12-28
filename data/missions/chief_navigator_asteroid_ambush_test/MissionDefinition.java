@@ -14,8 +14,9 @@ public class MissionDefinition implements MissionDefinitionPlugin {
         api.setFleetTagline(FleetSide.PLAYER, "Survey escort");
         api.setFleetTagline(FleetSide.ENEMY, "Task Force Peregrinus");
         api.addBriefingItem("Defeat the Peregrinus patrol in the asteroid belt.");
-        api.addBriefingItem("Watch for launch flashes on nearby asteroids. Atropos torpedoes follow the Sabots by two seconds.");
-        api.addBriefingItem("Destroy the firing asteroid to stop its torpedoes.");
+        api.addBriefingItem("MANPADs on small asteroids fire one Atropos torpedo. Medium asteroids fire two at once.");
+        api.addBriefingItem("HIMARS on large asteroids fire two Sabots, then two Atropos torpedoes two seconds later.");
+        api.addBriefingItem("Destroy the large asteroid after the Sabots launch to stop the second wave.");
 
         api.addToFleet(FleetSide.PLAYER, "eagle_Assault", FleetMemberType.SHIP, "ISS Wayfinder", true);
         api.addToFleet(FleetSide.PLAYER, "falcon_CS", FleetMemberType.SHIP, false);

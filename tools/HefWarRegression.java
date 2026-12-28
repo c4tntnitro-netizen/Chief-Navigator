@@ -91,6 +91,8 @@ public final class HefWarRegression {
         HegemonyExpeditionQuest old = new HegemonyExpeditionQuest();
         intel.add(old);
         HefWarIntel war = HefWarIntel.ensure(null);
+        check("Hegemony Expeditionary Conflict".equals(war.getName()) && old.getName().equals(war.getName()),
+                "Current and legacy event titles match");
         check(war != null && HefWarIntel.get() == war, "the war screen is created and found again");
         check(war.getIntelTags(null).containsAll(List.of("FOB Ithaca", "Major events", "Missions", "Accepted")),
                 "HEF appears under FOB Ithaca and its existing filters");
@@ -99,22 +101,31 @@ public final class HefWarRegression {
         check(war.getMaxProgress() == 100 && war.getStages().size() == 5, "a 100-point bar with five stages");
         check(war.getRequiredProgress(HefWarIntel.Stage.SENSOR) == 25
                 && war.getRequiredProgress(HefWarIntel.Stage.SENSOR_DETAIL) == 75, "sensor milestones");
-        check(war.getRequiredProgress(HefWarIntel.Stage.LURE_AVI) == 50, "Avi can be lured at halfway");
+        check(war.getRequiredProgress(HefWarIntel.Stage.LURE_AVI) == 50, "Cambra unlocks at halfway");
         check(war.getRequiredProgress(HefWarIntel.Stage.FINAL_FLEET) == 100, "the final fleet comes at full");
 
-        for (HefWarIntel.Stage stage : List.of(HefWarIntel.Stage.SENSOR, HefWarIntel.Stage.SENSOR_DETAIL)) {
+        for (HefWarIntel.Stage stage : List.of(HefWarIntel.Stage.SENSOR, HefWarIntel.Stage.SENSOR_DETAIL,
+                HefWarIntel.Stage.LURE_AVI)) {
             List<String> text = new ArrayList<>();
             var view = mock(com.fs.starfarer.api.ui.TooltipMakerAPI.class, (n, a) -> {
                 if (n.equals("addTitle") || n.equals("addPara")) text.add((String) a[0]);
                 return null;
             });
-            check("scanner.png".equals(war.getStageIconImpl(stage)), "sensor marker icon");
             war.getStageTooltipImpl(stage).createTooltip(view, false, null);
-            check(text.size() == 3 && text.get(1).contains("asteroid ambush"), "sensor tooltip with requirement");
-            text.clear();
-            war.setListInfoParam(war.getDataFor(stage));
-            war.addBulletPoints(view, null, true, java.awt.Color.WHITE, 0f);
-            check(text.size() == 1 && text.get(0).endsWith("unlocked"), "sensor milestone update");
+            check(text.size() == 3, "milestone tooltip with requirement");
+            if (stage != HefWarIntel.Stage.LURE_AVI) {
+                check("scanner.png".equals(war.getStageIconImpl(stage)), "sensor marker icon");
+                war.setListInfoParam(war.getDataFor(stage));
+                war.addBulletPoints(view, null, true, java.awt.Color.WHITE, 0f);
+                check(text.size() == 4 && text.get(3).endsWith("unlocked"), "sensor milestone update");
+            } else {
+                check(text.get(1).contains("Cambra Peregrini"), "Avi's objective identifies the location");
+            }
+            String preview = String.join(" ", text).toLowerCase(java.util.Locale.ROOT);
+            for (String spoiler : List.of("transverse", "jump", "ambush", "asteroid", "launcher", "q-ship",
+                    "reinforcement", "takes command")) {
+                check(!preview.contains(spoiler), stage + " keeps Avi's tactics out of the crisis page and alerts");
+            }
             war.setListInfoParam(null);
         }
 
@@ -155,18 +166,24 @@ public final class HefWarRegression {
         check(progress() == 6, "a salvage crew adds 5");
         HefWarIntel.onFleetDespawned(fleet(hauler), FleetDespawnReason.DESTROYED_BY_BATTLE, battle(true));
         check(progress() == 16, "a convoy adds 10");
-        check(!sector.getBoolean(HefWarIntel.LURE_READY), "Avi cannot be lured yet");
+        check(!sector.getBoolean(HefWarIntel.LURE_READY), "Cambra is still locked");
         HefWarIntel.onDepotDestroyed(null);
         check(progress() == 31 && TransverseDetector.level() == 1, "a depot adds 15 and crosses 25");
         HefWarIntel.credit(HefWarIntel.Action.BASE);
-        check(progress() == 56 && sector.getBoolean(HefWarIntel.LURE_READY), "an early station loss adds 25");
+        check(progress() == 50 && sector.getBoolean(HefWarIntel.LURE_READY), "Large awards stop at 50");
         check(war.getFactors().size() == 5, "each kill is listed under the bar");
         war.getStages().removeIf(s -> s.id == HefWarIntel.Stage.SENSOR || s.id == HefWarIntel.Stage.SENSOR_DETAIL);
         war.readResolve();
-        check(progress() == 56 && TransverseDetector.level() == 1 && war.getFactors().size() == 5
+        check(progress() == 50 && TransverseDetector.level() == 1 && war.getFactors().size() == 5
                 && !war.getDataFor(HefWarIntel.Stage.SENSOR_DETAIL).wasEverReached,
                 "a mid-war save gains the first reading and keeps the second locked");
         check(!sector.getBoolean(HefWarIntel.FINAL_READY), "the final fleet waits for a full bar");
+        HefWarIntel.onDepotDestroyed(null);
+        check(progress() == 50 && !sector.getBoolean(HefWarIntel.PALATINE_READY), "No depot bypass");
+        sector.set(HegemonyExpeditionQuest.TFP_DEFEATED, true);
+        sector.set(HefAviFleet.CODES, true);
+        HefWarIntel.reconcileObjectives();
+        check(progress() == 75, "Both victories pay 25");
         for (int i = 0; i < 4; i++) HefWarIntel.onDepotDestroyed(null);
         check(progress() == 100 && sector.getBoolean(HefWarIntel.PALATINE_READY)
                 && !sector.getBoolean(HefWarIntel.FINAL_READY), "100 opens Palatine, the endgame still waits");
@@ -197,7 +214,8 @@ public final class HefWarRegression {
         check(HefWarIntel.addConsolePoints(20) == 0 && progress() == 40, "nothing counts once the HEF has stood down");
         sector.unset(HegemonyExpeditionQuest.STOOD_DOWN);
         HefWarIntel.end("destroyed", null);
-        check(war.isEnding(), "the screen closes when the war ends");
+        check(war.isEnding() && "Hegemony Expeditionary Conflict - Complete".equals(war.getName()),
+                "Completed conflict keeps its title");
         HefWarIntel.onDepotDestroyed(null);
         check(progress() == 40, "nothing counts once the screen is closing");
 

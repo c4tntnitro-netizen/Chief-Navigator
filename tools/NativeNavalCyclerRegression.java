@@ -30,7 +30,7 @@ public final class NativeNavalCyclerRegression extends WallResearchRegression {
 
     static final class Gun {
         final List<Float> starts = new ArrayList<>(), ends = new ArrayList<>();
-        final List<Float> chargePulses = new ArrayList<>();
+        boolean tealWindup;
         final Object tracker;
         final Method advance;
         final WeaponAPI nativeWeapon, weapon;
@@ -56,8 +56,8 @@ public final class NativeNavalCyclerRegression extends WallResearchRegression {
 
         Gun(float cooldown, int mask, float step, boolean useCampaignOverride, String hullId, String weaponId) throws Exception {
             this.step = step;
-            Class<?> trackerClass = Class.forName("com.fs.starfarer.combat.entities.ship.trackers.String");
-            Class<?> callbacks = Class.forName("com.fs.starfarer.combat.entities.ship.trackers.String$o");
+            Class<?> trackerClass = Class.forName("com.fs.starfarer.combat.entities.ship.trackers.F");
+            Class<?> callbacks = Class.forName(trackerClass.getName()+"$o");
             Object callback = Proxy.newProxyInstance(callbacks.getClassLoader(), new Class<?>[] { callbacks },
                     (proxy, method, args) -> {
                         switch (method.getName()) {
@@ -79,7 +79,7 @@ public final class NativeNavalCyclerRegression extends WallResearchRegression {
                     float.class, float.class, callbacks).newInstance(3f, .75f, 5f, cooldown,
                             HULL.equals(hullId) ? shipFlux : 0f, callback);
             advance = trackerClass.getMethod("super", boolean.class, float.class);
-            com.fs.starfarer.loading.specs.Object spec = new com.fs.starfarer.loading.specs.Object(weaponId);
+            var spec = new com.fs.starfarer.loading.specs.C(weaponId);
             spec.setBurstBeam(true);
             spec.setChargeupTime(3f);
             spec.setChargedownTime(.75f);
@@ -88,7 +88,7 @@ public final class NativeNavalCyclerRegression extends WallResearchRegression {
             spec.setTurnRate(2.5f);
             spec.setDamagePerSecond(1000f);
             spec.setBeamFireOnlyOnFullCharge(true);
-            Class<?> nativeClass = Class.forName("com.fs.starfarer.combat.entities.ship.A.G");
+            Class<?> nativeClass = Class.forName("com.fs.starfarer.combat.entities.ship.oOOO.void");
             nativeWeapon = (WeaponAPI) UNSAFE.allocateInstance(nativeClass);
             for (Field field : nativeClass.getDeclaredFields()) {
                 if (field.getType() == spec.getClass() || field.getType() == trackerClass) {
@@ -127,6 +127,12 @@ public final class NativeNavalCyclerRegression extends WallResearchRegression {
                         if (writes == 0) firstTimerWrite = time;
                         writes++; nativeWeapon.setRemainingCooldownTo((float) a[0]); return null;
                     case "getChargeLevel": return nativeWeapon.getChargeLevel();
+                    case "setGlowAmount":
+                        if (!beam && nativeWeapon.getCooldownRemaining() == 0f
+                                && nativeWeapon.getChargeLevel() > 0f && (float)a[0] > .5f
+                                && a[1] instanceof Color color && color.getGreen() > color.getRed()
+                                && color.getBlue() > color.getRed()) tealWindup = true;
+                        return null;
                     case "isBurstBeam": return true;
                     case "isFiring": return nativeWeapon.isFiring();
                     case "getLocation": return new Vector2f();
@@ -140,18 +146,7 @@ public final class NativeNavalCyclerRegression extends WallResearchRegression {
             BeamAPI foreignRay = mock(BeamAPI.class, (n, a) -> n.equals("getWeapon") ? foreignWeapon
                     : n.equals("getBrightness") ? 1f : null);
             engine = mock(CombatEngineAPI.class, (n, a) -> {
-                if (n.equals("spawnProjectile")) {
-                    check(!paused && !beam && time >= visibleUntil
-                                    && nativeWeapon.getCooldownRemaining() <= 0f
-                                    && nativeWeapon.getChargeLevel() < 1f,
-                            "Charge pulses only during the actual native windup");
-                    chargePulses.add(time);
-                    return mock(DamagingProjectileAPI.class, (pn, pa) -> {
-                        if (pn.equals("setDamageAmount")) check(Math.abs((Float) pa[0] - 100f) < .001f,
-                                "Each pulse uses 10% of firing damage, independent of cycling");
-                        return null;
-                    });
-                }
+                if (n.equals("spawnProjectile")) throw new AssertionError("Unexpected charge bolt from " + weaponId);
                 return n.equals("isPaused") ? paused
                     : n.equals("getBeams") ? (beam || time < visibleUntil
                             ? (foreignBeamVisible ? List.of(visibleRay, foreignRay) : List.of(visibleRay))
@@ -270,7 +265,7 @@ public final class NativeNavalCyclerRegression extends WallResearchRegression {
             gun.run(25f);
             check(gun.starts.size() == 1 && gun.ends.size() == 1,
                     "A single press must commit exactly one complete burst");
-            check(gun.chargePulses.size() == 11, "A committed native windup emits all eleven pulses");
+            check(gun.tealWindup, "A committed Onslaught windup retains the teal glow before the beam");
             check(gun.firstCooldown >= gun.starts.get(0) + 5f - gun.step * 2f,
                     "No native cooldown while charging or during the full-power beam");
             if (mask != 0) check(gun.firstTimerWrite >= gun.starts.get(0) + 5f - gun.step * 2f,
@@ -350,8 +345,8 @@ public final class NativeNavalCyclerRegression extends WallResearchRegression {
         SettingsAPI settings = Global.getSettings(); SectorAPI sector = Global.getSector();
         try {
             Global.setSettings(mock(SettingsAPI.class, (n, a) -> n.equals("getColor") ? Color.WHITE : null));
-            JSONArray rows = (JSONArray) Class.forName("com.fs.starfarer.loading.G")
-                    .getMethod("o00000", String.class).invoke(null, Files.readString(Path.of("data/weapons/weapon_data.csv")));
+            JSONArray rows = (JSONArray) RulesCsvValidation.nativeCsvParser()
+                    .invoke(null, Files.readString(Path.of("data/weapons/weapon_data.csv")));
             for (int i = 0; i < rows.length(); i++) {
                 JSONObject row = rows.getJSONObject(i);
                 if (LASER.equals(row.optString("id"))) {

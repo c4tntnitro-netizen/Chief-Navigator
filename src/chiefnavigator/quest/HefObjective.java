@@ -15,11 +15,11 @@ final class HefObjective {
         TRUST("Voss has opened the forward base"),
         RELAY("Extract a sample from an Expeditionary Comm Relay"),
         SUPPLY("Intercept a convoy or destroy the marked depot"),
-        LURE("Defeat Avi's fleet at Cambra Peregrini"),
+        PAGASAE("Destroy Cambra Peregrini and defeat Avi's fleet"),
+        LURE("Defeat Avi's fleet above Pelias"),
         YARD("Shut down the Pagasae megashipyard"),
-        PALATINE("Destroy Palatine above Old Milix"),
+        PALATINE("Palatine"),
         CAMBRA("Destroy Cambra Peregrini above Pelias"),
-        BASE("Disable Palatine above Old Milix"),
         HUNT("Hunt Expeditionary Patrols and salvage crews"),
         BEACON("Read the warning beacon before docking at Troy"),
         REPORT_PALATINE("Report Palatine's destruction at FOB Ithaca"),
@@ -101,19 +101,17 @@ final class HefObjective {
             CampaignFleetAPI armada = HefBattleReinforcements.findArmada();
             return new HefObjective(Step.VOSS, armada == null ? DriftingWallEncounter.find() : armada);
         }
-        if (war && points >= HefWarIntel.MAX) return new HefObjective(Step.PALATINE, base == null ? center : base);
         if (war && points >= HefWarIntel.LURE) {
-            SectorEntityToken cambra = HefSiteDefense.findCambra();
-            SectorEntityToken yard = HefAviFleet.yard();
-            if (!memory().getBoolean(HefAviFleet.CODES) && !HefStations.yardOff() && yard != null
-                    && yard.getMemoryWithoutUpdate().getBoolean(HegemonyExpeditionSites.MANNED_KEY)) {
+            if (!HefWarIntel.pastPagasae()) {
+                SectorEntityToken cambra = HefSiteDefense.findCambra();
+                if (HefAviFleet.defeated()) return new HefObjective(Step.CAMBRA, cambra);
                 CampaignFleetAPI fleet = HefAviFleet.find();
-                return new HefObjective(Step.LURE, fleet == null ? (cambra == null ? yard : cambra) : fleet);
+                Step step = memory().getBoolean(HegemonyExpeditionQuest.TFP_DEFEATED) ? Step.LURE : Step.PAGASAE;
+                return new HefObjective(step, fleet != null ? fleet : cambra != null ? cambra : HefAviFleet.yard());
             }
+            if (points >= HefWarIntel.MAX) return new HefObjective(Step.PALATINE, base == null ? center : base);
+            SectorEntityToken yard = HefAviFleet.yard();
             if (HefStations.canShutdown(yard)) return new HefObjective(Step.YARD, yard);
-            if (HefSiteDefense.canEngage(cambra) || HefStations.canFinish(cambra)) {
-                return new HefObjective(Step.CAMBRA, cambra);
-            }
         }
         if (!war) return new HefObjective(HefVossTrust.hasAccess() ? Step.TRUST : Step.CONTACT, base);
         if (points < HefWarIntel.CONVOY_POINTS && !HefCommsRelays.isEncryptionBroken()) {
@@ -128,8 +126,6 @@ final class HefObjective {
                 if (HefSiteDefense.canEngage(depot)) return new HefObjective(Step.SUPPLY, depot);
             }
         }
-        if (base != null && !base.getMemoryWithoutUpdate().getBoolean(HegemonyBaseInteraction.DEFEATED)
-                && !HefWarIntel.Action.BASE.credited()) return new HefObjective(Step.BASE, base);
         return new HefObjective(Step.HUNT, center);
     }
 }

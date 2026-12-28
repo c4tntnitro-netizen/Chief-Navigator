@@ -5,8 +5,8 @@
   "directDownloadURL": "https://github.com/c4tntnitro-netizen/Chief-Navigator/releases/latest",
   "changelogURL": "https://raw.githubusercontent.com/c4tntnitro-netizen/Chief-Navigator/main/changelog.txt",
   "modVersion": {
-    "major": 0,
-    "minor": 7,
+    "major": 7,
+    "minor": 0,
     "patch": "0-beta.1"
   }
 }

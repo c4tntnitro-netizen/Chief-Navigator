@@ -5,7 +5,7 @@
   "descriptionPrefix": "An intact fortress section of FOB Ithaca, built around the same Vast Bulk foundation as the Drifting Wall.",
   "incompatibleWithBaseHull": true,
   "spriteName": "graphics/ships/chief_navigator_ithaca_intact_generated_v1.png",
-  "tags": ["no_dealer", "no_autofit"],
+  "tags": ["no_dealer", "no_autofit", "restricted", "no_sell", "no_bp_drop"],
   "addHints": ["UNBOARDABLE", "HIDE_IN_CODEX"],
   "removeBuiltInWeapons": [
     "COL_NAVAL_01",

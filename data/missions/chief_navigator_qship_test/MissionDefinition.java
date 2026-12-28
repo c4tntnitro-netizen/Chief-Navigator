@@ -37,7 +37,7 @@ public class MissionDefinition implements MissionDefinitionPlugin {
         api.setFleetTagline(FleetSide.PLAYER, "Convoy raiders");
         api.setFleetTagline(FleetSide.ENEMY, "Supply convoy");
         api.addBriefingItem("Close on the convoy's freighters.");
-        api.addBriefingItem("Each freighter is a Task Force Peregrinus Q-ship. Contact or hull damage reveals the warship inside. TODO");
+        api.addBriefingItem("Each freighter is a Task Force Peregrinus Q-ship. Contact or hull damage reveals the warship inside.");
 
         api.addToFleet(FleetSide.PLAYER, "eagle_Assault", FleetMemberType.SHIP, "ISS Wayfinder", true);
         api.addToFleet(FleetSide.PLAYER, "falcon_CS", FleetMemberType.SHIP, false);
@@ -156,7 +156,7 @@ public class MissionDefinition implements MissionDefinitionPlugin {
                 engine.getCombatUI().addMessage(1, new Object[] {
                         textColor, name != null ? name : "A freighter",
                         Misc.getTextColor(), " was a Q-ship: ",
-                        textColor, ship.getHullSpec().getHullName(), Misc.getTextColor(), ". TODO" });
+                        textColor, ship.getHullSpec().getHullName(), Misc.getTextColor(), "." });
             }
         });
     }

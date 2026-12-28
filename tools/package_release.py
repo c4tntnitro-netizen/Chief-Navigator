@@ -90,6 +90,13 @@ def main():
             text = content(name).decode("utf-8-sig")
         except UnicodeDecodeError:
             continue  # Binary data files are still included in the runtime payload.
+        # These old-save identifiers are compared as strings, never loaded as textures.
+        # Keep validation strict for the same paths in any other code or data.
+        if name == "src/chiefnavigator/quest/SinniContact.java":
+            for portrait in ("chief_navigator_sinni.png", "chief_navigator_sinni_black.png"):
+                text = text.replace(f'saved.equals("graphics/portraits/{portrait}")', "")
+        if name == "src/chiefnavigator/quest/PagasaeCloudDecks.java":
+            text = text.replace('RETIRED_BACKGROUND = "graphics/backgrounds/chief_navigator_pagasae_cloud_floor_v1.jpg"', "")
         images.update(IMAGE.findall(text))
         # Keep all matching local assets for dynamically composed path prefixes.
         for literal in re.findall(r'"(graphics/[^"\r\n]*)"', text):

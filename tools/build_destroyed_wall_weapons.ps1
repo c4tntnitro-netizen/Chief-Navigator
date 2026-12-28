@@ -181,9 +181,7 @@ $source = Join-Path $root "graphics\source"
 $resizeJobs = @(
     @("chief_navigator_damocles_base_v1.png", "chief_navigator_damocles_base_v2.png"),
     @("chief_navigator_damocles_barrels_v1.png", "chief_navigator_damocles_barrels_v2.png"),
-    @("chief_navigator_damocles_v1.png", "chief_navigator_damocles_v2.png"),
-    @("chief_navigator_metalstorm_base_v3.png", "chief_navigator_metalstorm_base_v4.png"),
-    @("chief_navigator_metalstorm_v2.png", "chief_navigator_metalstorm_v3.png")
+    @("chief_navigator_damocles_v1.png", "chief_navigator_damocles_v2.png")
 )
 foreach ($job in $resizeJobs) {
     [ChiefNavigator.WallWeaponSpriteBuilder]::ResizeFile(

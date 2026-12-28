@@ -7,7 +7,6 @@ import com.fs.starfarer.api.combat.*;
 import com.fs.starfarer.api.loading.BeamWeaponSpecAPI;
 import com.fs.starfarer.loading.specs.BaseWeaponSpec;
 import com.fs.starfarer.loading.specs.HullVariantSpec;
-import com.fs.starfarer.loading.specs.f;
 import com.fs.starfarer.campaign.rules.Memory;
 import java.awt.Color;
 import java.nio.file.*;
@@ -56,8 +55,12 @@ public final class OnslaughtIthRegression extends WallResearchRegression {
             }
         }
         check(replacements==2,"Both laser mounts are grouped for player control");
-        f nativeHull=new f(HULL);nativeHull.setBaseHullId("onslaught");
-        HullVariantSpec nativeVariant=new HullVariantSpec(HULL+"_Standard",nativeHull);
+        // The concrete hull class is renamed between game builds.
+        Class<?> hullType=HullVariantSpec.class.getMethod("getHullSpec").getReturnType();
+        Object nativeHull=hullType.getConstructor(String.class).newInstance(HULL);
+        hullType.getMethod("setBaseHullId",String.class).invoke(nativeHull,"onslaught");
+        HullVariantSpec nativeVariant=HullVariantSpec.class.getConstructor(String.class,hullType)
+                .newInstance(HULL+"_Standard",nativeHull);
         BaseWeaponSpec nativeLaser=new BaseWeaponSpec(LASER);
         nativeLaser.setType(WeaponAPI.WeaponType.BALLISTIC);nativeLaser.setSize(WeaponAPI.WeaponSize.LARGE);
         nativeLaser.getAIHints().add(WeaponAPI.AIHints.SYSTEM);
@@ -75,12 +78,16 @@ public final class OnslaughtIthRegression extends WallResearchRegression {
         });
     }
     static void masksAndSnapshots()throws Exception {
-        JSONArray rows=(JSONArray)Class.forName("com.fs.starfarer.loading.G")
-                .getMethod("o00000",String.class).invoke(null,Files.readString(Path.of("data/weapons/weapon_data.csv")));
+        JSONArray rows=(JSONArray)RulesCsvValidation.nativeCsvParser()
+                .invoke(null,Files.readString(Path.of("data/weapons/weapon_data.csv")));
         float baseCooldown=Float.NaN;
         for(int i=0;i<rows.length();i++) {
             JSONObject row=rows.getJSONObject(i);
-            if(LASER.equals(row.optString("id")))baseCooldown=(float)row.getDouble("burst delay");
+            if(LASER.equals(row.optString("id"))) {
+                check(row.getDouble("range")==1200 && row.getDouble("chargeup")==3,
+                        "Ithaca laser keeps its range and three-second native charge");
+                baseCooldown=(float)row.getDouble("burst delay");
+            }
         }
         check(Float.isFinite(baseCooldown),"Load the ship laser's actual cooldown through the native CSV parser");
         Global.setSector(null);

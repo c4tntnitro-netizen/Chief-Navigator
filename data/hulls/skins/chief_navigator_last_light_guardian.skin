@@ -5,5 +5,5 @@
   "descriptionId": "guardian",
   "incompatibleWithBaseHull": true,
   "removeHints": ["UNBOARDABLE"],
-  "tags": ["derelict", "no_dealer", "no_autofit", "codex_unlockable"]
+  "tags": ["derelict", "no_dealer", "no_autofit", "codex_unlockable", "restricted", "no_sell", "no_bp_drop"]
 }

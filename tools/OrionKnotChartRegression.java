@@ -13,6 +13,9 @@ import com.fs.starfarer.api.campaign.rules.MemoryAPI;
 import com.fs.starfarer.api.graphics.SpriteAPI;
 import com.fs.starfarer.api.input.InputEventAPI;
 import com.fs.starfarer.api.impl.campaign.procgen.StarAge;
+import com.fs.starfarer.api.impl.campaign.shared.WormholeManager;
+import com.fs.starfarer.api.util.Misc;
+import com.fs.starfarer.campaign.rules.Memory;
 import com.fs.starfarer.api.ui.*;
 import java.awt.Color;
 import java.lang.reflect.*;
@@ -115,7 +118,7 @@ public final class OrionKnotChartRegression {
         final List<SectorEntityToken> jumps = new ArrayList<>();
         final List<PlanetAPI> planets = new ArrayList<>();
         final List<SectorEntityToken> courses = new ArrayList<>();
-        SectorEntityToken destination, step;
+        SectorEntityToken destination, step, calvaryEntrance;
         final CampaignUIAPI ui = mock(CampaignUIAPI.class, (name, args) -> switch (name) {
             case "getUltimateCourseTarget" -> destination;
             case "getCurrentCourseTarget" -> step;
@@ -127,6 +130,7 @@ public final class OrionKnotChartRegression {
         final Vector2f playerPosition = new Vector2f(154250f, -96250f);
         CampaignFleetAPI player;
         boolean completed, accessSeen;
+        float superiorOpacity, superiorX, superiorY;
         final Map<String,ButtonAPI> buttons = new HashMap<>();
         int dismissed, canceled;
         Object[] shown;
@@ -143,6 +147,7 @@ public final class OrionKnotChartRegression {
                     name.equals("getPlugin") ? terrain : null);
             hyperspace = mock(LocationAPI.class, (name, args) -> {
                 readOnly(name);
+                if (name.equals("getEntityById") && CalvaryDiscovery.ENTRANCE.equals(args[0])) return calvaryEntrance;
                 return name.equals("getTerrainCopy") ? List.of(hyper) : null;
             });
             playerLocation = hyperspace;
@@ -233,10 +238,14 @@ public final class OrionKnotChartRegression {
             });
             return mock(StarSystemAPI.class, (name, args) -> {
                 readOnly(name);
-                if (name.equals("getTags")) return id.startsWith("outer") ?
+                if (name.equals("getTags")) return id.startsWith("outer") || CalvaryDiscovery.ID.equals(id) ?
                         Set.of(OrionKnotChartPanelPlugin.WIDER_KNOT) : Set.of();
                 boolean expanse = id.equals(OdysseyExpanseSystem.SYSTEM_ID);
                 if (name.equals("getJumpPoints")) return jumps;
+                if (name.equals("getEntities") && args[0] == JumpPointAPI.class) return jumps;
+                if (name.equals("getEntityById")) {
+                    for (var jump : jumps) if (args[0].equals(jump.getId())) return jump;
+                }
                 if (name.equals("getPlanets")) return star == null || expanse ? planets : List.of(star);
                 if (name.equals("getTerrainCopy")) return localTerrain;
                 if (name.equals("hasSystemwideNebula")) return expanse || id.equals(OdysseyExpanseSystem.ASHEN_VERGE_ID);
@@ -256,8 +265,17 @@ public final class OrionKnotChartRegression {
         CustomPanelAPI panel() {
             LabelAPI label = mock(LabelAPI.class, (name, args) ->
                     name.equals("computeTextWidth") ? ((String) args[0]).length() * 6f : null);
+            boolean[] title = {false};
+            LabelAPI superior = mock(LabelAPI.class, (name, args) -> {
+                if (name.equals("setOpacity")) superiorOpacity = (float) args[0];
+                return name.equals("computeTextWidth") ? 255f : null;
+            });
             TooltipMakerAPI tooltip = mock(TooltipMakerAPI.class,
                     (name, args) -> {
+                        if (name.equals("addPara") && OrionFrontier.REGION_NAME.equals(args[0])) {
+                            title[0] = true;
+                            return superior;
+                        }
                         if (name.equals("addTooltipTo")) {
                             if (args[1] instanceof ButtonAPI) return null;
                             hoverTip = (TooltipMakerAPI.TooltipCreator) args[0];
@@ -282,6 +300,16 @@ public final class OrionKnotChartRegression {
             return mock(CustomPanelAPI.class, (name, args) -> {
                 if (name.equals("createUIElement")) return tooltip;
                 if (name.equals("createCustomPanel")) return mock(CustomPanelAPI.class, (n,a) -> null);
+                if (name.equals("addUIElement") && title[0]) {
+                    title[0] = false;
+                    return mock(PositionAPI.class, (n,a) -> {
+                        if (n.equals("inTL")) {
+                            superiorX = (float)a[0] + 210f;
+                            superiorY = (float)a[1] + 14f;
+                        }
+                        return null;
+                    });
+                }
                 if (name.equals("addUIElement") || name.equals("addComponent")) return position[0];
                 return null;
             });
@@ -450,9 +478,8 @@ public final class OrionKnotChartRegression {
         check(field(se,"name").equals("Orion-Sagittarius Abyss") && number(se,"dx") > 0 && number(se,"dy") < 0,
                 "Orion-Sagittarius name at the lower right");
         near(OrionArm.abyssFraction(number(se,"dx"),number(se,"dy")),1f,"Sagittarius label in the Abyss");
-        check(field(sw,"name").equals("Orion Knot Sector - Superior") && number(sw,"dx") < 0 && number(sw,"dy") < 0,
-                "Superior name at the lower left");
-        near(OrionArm.abyssFraction(number(sw,"dx"),number(sw,"dy")),0f,"Superior label in regular space");
+        check(field(sw,"name").equals("Orion Knot Sector - Superior") && f.superiorOpacity == 0f,
+                "No Superior title without any Superior systems");
         f.playerPosition.set(135000f,-102000f);
         check(field(f.chart(),"playerX") != null, "Keep the player visible along the new southwest route");
     }
@@ -513,6 +540,7 @@ public final class OrionKnotChartRegression {
         Fixture f = new Fixture();
         f.systems.add(f.system("outer","Outer",new Vector2f(141000,-105000),null,null));
         check(Boolean.FALSE.equals(field(f.chart(),"revealing")), "No access before final debrief");
+        near(f.superiorOpacity, 0f, "No title before debrief");
         f.completed = true;
         OrionKnotChartPanelPlugin first = f.chart();
         first.advance(1f);
@@ -533,15 +561,51 @@ public final class OrionKnotChartRegression {
         check(!f.accessSeen,"Closing early keeps the grant pending");
         OrionKnotChartPanelPlugin retry = f.chart();
         check(Boolean.TRUE.equals(field(retry,"revealing")), "Replay interrupted grant");
-        retry.advance(29.9f);
+        retry.advance(12.24f);
+        near(f.superiorOpacity, 0f, "No title before authorization");
         var loading = (NavigationAdvisory)field(retry, "advisory");
-        near(loading.terrainVisibility(), 0f, "Terminal runs for thirty seconds");
-        retry.advance(0.4f);
-        check(loading.terrainVisibility() > 0f, "Terrain reveal starts after thirty seconds");
+        near(loading.terrainVisibility(), 0f, "Terrain hidden until confirmation");
+        retry.advance(0.2f);
+        check(loading.terrainVisibility() > 0f, "Terrain fades in on the chime");
+        near(f.superiorOpacity, 0.85f * loading.terrainVisibility(), "Title fades in with the region");
         check(!f.accessSeen && Boolean.TRUE.equals(field(retry, "revealing")), "Hold grant before plotting");
-        retry.advance(2f);
+        retry.advance(1.6f);
         check(f.accessSeen && Boolean.FALSE.equals(field(f.chart(),"revealing")), "Persist completed reveal");
         near((float)call(retry,"visibility",signature,outer),1f,"Outer star visible after grant");
+        near(f.superiorOpacity, 0.85f, "Title stays on the reopened map");
+    }
+
+    static void checkSuperiorTitle() throws Exception {
+        Fixture f = new Fixture();
+        f.completed = f.accessSeen = true;
+        int core = f.systems.size();
+        for (int seed = 0; seed < 16; seed++) {
+            f.systems.subList(core, f.systems.size()).clear();
+            for (var plan : OrionFrontier.layout("Title" + seed, List.of())) {
+                f.systems.add(f.system("outer" + plan.name(), plan.name(),
+                        new Vector2f(150000 + plan.x(), -94000 + plan.y()), "star", Color.WHITE));
+            }
+            for (int[] size : new int[][]{{940, 622}, {1282, 622}, {1836, 934}, {2476, 1294}}) {
+                var chart = new OrionKnotChartPanelPlugin(size[0], size[1]);
+                chart.init(f.panel());
+                near(f.superiorOpacity, .85f, "Title visible in a crowded region");
+                float x = f.superiorX, y = size[1] - f.superiorY;
+                float center = 0;
+                for (var n : list(chart, "nodes")) {
+                    if ((boolean)field(n,"outer")) center += number(n,"x");
+                    check(Math.abs(x - number(n,"x")) >= 133 + number(n,"size") / 2f
+                            || Math.abs(y - number(n,"y")) >= 16f + number(n,"size") / 2f,
+                            "Title clears glyphs");
+                    if ((boolean)field(n,"shown")) check(Math.abs(x - number(n,"labelX")) >= 133 + number(n,"textWidth") / 2f
+                            || Math.abs(f.superiorY - number(n,"labelY") - 7f) >= 23f, "Title clears names");
+                }
+                near(x, Math.max(215, center / (f.systems.size() - core)), "Centered over Superior");
+                check(y > 60 && y < size[1] - 30, "Title clears controls");
+                f.buttons.get("Constellations").setChecked(false);
+                chart.buttonPressed("Constellations");
+                near(f.superiorOpacity, 0, "Constellations hides the title");
+            }
+        }
     }
 
     static void checkAdvisory() throws Exception {
@@ -563,7 +627,7 @@ public final class OrionKnotChartRegression {
             if (name.equals("playUISound")) {
                 sounds.add((String)args[0]);
                 if (loading.equals(args[0])) {
-                    near((float)args[1], 1f, "Keep loading audio at native speed");
+                    near((float)args[1], 2f, "Play the loading sound at double speed");
                     return handle;
                 }
             }
@@ -579,21 +643,28 @@ public final class OrionKnotChartRegression {
                 check((int)field(nodes.get(35), "revealIndex") == 0
                         && (int)field(nodes.get(6), "revealIndex") == 29, "Southeast first");
                 int lit = 0;
-                for (int frame = 0; frame < 38 * fps; frame++) {
+                int chimeFrame = (int)Math.ceil(12.245 * fps) - 1;
+                chart.advance(0f);
+                for (int frame = 0; frame < 16 * fps; frame++) {
                     chart.advance(1f / fps);
-                    if (f.accessSeen) break;
+                    if (f.accessSeen) {
+                        check((frame + 1f) / fps >= 15.9f, "Finish the last star's ring");
+                        break;
+                    }
                     int visible = 0;
                     for (int i = 0; i < 30; i++) if (a.visibility(i) > 0f) visible++;
                     check(visible == lit || visible == lit + 1, "Reveal one system at a time");
-                    if (frame == fps) check(sounds.isEmpty(), "Quiet opening");
-                    if (frame == 15 * fps) {
+                    if (frame == 0) check(sounds.equals(List.of(loading)), "Start loading on the first frame");
+                    if (frame == 6 * fps) {
                         var intro = (org.histidine.chatter.combat.ChatterCombatDrawer.FleetIntro)field(a, "intro");
                         near(intro.getAlphaMult(), 1f, "Crest remains visible during loading");
                         near(intro.getSizeMult(), 1f, "Authorization remains expanded during loading");
                     }
-                    if (frame == 30 * fps - 3) check(sounds.equals(List.of(loading)), "One uninterrupted loading cue");
-                    if (frame == 30 * fps + 2) check(sounds.size() == 2, "Access flash at 30 seconds");
-                    if (frame < 31 * fps) check(visible == 0, "Stars wait for grant");
+                    if (frame == chimeFrame - 1) check(sounds.equals(List.of(loading)) && a.terrainVisibility() == 0f,
+                            "One uninterrupted loading cue before confirmation");
+                    if (frame == chimeFrame) check(sounds.equals(List.of(loading, "ui_discovered_entity"))
+                            && a.terrainVisibility() > 0f, "Flash and terrain start on the double-speed chime");
+                    if (frame < 13 * fps) check(visible == 0, "Stars wait for grant");
                     lit = visible;
                 }
                 check(f.accessSeen && lit == 30 && sounds.size() == 32
@@ -611,10 +682,12 @@ public final class OrionKnotChartRegression {
             skip.processInput(List.of(mock(com.fs.starfarer.api.input.InputEventAPI.class, (n,a) ->
                     n.equals("isMouseEvent") || n.equals("isLMBDownEvent") ? true : null)));
             skip.advance(12f);
+            near(f.superiorOpacity,.85f,"Skipping reveals the title");
             check(f.accessSeen && sounds.size() == before && field(skip,"advisory") == null && stops[0] == stopped + 1,
                     "Skipping ends sounds and marks the unlock complete");
             var replay = routingChart(f);
             check(field(replay, "advisory") == null, "Completed save opens the chart normally");
+            sounds.clear();
             replay.processInput(List.of(mock(InputEventAPI.class, (name,args) -> switch(name) {
                 case "isKeyDownEvent" -> true;
                 case "getEventValue" -> org.lwjgl.input.Keyboard.KEY_R;
@@ -622,6 +695,8 @@ public final class OrionKnotChartRegression {
             })));
             replay.advance(0.01f);
             check(f.accessSeen && field(replay,"advisory") != null, "R replays without resetting a saved grant");
+            replay.advance(0.01f);
+            check(sounds.equals(List.of(loading)), "Replay starts the accelerated cue once");
             replay.closeAdvisory();
             for (boolean cancel : new boolean[]{false, true}) {
                 f.accessSeen = false;
@@ -901,6 +976,75 @@ public final class OrionKnotChartRegression {
         near(sprite.firstY, 54f + y + (start + travel) * dy / length, "Arrow motion Y");
     }
 
+    static void checkCalvary() throws Exception {
+        Fixture f = new Fixture();
+        f.completed = f.accessSeen = true;
+        f.calvaryEntrance = mock(JumpPointAPI.class, (n,a) -> switch (n) {
+            case "getId" -> CalvaryDiscovery.ENTRANCE;
+            case "getContainingLocation" -> f.hyperspace;
+            default -> null;
+        });
+        f.destination = f.calvaryEntrance;
+        var chart = routingChart(f);
+        check(arrows(f, chart).rendered == 0, "No Calvary route before discovery");
+        f.systems.add(f.system(CalvaryDiscovery.ID, "Calvary", new Vector2f(118000,-117000), null, null));
+        chart = routingChart(f);
+        Object marker = list(chart, "nodes").get(6);
+        check("Calvary".equals(field(marker, "name")) && (boolean) field(marker, "shown"),
+                "Visible Calvary label in the southwest");
+        checkLeg(f, chart, marker);
+        rightClick(chart, marker);
+        check(f.courses.size() == 1 && f.destination == f.calvaryEntrance, "Chart and Intel target the same jump");
+    }
+
+    static JumpPointAPI routePoint(StarSystemAPI system, String id, float x) {
+        Memory memory = new Memory();
+        return mock(JumpPointAPI.class, (n,a) -> switch (n) {
+            case "getId", "getName" -> id;
+            case "getContainingLocation" -> system;
+            case "getLocation" -> new Vector2f(x, 2000f);
+            case "getMemoryWithoutUpdate" -> memory;
+            case "isWormhole" -> memory.getBoolean(WormholeManager.WORMHOLE);
+            default -> null;
+        });
+    }
+
+    static void checkTroyRouting() throws Exception {
+        for (boolean inTroy : List.of(false, true)) {
+            Fixture f = new Fixture();
+            StarSystemAPI system = f.systems.get(0);
+            if (inTroy) {
+                system = f.system(TroyArrivalScript.SYSTEM_ID, "Waypoint Troy", new Vector2f(), null, null);
+                f.systems.add(system);
+            }
+            f.playerLocation = system;
+            f.playerPosition.set(1500f, 2000f);
+            var portal = routePoint(system, inTroy ? TroyArrivalScript.WORMHOLE_ID : OdysseyExpanseSystem.ENTRY_ID, 1700f);
+            var exit = routePoint(system, inTroy ? TroyArrivalScript.ACCESS_JUMP_ID : "ordinary_exit", -4000f);
+            f.jumps.addAll(List.of(portal, routePoint(system, "far_exit", 10000f), exit));
+            // Use the same installed vanilla selector as the course widget, including on a saved route.
+            check(Misc.findNearestJumpPointTo(f.player) == portal, "Reproduce a legacy course into the terminus");
+            TroyArrivalScript.restoreTerminusRouting();
+            TroyArrivalScript.restoreTerminusRouting();
+            check(Misc.findNearestJumpPointTo(f.player) == exit, "Use the nearest ordinary exit from " + system.getName());
+            check(Misc.findNearestJumpPointTo(f.player, true) == portal, "Troy passage remains accessible");
+            if (!inTroy) {
+                var chart = routingChart(f);
+                rightClick(chart, list(chart, "nodes").get(1));
+                check(f.destination == f.systems.get(1).getHyperspaceAnchor(), "Keep the chosen system as destination");
+                f.step = Misc.findNearestJumpPointTo(f.player);
+                chart.buttonPressed("System");
+                chart.advance(0f); // Rebuild the tab at the start of the course animation.
+                var nodes = list(chart, "nodes");
+                check(f.sprites.get(field(nodes.get(1), "icon")).path.equals("icon_wormhole"),
+                        "Keep Foxtrot visible as a wormhole");
+                checkLeg(f, chart, nodes.get(3));
+            }
+            f.jumps.removeIf(jump -> jump != portal);
+            check(Misc.findNearestJumpPointTo(f.player) == null, "Never fall back to the Troy passage");
+        }
+    }
+
     static void checkRouting() throws Exception {
         Fixture f = new Fixture();
         StarSystemAPI outer = f.system("outer_route", "Superior", new Vector2f(144000,-98000), null, null);
@@ -1006,11 +1150,14 @@ public final class OrionKnotChartRegression {
             checkDialog(fixture);
             checkMissing(fixture);
             checkRouting();
+            checkTroyRouting();
+            checkCalvary();
             checkArm();
             checkClouds();
             checkControls();
             checkNativeMapDetails();
             checkAccessReveal();
+            checkSuperiorTitle();
             checkAdvisory();
             checkLocalTerrainAndStarscape();
         } finally {

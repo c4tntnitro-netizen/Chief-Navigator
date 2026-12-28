@@ -2,7 +2,7 @@
   "hullName": "Shrouded Brain",
   "hullId": "chief_navigator_avici_brain",
   "hullSize": "CRUISER",
-  "spriteName": "graphics/ships/chief_navigator_avici_brain.png",
+  "spriteName": "graphics/ships/shroud/eye_flat.png",
   "style": "DWELLER",
   "height": 447,
   "width": 558,

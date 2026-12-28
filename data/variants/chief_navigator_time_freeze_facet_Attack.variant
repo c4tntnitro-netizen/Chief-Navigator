@@ -1,5 +1,5 @@
 {
-  "displayName": "Time Freeze Test",
+  "displayName": "Ish",
   "fluxCapacitors": 13,
   "fluxVents": 20,
   "goalVariant": true,
@@ -9,7 +9,7 @@
   "sMods": [],
   "variantId": "chief_navigator_time_freeze_facet_Attack",
   "weaponGroups": [
-    {"autofire": false, "mode": "LINKED", "weapons": {"WS 000": "resonatormrm"}},
+    {"autofire": false, "mode": "LINKED", "weapons": {"WS 000": "chief_navigator_longinius_shard"}},
     {"autofire": false, "mode": "ALTERNATING", "weapons": {"WS 001": "amsrm", "WS 002": "amsrm"}},
     {"autofire": true, "mode": "LINKED", "weapons": {"WS 003": "cryoflux", "WS 004": "cryoflux"}},
     {"autofire": true, "mode": "LINKED", "weapons": {"WS 005": "minipulser", "WS 008": "riftlance"}},

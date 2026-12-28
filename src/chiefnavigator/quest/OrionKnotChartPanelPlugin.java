@@ -87,7 +87,7 @@ final class OrionKnotChartPanelPlugin extends BaseCustomUIPanelPlugin {
     private Vector2f knotCenter;
     private final RegionLabel northwest = new RegionLabel("Persean-Orion Abyss", -12400f, 8600f);
     private final RegionLabel southeast = new RegionLabel("Orion-Sagittarius Abyss", 14500f, -12100f);
-    private final RegionLabel orion = new RegionLabel(OrionFrontier.REGION_NAME, -20800f, -15000f);
+    private final RegionLabel orion = new RegionLabel(OrionFrontier.REGION_NAME, 0f, 0f);
     private final SpriteAPI starLight;
     private final SpriteAPI courseArrow;
     private float courseTime;
@@ -206,8 +206,7 @@ final class OrionKnotChartPanelPlugin extends BaseCustomUIPanelPlugin {
             // outlive a removed system. Never generate or repair systems from UI.
             StarSystemAPI[] core = new StarSystemAPI[SYSTEM_IDS.length];
             List<StarSystemAPI> outer = new ArrayList<>();
-            superiorUnlocked = Global.getSector().getMemoryWithoutUpdate() != null
-                    && Global.getSector().getMemoryWithoutUpdate().getBoolean(MenelausTrial.FINAL_DEBRIEF_COMPLETE);
+            superiorUnlocked = OrionKnotMapDialog.isSuperiorUnlocked();
             for (StarSystemAPI system : Global.getSector().getStarSystems()) {
                 String id = system.getOptionalUniqueId();
                 if (id == null) continue;
@@ -506,7 +505,7 @@ final class OrionKnotChartPanelPlugin extends BaseCustomUIPanelPlugin {
             t.setParaFont(MAP_FONT);
             node.label = t.addPara(node.name, 0f);
             node.label.setAlignment(Alignment.MID);
-            Color labelColor = neutral;
+            Color labelColor = CalvaryDiscovery.ID.equals(node.id) ? ACCESS_COLOR : neutral;
             if (systemView && node.body != null && node.body.getFaction() != null
                     && !node.body.getFaction().isNeutralFaction()) {
                 labelColor = node.body.getFaction().getBaseUIColor();
@@ -628,7 +627,6 @@ final class OrionKnotChartPanelPlugin extends BaseCustomUIPanelPlugin {
         if (!systemView) {
             northwest.place();
             southeast.place();
-            orion.place();
         }
         for (int i = 0; i < nodes.size(); i++) {
             Node node = nodes.get(i);
@@ -653,6 +651,7 @@ final class OrionKnotChartPanelPlugin extends BaseCustomUIPanelPlugin {
             }
             node.label.setOpacity(node.shown ? visibility(node) : 0f);
         }
+        if (!systemView) orion.placeSuperior();
     }
 
     private boolean labelFits(int index, float x, float y, float half) {
@@ -710,6 +709,7 @@ final class OrionKnotChartPanelPlugin extends BaseCustomUIPanelPlugin {
         if (revealing) {
             if (advisory.advance(amount)) finishReveal();
             else {
+                orion.updateOpacity();
                 for (Node n : nodes) if (n.outer && n.shown) n.label.setOpacity(visibility(n));
             }
         }
@@ -797,6 +797,9 @@ final class OrionKnotChartPanelPlugin extends BaseCustomUIPanelPlugin {
         }
         CampaignFleetAPI fleet = Global.getSector().getPlayerFleet();
         if (fleet == null || node.system == fleet.getContainingLocation()) return null;
+        if (CalvaryDiscovery.ID.equals(node.id)) {
+            return Global.getSector().getHyperspace().getEntityById(CalvaryDiscovery.ENTRANCE);
+        }
         // Includes starless systems. The chart's drawn coordinates are not world coordinates.
         return node.system.getHyperspaceAnchor();
     }
@@ -979,6 +982,13 @@ final class OrionKnotChartPanelPlugin extends BaseCustomUIPanelPlugin {
                 drawRing(left + n.x, bottom + n.y, 9f + 17f * t, ACCESS_COLOR, alphaMult * (1f - t));
             }
         }
+        if (!systemView && !revealing) {
+            for (Node n : nodes) {
+                if (CalvaryDiscovery.ID.equals(n.id) && !CalvaryDiscovery.visited(n.system)) {
+                    drawRing(left + n.x, bottom + n.y, n.size * 0.5f + 5f, ACCESS_COLOR, alphaMult);
+                }
+            }
+        }
         if (hover >= 0 && hover < nodes.size()) {
             Node n = nodes.get(hover);
             drawRing(left + n.x, bottom + n.y, Math.max(15f, n.size * 0.5f + 5f),
@@ -1012,7 +1022,9 @@ final class OrionKnotChartPanelPlugin extends BaseCustomUIPanelPlugin {
         if (!systemView) {
             var location = target.getContainingLocation();
             for (Node node : nodes) {
-                if (node.system != location && node.system.getHyperspaceAnchor() != target) continue;
+                if (node.system != location && node.system.getHyperspaceAnchor() != target
+                        && !(CalvaryDiscovery.ID.equals(node.id)
+                        && CalvaryDiscovery.ENTRANCE.equals(target.getId()))) continue;
                 if (playerX != null) {
                     drawCourseLeg(left, bottom, playerX, playerY, node, alpha);
                 } else {
@@ -1496,6 +1508,7 @@ final class OrionKnotChartPanelPlugin extends BaseCustomUIPanelPlugin {
         LabelAPI label;
         PositionAPI position;
         float labelWidth;
+        boolean placed;
 
         RegionLabel(String name, float dx, float dy) {
             this.name = name;
@@ -1504,7 +1517,7 @@ final class OrionKnotChartPanelPlugin extends BaseCustomUIPanelPlugin {
         }
 
         void create(CustomPanelAPI panel) {
-            labelWidth = Math.min(420f, width * 0.42f);
+            labelWidth = Math.min(420f, this == orion ? width - 2f * PLOT_SIDE : width * 0.42f);
             TooltipMakerAPI t = panel.createUIElement(labelWidth, 36f, false);
             if (width >= 1100f && this != orion) t.setParaOrbitronVeryLarge();
             else t.setParaOrbitronLarge();
@@ -1513,8 +1526,53 @@ final class OrionKnotChartPanelPlugin extends BaseCustomUIPanelPlugin {
             position = panel.addUIElement(t);
         }
 
+        // Keep the title over the actual cluster. Find a clear line once per layout,
+        // accounting for the final positions of even the stars still being revealed.
+        void placeSuperior() {
+            placed = false;
+            label.setOpacity(0f);
+            if (!superiorUnlocked || !enabled[4]) return;
+            float x = 0f, y = 0f;
+            int count = 0;
+            for (Node node : nodes) {
+                if (!node.outer || CalvaryDiscovery.ID.equals(node.id)) continue;
+                x += node.x;
+                y += node.y;
+                count++;
+            }
+            if (count == 0 || !visible(x / count, y / count)) return;
+            float inset = PLOT_SIDE + labelWidth * 0.5f;
+            x = Math.max(inset, Math.min(width - inset, x / count));
+            y /= count;
+            float half = label.computeTextWidth(name) * 0.5f + 6f;
+            for (int step = 0; step * 2f < height; step++) {
+                float cy = y + ((step + 1) / 2) * (step % 2 == 0 ? 4f : -4f);
+                if (cy < PLOT_BOTTOM + 34f || cy > height - PLOT_TOP - 18f) continue;
+                if (!clearLine(x, cy, half)) continue;
+                position.inTL(x - labelWidth * 0.5f, height - cy - 14f);
+                placed = true;
+                updateOpacity();
+                return;
+            }
+        }
+
+        private boolean clearLine(float x, float y, float half) {
+            if (playerX != null && Math.abs(playerX - x) < half + 16f && Math.abs(playerY - y) < 32f) return false;
+            for (Node node : nodes) {
+                float radius = node.size * 0.5f;
+                if (Math.abs(node.x - x) < half + radius && Math.abs(node.y - y) < 17f + radius) return false;
+                if (node.shown && Math.abs(node.labelX - x) < half + node.textWidth * 0.5f
+                        && Math.abs(height - node.labelY - LABEL_HEIGHT * 0.5f - y) < 24f) return false;
+            }
+            return true;
+        }
+
+        void updateOpacity() {
+            if (placed) label.setOpacity(0.85f * (revealing ? advisory.terrainVisibility() : 1f));
+        }
+
         void place() {
-            if (knotCenter == null || this == orion && (!superiorUnlocked || revealing)) {
+            if (knotCenter == null) {
                 label.setOpacity(0f);
                 return;
             }

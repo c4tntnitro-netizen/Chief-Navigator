@@ -111,6 +111,20 @@
       "volume": 1.0
     }
   ],
+  "chief_navigator_longinius_shard_fire_a": [
+    {
+      "file": "sounds/chief_navigator/longinius_shard_a.wav",
+      "pitch": 1.0,
+      "volume": 0.65
+    }
+  ],
+  "chief_navigator_longinius_shard_fire_b": [
+    {
+      "file": "sounds/chief_navigator/longinius_shard_b.wav",
+      "pitch": 1.0,
+      "volume": 1.0
+    }
+  ],
   "chief_navigator_omega_time_freeze": [
     {
       "file": "sounds/chief_navigator/omega_time_freeze.wav",

@@ -44,9 +44,10 @@ The woman cocks her head.
 ""You've been?""","0:chief_navigator_sinni_monsters:""There are... 'things' out there.""",
 chiefNavigatorSinniMonsters,ChiefNavigatorSinniIntro_monsters,,FireAll ChiefNavigatorSinniIntro_monsterOptions,"Her eyes light up.
 
-""What things?""",,Populates the encounter-dependent Dweller answer alongside the Threat answer.
+""What things?""",,Offer both encounter replies independently alongside the spacer reply.
 chiefNavigatorSinniMonstersDwellerOption,ChiefNavigatorSinniIntro_monsterOptions,$player.encounteredDweller,,,"0:chief_navigator_sinni_dwellers:""These creatures. Made of pure energy. Hostile.""",Uses the same native player-memory encounter flag as Zunya's Dweller answer.
-chiefNavigatorSinniMonstersThreatOption,ChiefNavigatorSinniIntro_monsterOptions,,,,"10:chief_navigator_sinni_threat:""These machines. Called 'Threat'. It's some kind of artificial, self-replicating swarm.""",Threat answer remains available independently of the Dweller encounter flag.
+chiefNavigatorSinniMonstersThreatOption,ChiefNavigatorSinniIntro_monsterOptions,$global.foundOneslaught,,,"10:chief_navigator_sinni_threat:""These machines. Called 'Threat'. It's some kind of artificial, self-replicating swarm.""",Unlocked by the first exploration of the Onslaught Mk.I (mk1_exploreFirstTime).
+chiefNavigatorSinniMonstersWisdomOption,ChiefNavigatorSinniIntro_monsterOptions,,,,"20:chief_navigator_sinni_endgame:""Spacer's Wisdom. Everyone knows that.""",
 chiefNavigatorSinniDwellers,ChiefNavigatorSinniIntro_dwellers,,,"She looks at you.
 
 ""Creatures? Alive?""","0:chief_navigator_sinni_endgame:""Absolutely.""",
@@ -5287,19 +5288,21 @@ chiefNavigatorBudaiSalvageComplete,ChiefNavigatorBudaiSalvage_complete,,DismissD
 
 chiefNavigatorHegemonyBaseStoodDown,ChiefNavigatorHegemonyBase,"!$defenderFleetDefeated
 $global.chief_navigator_hef_stood_down score:200
-!$global.chief_navigator_hef_base_access",ShowDefaultVisual,The batteries are trained away from the shipping lanes. The duty officer waves your fleet through.,"0:chief_navigator_hegemony_base_engage:Engage the star fortress.
-10:defaultLeave:Leave.",Daud has relieved Voss.
+!$global.chief_navigator_hef_base_access","ShowDefaultVisual
+FireAll ChiefNavigatorHegemonyBaseExit",The batteries are trained away from the shipping lanes. The duty officer waves your fleet through.,,Daud has relieved Voss.
 chiefNavigatorHegemonyBaseStoodDownDock,ChiefNavigatorHegemonyBase,"!$defenderFleetDefeated
 $global.chief_navigator_hef_stood_down score:200
 $global.chief_navigator_hef_base_access","ShowDefaultVisual
 FireAll ChiefNavigatorHegemonyBaseDock",The duty officer recognizes your transponder and lights a docking berth.,,Daud has relieved Voss. Retain earned docking rights.
 chiefNavigatorHegemonyBaseHostile,ChiefNavigatorHegemonyBase,"!$defenderFleetDefeated
-$faction.relValue < 0",ShowDefaultVisual,A Hegemony star fortress dominates the orbit and prevents any hostile action unless it is dealt with.,"0:chief_navigator_hegemony_base_engage:Engage the star fortress.
-10:defaultLeave:Leave.",See dialogue/hegemony_base.ink.
+$faction.relValue < 0","ShowDefaultVisual
+FireAll ChiefNavigatorHegemonyBaseExit",A Hegemony star fortress dominates the orbit and prevents any hostile action unless it is dealt with.,,See dialogue/hegemony_base.ink.
 chiefNavigatorHegemonyBaseGrace,ChiefNavigatorHegemonyBase,"!$defenderFleetDefeated
 $faction.relValue >= 0
-$global.chief_navigator_hegemony_odyssey_tribute_grace",ShowDefaultVisual,The duty officer checks the contribution certificate in your transponder and waves your fleet through the cordon.,"0:chief_navigator_hegemony_base_engage:Engage the star fortress.
-10:defaultLeave:Leave.","Hegemony Expeditionary Forward Base (Star Fortress), November 25, 2026."
+$global.chief_navigator_hegemony_odyssey_tribute_grace","ShowDefaultVisual
+FireAll ChiefNavigatorHegemonyBaseExit",The duty officer checks the contribution certificate in your transponder and waves your fleet through the cordon.,,"Hegemony Expeditionary Forward Base (Star Fortress), November 25, 2026."
+chiefNavigatorHegemonyBaseExitEngage,ChiefNavigatorHegemonyBaseExit,ChiefNavigatorHegemonyCMD canEngageBase,,,0:chief_navigator_hegemony_base_engage:Engage the star fortress.,See dialogue/hegemony_base.ink.
+chiefNavigatorHegemonyBaseExitLeave,ChiefNavigatorHegemonyBaseExit,,,,10:defaultLeave:Leave.,See dialogue/hegemony_base.ink.
 chiefNavigatorHegemonyBaseDemand,ChiefNavigatorHegemonyBase,"!$defenderFleetDefeated
 $faction.relValue >= 0
 !$global.chief_navigator_hegemony_odyssey_tribute_grace",ShowDefaultVisual,"The 5th Expeditionary Fleet has been busy.
@@ -5327,7 +5330,8 @@ SetTooltip chief_navigator_hegemony_base_donate ""Requires 60 supplies and 120 f
 chiefNavigatorHegemonyBaseOptionDonateNoFuel,ChiefNavigatorHegemonyBaseOptions,"PlayerHasCargo supplies 60
 !PlayerHasCargo fuel 120","SetEnabled chief_navigator_hegemony_base_donate false
 SetTooltip chief_navigator_hegemony_base_donate ""Requires 60 supplies and 120 fuel.""",,10:chief_navigator_hegemony_base_donate:Transfer 60 supplies and 120 fuel for 14 days of safe passage.,Cambra Palatine. See dialogue/hegemony_base.ink.
-chiefNavigatorHegemonyBaseOptionEngage,ChiefNavigatorHegemonyBaseOptions,,,,20:chief_navigator_hegemony_base_engage:Engage the star fortress.,"Hegemony Expeditionary Forward Base (Star Fortress), November 25, 2026."
+chiefNavigatorHegemonyBaseOptionEngage,ChiefNavigatorHegemonyBaseOptions,ChiefNavigatorHegemonyCMD canEngageBase,,,20:chief_navigator_hegemony_base_engage:Engage the star fortress.,"Hegemony Expeditionary Forward Base (Star Fortress), November 25, 2026."
+chiefNavigatorHegemonyBaseOptionLeave,ChiefNavigatorHegemonyBaseOptions,!ChiefNavigatorHegemonyCMD canEngageBase,,,100:defaultLeave:Leave.,See dialogue/hegemony_base.ink.
 chiefNavigatorHegemonyBaseDonate,DialogOptionSelected,"$option == chief_navigator_hegemony_base_donate
 PlayerHasCargo supplies 60
 PlayerHasCargo fuel 120
@@ -7044,20 +7048,17 @@ chiefNavigatorQShipSecondInCommand,ChiefNavigatorQShipSecondInCommand,,,"Your se
 Thirty seconds later the channel fills with alarms. The freighters have turned to meet the pursuit, and their hull plating is coming away in sheets.",,Q-ship convoy (CN-062). The pursuit report follows the ambush.
 chiefNavigatorHefCambraManned,ChiefNavigatorHefSite,"$chiefNavigatorHefSite == cambra
 $chiefNavigatorHefManned
-!$defenderFleetDefeated",ShowDefaultVisual,A Task Force Peregrinus battlestation dominates the orbit and prevents any hostile action unless it is dealt with.,"10:chief_navigator_hef_site_engage:Engage the battlestation and its defenders.
-100:chief_navigator_hef_site_leave:Leave.",See dialogue/hef_sites.ink.
-chiefNavigatorHefCambraMannedLure,ChiefNavigatorHefSite,"$chiefNavigatorHefSite == cambra
+!$defenderFleetDefeated","ShowDefaultVisual
+FireAll ChiefNavigatorHefCambraBattleOptions",A Task Force Peregrinus battlestation dominates the orbit and prevents any hostile action unless it is dealt with.,,See dialogue/hef_sites.ink.
+chiefNavigatorHefCambraMannedAvi,ChiefNavigatorHefSite,"$chiefNavigatorHefSite == cambra
 $chiefNavigatorHefManned
 !$defenderFleetDefeated
-ChiefNavigatorHegemonyCMD canLureAvi score:100",ShowDefaultVisual,"A Task Force Peregrinus battlestation dominates the orbit and prevents any hostile action unless it is dealt with.
+ChiefNavigatorHegemonyCMD aviAtCambra score:100","ShowDefaultVisual
+FireAll ChiefNavigatorHefCambraBattleOptions","A Task Force Peregrinus battlestation dominates the orbit and prevents any hostile action unless it is dealt with.
 
-Nightraptor and her escorts are in close orbit.","10:chief_navigator_hef_site_engage:Engage the battlestation and its defenders.
-20:chief_navigator_hef_cambra_lure:Fake a distress call on the far side of the station.
-100:chief_navigator_hef_site_leave:Leave.",See dialogue/hef_sites.ink.
-chiefNavigatorHefCambraLure,DialogOptionSelected,$option == chief_navigator_hef_cambra_lure,ChiefNavigatorHegemonyCMD lureAvi,"Your comm officer transmits the call. Nightraptor and her escorts slip behind the station.
-
-The station commander orders the garrison to hold position.","10:chief_navigator_hef_site_engage:Engage the battlestation and its defenders.
-100:chief_navigator_hef_site_leave:Leave.","HEF war screen halfway point: lure Avi out of Cambra Peregrini, December 17, 2026. Placeholder text."
+Nightraptor and her escorts are in close orbit.",,See dialogue/hef_sites.ink.
+chiefNavigatorHefCambraOptionEngage,ChiefNavigatorHefCambraBattleOptions,ChiefNavigatorHegemonyCMD canEngageSite,,,10:chief_navigator_hef_site_engage:Engage the battlestation and its defenders.,See dialogue/hef_sites.ink.
+chiefNavigatorHefCambraOptionLeave,ChiefNavigatorHefCambraBattleOptions,,,,100:chief_navigator_hef_site_leave:Leave.,See dialogue/hef_sites.ink.
 chiefNavigatorHefCambraBeaten,ChiefNavigatorHefSite,"$chiefNavigatorHefSite == cambra
 $defenderFleetDefeated",ShowDefaultVisual,The battlestation has been destroyed.,100:chief_navigator_hef_site_leave:Leave.,See dialogue/hef_sites.ink.
 chiefNavigatorHefRelayOption,COB_AddOptions,"$chiefNavigatorHefRelay
@@ -7097,8 +7098,8 @@ chiefNavigatorHegemonyBaseDockOpen,ChiefNavigatorHegemonyBaseDock,,,,10:chief_na
 chiefNavigatorHegemonyBaseDockRepairOption,ChiefNavigatorHegemonyBaseDock,"RepairAvailable
 RepairNeeded
 RepairEnoughSupplies",,,20:chief_navigator_hef_base_repair:Repair your ships with your own supplies.,"Voss and Country Home, December 16, 2026 (placeholder text). Same conditions as vanilla's dockyard repair."
-chiefNavigatorHegemonyBaseDockLeave,ChiefNavigatorHegemonyBaseDock,,,,"90:chief_navigator_hegemony_base_engage:Engage the star fortress.
-100:defaultLeave:Leave.","Voss and Country Home, December 16, 2026 (placeholder text)."
+chiefNavigatorHegemonyBaseDockLeave,ChiefNavigatorHegemonyBaseDock,,,,100:defaultLeave:Leave.,"Voss and Country Home, December 16, 2026 (placeholder text)."
+chiefNavigatorHegemonyBaseDockEngage,ChiefNavigatorHegemonyBaseDock,ChiefNavigatorHegemonyCMD canEngageBase,,,90:chief_navigator_hegemony_base_engage:Engage the star fortress.,See dialogue/hegemony_base.ink.
 chiefNavigatorHegemonyBaseDockUse,DialogOptionSelected,$option == chief_navigator_hef_base_dock,ChiefNavigatorHegemonyCMD openDock,,,"Voss and Country Home, December 16, 2026 (placeholder text). Storage, ships and refit."
 chiefNavigatorHegemonyBaseDockRepair,DialogOptionSelected,$option == chief_navigator_hef_base_repair,"RepairAll
 PlaySound ui_cargo_machinery_drop
@@ -7353,3 +7354,95 @@ chiefNavigatorYardBuilt,ChiefNavigatorShipyardBuilt,,,The yard has finished your
 20:chief_navigator_yard_open:Return to construction.
 100:chief_navigator_hef_site_leave:Leave.",
 chiefNavigatorYardFailed,ChiefNavigatorShipyardFailed,,,The yard could not fill this order. Check your blueprints and materials.,10:chief_navigator_yard_open:Return to construction.,
+chiefNavigatorCalvaryDiscovery,ChiefNavigatorCalvaryDiscovery,$global.chief_navigator_calvary_discovery_pending_v1,"ChiefNavigatorPeopleCMD show sinni
+FireAll ChiefNavigatorCalvaryQuestions","Your chief navigator is occupied with a rather elaborate superposition of stellar charts, alternately adding and removing what you recognize as the accumulated observations of your expedition into the Orion Knot Superior.
+
+""I've had my suspicions for some time now. With the extent of our survey of the Superior Sector...""
+
+Sinni makes one last adjustment to the chart.
+
+""Yes. I'm certain of it now.""
+
+She looks up at you.
+
+""There's an uncharted system here, Captain. A rather substantial one.""",,See dialogue/calvary.ink.
+chiefNavigatorCalvaryAskHidden,ChiefNavigatorCalvaryQuestions,!$chiefNavigatorCalvaryAskedHidden,,,"10:chief_navigator_calvary_hidden:""Could it have been hidden?""",
+chiefNavigatorCalvaryAskNew,ChiefNavigatorCalvaryQuestions,!$chiefNavigatorCalvaryAskedNew,,,"20:chief_navigator_calvary_new:""Could a new one have formed?""",
+chiefNavigatorCalvaryAskUnknown,ChiefNavigatorCalvaryQuestions,"$chiefNavigatorCalvaryAskedHidden
+$chiefNavigatorCalvaryAskedNew",,,"30:chief_navigator_calvary_unknown:""Then what are we looking at?""",
+chiefNavigatorCalvaryNew,DialogOptionSelected,$option == chief_navigator_calvary_new,"$chiefNavigatorCalvaryAskedNew = true 0
+FireAll ChiefNavigatorCalvaryQuestions","""Our data dates back to the Collapse.""
+
+Sinni gives you a look.
+
+""Captain, the formation of a stellar system is a process which ordinarily occupies several million cycles.""",,
+chiefNavigatorCalvaryHidden,DialogOptionSelected,$option == chief_navigator_calvary_hidden,"$chiefNavigatorCalvaryAskedHidden = true 0
+FireAll ChiefNavigatorCalvaryQuestions","""Here?""
+
+Sinni draws back the chart to encompass a considerably larger volume of space.
+
+""Captain, we're on the doorstep of the Domain heartland. These are some of the most thoroughly surveyed reaches of human space.""
+
+""Think of the number of ships that must have passed through here. The civilian traffic alone...""
+
+She shakes her head.
+
+""No. Someone would have noticed.""",,
+chiefNavigatorCalvaryUnknown,DialogOptionSelected,$option == chief_navigator_calvary_unknown,,"For once, your chief navigator appears to be at something of a loss.
+
+""I don't know.""
+
+Sinni returns her attention to the chart.
+
+""I've gone over the figures six times now.""","10:chief_navigator_calvary_course:""Can you get us there?""",
+chiefNavigatorCalvaryCourse,DialogOptionSelected,$option == chief_navigator_calvary_course,"unset $global.chief_navigator_calvary_discovery_pending_v1
+SetTextHighlightColors textFriendColor
+SetTextHighlights ""[Quest unlocked: CALVARY]""
+SetShortcut chief_navigator_calvary_end ESCAPE","""Yes.""
+
+There is a brief pause.
+
+""Let's go, Captain.""
+
+[Quest unlocked: CALVARY]",100:chief_navigator_calvary_end:Continue.,
+chiefNavigatorCalvaryEnd,DialogOptionSelected,$option == chief_navigator_calvary_end,DismissDialog,,,
+chiefNavigatorCalvaryIshEncounter,BeginFleetEncounter,$chief_navigator_calvary_ish score:1000,FireBest ChiefNavigatorCalvaryIshRequest,,,
+chiefNavigatorCalvaryIshRequest,ChiefNavigatorCalvaryIshRequest,!$ignorePlayerCommRequests,HailPlayer,,,
+chiefNavigatorCalvaryIshSignal,OpenCommLink,"$entity.chief_navigator_calvary_ish score:1000
+!$entity.ignorePlayerCommRequests","$entity.ignorePlayerCommRequests = true
+SetShortcut cutCommLink ESCAPE"," 
+
+
+""leave""
+
+
+ ",10:cutCommLink:Cut the comm link.,Outer nonbreaking spaces keep the blank lines around Ish's reply. See dialogue/calvary.ink.
+chiefNavigatorCalvaryCryosleeper,OpenInteractionDialog,"$id == chief_navigator_calvary_cryosleeper score:10000
+$customType == derelict_cryosleeper
+$global.chief_navigator_calvary_shard_dropped
+!$chief_navigator_calvary_awake",ShowImageVisual cryosleeper_interior,"Your boarding parties report the interior of the cryosleeper to be in pristine condition. The air is clean, every surface spotless. Even the ventilation shafts and service passages are as bright and new as the day they came off the nanoforge. Everything is in perfect working order. Down to the last wire.
+
+Where the hell, then, is everyone?
+
+Three souls.",10:chief_navigator_calvary_pods:Continue.,See dialogue/calvary.ink.
+chiefNavigatorCalvaryPods,DialogOptionSelected,$option == chief_navigator_calvary_pods,SetShortcut defaultLeave ESCAPE,"You have your boarding parties verify this figure. There are precisely three occupied cryopods aboard a vessel furnished with accommodations for the better part of a million souls. Through the helmet feed of one of your marines you make out the sleeping faces of two girls and a boy behind the little inspection windows of three adjoining cryopods.
+
+Children, all of them.
+
+Someone has taken the trouble to tuck a little stuffed animal in with each.","10:chief_navigator_calvary_wake:Initiate the revival procedure.
+100:defaultLeave:Leave them be.",
+chiefNavigatorCalvaryWake,DialogOptionSelected,$option == chief_navigator_calvary_wake,,"The better part of an hour passes before the first of the children opens his eyes. There follows a great deal of yawning, some crying and, at the insistence of the medical officer accompanying your boarding party, a rather substantial breakfast assembled from the random contents of your marines' ration packs.
+
+The children munch away at the tough little bars of compressed syn-protein without complaint, though you notice the youngest of the three is having some difficulty doing much more than sucking on hers. Your medical officer obligingly cuts the offending article into little pieces and returns the sweet-smelling morsels to the girl.",10:chief_navigator_calvary_home:Continue.,
+chiefNavigatorCalvaryHome,DialogOptionSelected,$option == chief_navigator_calvary_home,"ChiefNavigatorCalvaryWake
+SetShortcut defaultLeave ESCAPE","Inquiries as to their names, the whereabouts of their parents and how they came to be aboard the cryosleeper are met with a succession of increasingly distressed shrugs and the beginnings of tears.
+
+They don't remember.
+
+You watch through the helmet feed as the little boy takes Yvan's hand. Together they follow the rest of your boarding party back to the shuttle.
+
+""Are we there yet?""
+
+Yes.
+
+They are home.",100:defaultLeave:Continue.,

@@ -5,10 +5,30 @@ import com.fs.starfarer.api.campaign.BaseCustomDialogDelegate;
 import com.fs.starfarer.api.campaign.CustomDialogDelegate.CustomDialogCallback;
 import com.fs.starfarer.api.campaign.InteractionDialogAPI;
 import com.fs.starfarer.api.ui.CustomPanelAPI;
+import com.fs.starfarer.api.ui.TooltipMakerAPI;
+import java.awt.Color;
 
 /** Use the available screen area, allowing for the dialog frame and dismissal row. */
 public final class OrionKnotMapDialog {
+    static final String MAXIMA_NAME = "Sinni's Orion Knot Maxima Map";
+    static final Color MAXIMA_TEXT = new Color(255, 145, 145);
+    private static final Color MAXIMA_BACKGROUND = new Color(103, 22, 29);
+
     private OrionKnotMapDialog() { }
+
+    static boolean isSuperiorUnlocked() {
+        var sector = Global.getSector();
+        var memory = sector == null ? null : sector.getMemoryWithoutUpdate();
+        return memory != null && memory.getBoolean(MenelausTrial.FINAL_DEBRIEF_COMPLETE);
+    }
+
+    static void addIntelButton(TooltipMakerAPI info, String id, float width) {
+        if (isSuperiorUnlocked()) {
+            info.addButton(MAXIMA_NAME, id, MAXIMA_TEXT, MAXIMA_BACKGROUND, width, 20f, 10f);
+        } else {
+            info.addButton("Open Sinni's Orion Knot map", id, width, 20f, 10f);
+        }
+    }
 
     public static void show(InteractionDialogAPI dialog) {
         if (dialog == null) return;

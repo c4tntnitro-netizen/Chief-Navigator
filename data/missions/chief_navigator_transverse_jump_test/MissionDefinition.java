@@ -35,7 +35,7 @@ public class MissionDefinition implements MissionDefinitionPlugin {
     private static final float STAGGER = 1.5f;
     private static final float RIFT_TIME = 6f;
     private static final float FADE_IN_TIME = 1.2f;
-    private static final String WARNING_TITLE = "\\\\ WARNING: TASK FORCE PEREGRINI \\\\";
+    private static final String WARNING_TITLE = "\\\\ WARNING: TASK FORCE PEREGRINUS \\\\";
     private static final String WARNING_SUBTITLE = "TRANSVERSE JUMP DETECTED";
     // Flash timing, modelled on Combat Chatter's fleet-intro splash but held longer (Chatter's is about 4 s).
     private static final float FLASH_TEXT_DELAY = 0.5f;

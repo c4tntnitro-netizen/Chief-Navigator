@@ -94,7 +94,7 @@ def main():
               'max burn': 7, 'base value': 900000, 'CR to deploy': 20, 'peak CR sec': 900,
               'CR loss/sec': 0.25, 'supplies/rec': 80, 'supplies/mo': 80,
               'hints': 'HIDE_IN_CODEX',
-              'tags': 'threat, no_auto_penalty, restricted, no_sell, no_dealer, no_bp_drop, no_autofit, hide_in_codex',
+              'tags': 'threat, no_auto_penalty, restricted, no_sell, no_dealer, no_bp_drop, no_autofit, hide_in_codex, no_derelict',
               'rarity': 0, 'breakProb': 0.5, 'minPieces': 3, 'maxPieces': 5}
     assert set(values) <= set(header), set(values) - set(header)
     upsert_row(csvpath, ID, [values.get(k, '') for k in header])

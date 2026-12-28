@@ -38,6 +38,11 @@ public final class HefAdmiralRegression {
         SkillSpecAPI spec = (SkillSpecAPI) Class.forName("com.fs.starfarer.loading.SkillSpec")
                 .getConstructor(JSONObject.class).newInstance(json);
         check(spec.isPermanent() && spec.getEffectsAPI().size()==1, "native skill spec " + id);
+        if (id.equals(VossSkills.POSEIDON)) {
+            check(spec.getScope()==LevelBasedEffect.ScopeDescription.PILOTED_SHIP
+                    && spec.getEffectsAPI().get(0).getType()==SkillEffectType.SHIP,
+                    "Star of Poseidon affects only the ship Voss captains");
+        }
         check(Files.readString(dir.resolve("skill_data.csv")).lines().filter(s -> s.startsWith(id+",")
                 && s.contains("player_only, npc_only, no_ai_core")).count()==1, "one exclusive definition");
         return spec.getEffectsAPI().get(0).getAsShipEffect();
@@ -71,8 +76,13 @@ public final class HefAdmiralRegression {
             return null;
         });
         VossSkills.train(officer);
+        check(skills.keySet().equals(Set.of(VossSkills.SALVO, VossSkills.LINE,
+                VossSkills.POSEIDON, VossSkills.SCREEN)), "four skills");
+        skills.remove(VossSkills.POSEIDON); // Voss in an older campaign
+        skills.put(VossSkills.LINE, 2f);
         VossSkills.train(officer);
-        check(skills.keySet().equals(Set.of(VossSkills.SALVO,VossSkills.LINE,VossSkills.SCREEN)), "three skills");
+        check(skills.get(VossSkills.POSEIDON)==1f && skills.get(VossSkills.LINE)==2f,
+                "add the medal to an existing officer without resetting his other skills");
         Map<String,MutableStat> values = new HashMap<>();
         StatBonus ammo = new StatBonus();
         MutableShipStatsAPI stats = mock(MutableShipStatsAPI.class, (n,a) -> {
@@ -98,6 +108,11 @@ public final class HefAdmiralRegression {
                         near(stats.getCombatWeaponRepairTimeMult().getModifiedValue(),60);
                         near(stats.getCombatEngineRepairTimeMult().getModifiedValue(),60);
                     }
+                    case VossSkills.POSEIDON -> {
+                        near(stats.getShieldDamageTakenMult().getModifiedValue(),50);
+                        near(stats.getArmorDamageTakenMult().getModifiedValue(),50);
+                        near(stats.getHullDamageTakenMult().getModifiedValue(),50);
+                    }
                     case VossSkills.SCREEN -> {
                         boolean small = size==HullSize.FRIGATE || size==HullSize.DESTROYER;
                         near(stats.getMaxSpeed().getModifiedValue(),small ? 115 : 100);
@@ -110,6 +125,19 @@ public final class HefAdmiralRegression {
                 for (MutableStat s : values.values()) near(s.getModifiedValue(),100);
             }
         }
+
+        ShipSkillEffect line = load(VossSkills.LINE);
+        ShipSkillEffect medal = load(VossSkills.POSEIDON);
+        line.apply(stats,HullSize.CAPITAL_SHIP,VossSkills.LINE,1);
+        medal.apply(stats,HullSize.CAPITAL_SHIP,VossSkills.POSEIDON,1);
+        near(stats.getShieldDamageTakenMult().getModifiedValue(),50);
+        near(stats.getArmorDamageTakenMult().getModifiedValue(),37.5f);
+        near(stats.getHullDamageTakenMult().getModifiedValue(),40);
+        medal.unapply(stats,HullSize.CAPITAL_SHIP,VossSkills.POSEIDON);
+        near(stats.getShieldDamageTakenMult().getModifiedValue(),100);
+        near(stats.getArmorDamageTakenMult().getModifiedValue(),75);
+        near(stats.getHullDamageTakenMult().getModifiedValue(),80);
+        line.unapply(stats,HullSize.CAPITAL_SHIP,VossSkills.LINE);
 
         Set<String> smods = new LinkedHashSet<>();
         ShipVariantAPI stock=fit(new HashSet<>(),smods);

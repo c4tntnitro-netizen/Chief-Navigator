@@ -11,6 +11,7 @@ import com.fs.starfarer.api.combat.ShipHullSpecAPI.ShipTypeHints;
 import com.fs.starfarer.api.combat.ShipVariantAPI;
 import com.fs.starfarer.api.fleet.FleetMemberAPI;
 import com.fs.starfarer.api.impl.campaign.fleets.BaseRouteFleetManager;
+import com.fs.starfarer.api.impl.campaign.fleets.RouteManager;
 import com.fs.starfarer.api.impl.campaign.fleets.RouteManager.RouteData;
 import com.fs.starfarer.api.impl.campaign.ids.MemFlags;
 import com.fs.starfarer.api.loading.VariantSource;
@@ -39,7 +40,9 @@ public final class HefQShipRouteManager extends BaseRouteFleetManager {
     static final String CRUISER_A = "chief_navigator_eagle_peregrini_Elite";
     static final String CRUISER_B = "chief_navigator_falcon_peregrini_Elite";
     static final String SMALL = "chief_navigator_enforcer_peregrini_Elite";
-    private static final int MAX_CONVOYS = 2;
+    static final String ATLAS = "atlas_Standard";
+    // Two existing Q-ship runs and one dedicated Atlas run.
+    private static final int MAX_CONVOYS = 3;
     static final int MAX_DECOYS = 4;
 
     private final StarSystemAPI system;
@@ -136,15 +139,44 @@ public final class HefQShipRouteManager extends BaseRouteFleetManager {
 
     @Override
     protected void addRouteFleetIfPossible() {
-        HefHaulerRouteManager.addRun(ROUTE_SOURCE, system, this);
+        RouteData run = HefHaulerRouteManager.addRun(ROUTE_SOURCE, system, this);
+        if (run != null) assignAtlasRun(run, RouteManager.getInstance().getRoutesForSource(ROUTE_SOURCE));
     }
 
     @Override
     public CampaignFleetAPI spawnFleet(RouteData route) {
         CampaignFleetAPI fleet = HefHaulerRouteManager.createHaulerFleet(route, system);
-        if (fleet == null || !prepareConvoy(fleet)) return null;
+        if (fleet == null) return null;
         fleet.addScript(new HefHaulerRouteManager.HaulerAssignmentAI(fleet, route));
         return fleet;
+    }
+
+    /** Route data survives the fleet despawning and returning as the player moves around. */
+    static void assignAtlasRun(RouteData run, List<RouteData> routes) {
+        for (RouteData other : routes) {
+            if (ATLAS.equals(other.getCustom())) return;
+        }
+        run.setCustom(ATLAS);
+    }
+
+    static boolean prepareHauler(CampaignFleetAPI fleet, RouteData route) {
+        boolean atlas = false;
+        for (FleetMemberAPI member : fleet.getFleetData().getMembersListCopy()) {
+            if (member.getHullSpec() != null && "atlas".equals(member.getHullSpec().getBaseHullId())) {
+                atlas = true;
+                break;
+            }
+        }
+        if (!atlas && ATLAS.equals(route.getCustom())) {
+            fleet.inflateIfNeeded();
+            FleetMemberAPI freighter = fleet.getFleetData().addFleetMember(ATLAS);
+            freighter.getRepairTracker().setCR(freighter.getRepairTracker().getMaxCR());
+            fleet.getFleetData().sort();
+            fleet.forceSync();
+            atlas = true;
+        }
+        if (!atlas && !ROUTE_SOURCE.equals(route.getSource())) return true;
+        return prepareConvoy(fleet);
     }
 
     static boolean prepareConvoy(CampaignFleetAPI fleet) {

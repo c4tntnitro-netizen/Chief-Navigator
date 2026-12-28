@@ -37,14 +37,18 @@ final class PagasaeCloudDecks implements EveryFrameScript {
 
     @Override public void advance(float amount) {
         if (isDone() || !BACKGROUND.equals(system.getBackgroundTextureFilename())) return;
+        centerBackground(system);
+        // Only the moving particles change. The stars in the image retain their light.
+        system.getBackgroundParticleColorShifter().shift(VISUAL_ID, DIM_STARS, 0.15f, 0.5f, 1f);
+    }
+
+    static void centerBackground(StarSystemAPI system) {
         // Texture replacement on first draw randomizes the offset. Center the
         // visible crop in virtual pixels even after a reload or a UI scale change.
         SettingsAPI settings = Global.getSettings();
         float w = settings.getScreenWidth(), h = settings.getScreenHeight();
         float side = Math.max(Math.max(w, h), TEXTURE_SIZE / settings.getScreenScaleMult());
         system.setBackgroundOffset((side - w) * 0.5f, (side - h) * 0.5f);
-        // Only the moving particles change. The stars in the image retain their light.
-        system.getBackgroundParticleColorShifter().shift(VISUAL_ID, DIM_STARS, 0.15f, 0.5f, 1f);
     }
 
     static void onLoad() {

@@ -73,10 +73,10 @@ public final class HefHaulerRouteManager extends BaseRouteFleetManager {
      * Adds one run from a random supply depot to the forward base and back. Shared with the
      * Task Force Peregrinus Q-ship convoys (HefQShipRouteManager), which run the same routes.
      */
-    static void addRun(String source, StarSystemAPI system, RouteManager.RouteFleetSpawner spawner) {
+    static RouteData addRun(String source, StarSystemAPI system, RouteManager.RouteFleetSpawner spawner) {
         List<SectorEntityToken> depots = HegemonyExpeditionSites.findDepots(system);
         SectorEntityToken base = OdysseyExpanseSystem.findHegemonyFobBattlestation(system);
-        if (depots.isEmpty() || base == null) return;
+        if (depots.isEmpty() || base == null) return null;
 
         Random random = new Random();
         SectorEntityToken depot = depots.get(random.nextInt(depots.size()));
@@ -89,6 +89,7 @@ public final class HefHaulerRouteManager extends BaseRouteFleetManager {
         route.addSegment(new RouteSegment(1f + random.nextFloat(), base));
         route.addSegment(new RouteSegment(haulDays, base, depot));
         route.addSegment(new RouteSegment(1f, depot));
+        return route;
     }
 
     @Override
@@ -135,7 +136,8 @@ public final class HefHaulerRouteManager extends BaseRouteFleetManager {
         Misc.setFlagWithReason(fleet.getMemoryWithoutUpdate(),
                 MemFlags.MEMORY_KEY_MAKE_NON_AGGRESSIVE, ROUTE_SOURCE, true, -1f);
         HegemonyExpeditionQuest.applyStandDown(fleet);
-        return fleet;
+        // Both route managers must apply the same rule, including vanilla Atlas rolls.
+        return HefQShipRouteManager.prepareHauler(fleet, route) ? fleet : null;
     }
 
     @Override

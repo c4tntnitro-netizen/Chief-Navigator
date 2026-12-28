@@ -9,8 +9,8 @@ import org.lwjgl.util.vector.Vector2f;
 
 /** Per-gun stochastic timing, independent native bolt sizes and scoped windup damage. */
 public final class OnslaughtChargePulseRegression extends WallResearchRegression {
-    static final String HULL = IthacaResearchUpgrades.ITHACA_ONSLAUGHT_HULL_ID;
-    static final String LASER = IthacaResearchUpgrades.ITHACA_ONSLAUGHT_LASER_ID;
+    static final String HULL = IthacaResearchUpgrades.ITHACA_ODYSSEY_HULL_ID;
+    static final String LASER = IthacaResearchUpgrades.ITHACA_ODYSSEY_LASER_ID;
     static final class Fixture {
         final OnslaughtChargePulseEffect effect = new OnslaughtChargePulseEffect();
         final List<Float> shots = new ArrayList<>();
@@ -84,11 +84,8 @@ public final class OnslaughtChargePulseRegression extends WallResearchRegression
         JSONObject weapon = new JSONObject(Files.readString(Path.of(
                 "data/weapons/chief_navigator_onslaught_charge_pulse.wpn")));
         check(weapon.getString("projectileSpecId").equals(projectile.getString("id")), "Native spec linkage");
-        Class<?> csv;
-        try { csv=Class.forName("com.fs.starfarer.loading.G"); }
-        catch(ClassNotFoundException rc7) { csv=Class.forName("com.fs.starfarer.loading.void"); }
-        JSONArray rows=(JSONArray)csv
-                .getMethod("o00000",String.class).invoke(null,Files.readString(Path.of("data/weapons/weapon_data.csv")));
+        JSONArray rows=(JSONArray)RulesCsvValidation.nativeCsvParser()
+                .invoke(null,Files.readString(Path.of("data/weapons/weapon_data.csv")));
         int found=0;
         for(int i=0;i<rows.length();i++) {
             JSONObject row=rows.getJSONObject(i);
@@ -102,6 +99,11 @@ public final class OnslaughtChargePulseRegression extends WallResearchRegression
     public static void main(String[] args) throws Exception {
         data();
         for(int hz:new int[]{120,60,10}) {
+            String onslaught=IthacaResearchUpgrades.ITHACA_ONSLAUGHT_HULL_ID;
+            String laser=IthacaResearchUpgrades.ITHACA_ONSLAUGHT_LASER_ID;
+            check(new Fixture(onslaught,null,laser).cycle(hz).isEmpty()
+                    && new Fixture(onslaught+"_d",onslaught,laser).cycle(hz).isEmpty(),
+                    "Onslaught and its damaged hulls emit no charge bolts at "+hz+" Hz");
             Fixture left=new Fixture(),right=new Fixture();
             List<Float> first=left.cycle(hz),second=right.cycle(hz);
             check(first.size()==11 && second.size()==11,"All pulses at " + hz + " Hz");
@@ -130,10 +132,7 @@ public final class OnslaughtChargePulseRegression extends WallResearchRegression
         check(new Fixture(HULL,null,"tpc").cycle(60).isEmpty(),"No stock-weapon pulses");
         Fixture damaged=new Fixture(HULL+"_d",HULL,LASER);damaged.dps=2000;
         check(damaged.cycle(60).size()==11,"Exact D-parent eligibility and live damage scaling");
-        check(new Fixture(IthacaResearchUpgrades.ITHACA_ODYSSEY_HULL_ID,null,
-                IthacaResearchUpgrades.ITHACA_ODYSSEY_LASER_ID).cycle(60).size()==11,
-                "Odyssey follows the same safe nine-length native spawn path");
-        System.out.println("PASS: native pulse specs; width9, visible length300 +/-50%; independent rerolled cadence/length; "
+        System.out.println("PASS: visual-only Onslaught windup, Odyssey native pulses; width9, visible length300 +/-50%; independent rerolled cadence/length; "
                 + "120/60/10-Hz windups; 10% damage; pause/cancellation/cooldown/beam/source gates.");
     }
 }

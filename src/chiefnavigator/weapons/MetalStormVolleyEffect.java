@@ -1,9 +1,6 @@
 package chiefnavigator.weapons;
 
-import com.fs.starfarer.api.Global;
-import com.fs.starfarer.api.combat.BaseCombatLayeredRenderingPlugin;
 import com.fs.starfarer.api.combat.CombatEngineAPI;
-import com.fs.starfarer.api.combat.CombatEngineLayers;
 import com.fs.starfarer.api.combat.CombatEntityAPI;
 import com.fs.starfarer.api.combat.DamagingProjectileAPI;
 import com.fs.starfarer.api.combat.EveryFrameWeaponEffectPlugin;
@@ -12,12 +9,9 @@ import com.fs.starfarer.api.combat.MissileAIPlugin;
 import com.fs.starfarer.api.combat.MissileAPI;
 import com.fs.starfarer.api.combat.OnFireEffectPlugin;
 import com.fs.starfarer.api.combat.ShipAPI;
-import com.fs.starfarer.api.combat.ViewportAPI;
 import com.fs.starfarer.api.combat.WeaponAPI;
-import com.fs.starfarer.api.graphics.SpriteAPI;
 import org.lwjgl.util.vector.Vector2f;
 
-import java.util.EnumSet;
 import java.util.Map;
 import java.util.Random;
 import java.util.WeakHashMap;
@@ -29,7 +23,6 @@ public final class MetalStormVolleyEffect
     private static final int COLUMNS = 4;
     private static final int ROWS = 5;
     private static final int CELL_COUNT = COLUMNS * ROWS;
-    private static final float WEAPON_SPRITE_SIZE = 640f;
     private static final float COLUMN_SPACING = 49f;
     private static final float ROW_SPACING = 42f;
     private static final float GRID_CENTER_OFFSET = 80f;
@@ -48,7 +41,7 @@ public final class MetalStormVolleyEffect
                 ? new Vector2f()
                 : new Vector2f(source.getVelocity());
 
-        VlsState state = getState(engine, weapon);
+        VlsState state = getState(weapon);
         int launchIndex = Math.min(state.nextLaunchIndex, CELL_COUNT - 1);
         int cell = state.launchOrder[launchIndex];
         state.nextLaunchIndex = Math.min(
@@ -76,11 +69,7 @@ public final class MetalStormVolleyEffect
 
     @Override
     public void advance(float amount, CombatEngineAPI engine, WeaponAPI weapon) {
-        SpriteAPI weaponSprite = weapon.getSprite();
-        if (weaponSprite != null) {
-            weaponSprite.setSize(WEAPON_SPRITE_SIZE, WEAPON_SPRITE_SIZE);
-        }
-        VlsState state = getState(engine, weapon);
+        VlsState state = getState(weapon);
         boolean reloading = weapon.getCooldownRemaining() > 0.01f
                 || weapon.getBurstFireTimeRemaining() > 0.01f;
         if (state.reloading && !reloading) {
@@ -89,14 +78,8 @@ public final class MetalStormVolleyEffect
         state.reloading = reloading;
     }
 
-    private static VlsState getState(CombatEngineAPI engine, WeaponAPI weapon) {
-        VlsState state = STATES.get(weapon);
-        if (state == null) {
-            state = new VlsState(weapon);
-            STATES.put(weapon, state);
-            engine.addLayeredRenderingPlugin(new LoadedCapRenderer(state));
-        }
-        return state;
+    private static VlsState getState(WeaponAPI weapon) {
+        return STATES.computeIfAbsent(weapon, ignored -> new VlsState());
     }
 
     private static Vector2f getGridCenter(WeaponAPI weapon, float facing) {
@@ -123,14 +106,12 @@ public final class MetalStormVolleyEffect
     }
 
     private static final class VlsState {
-        private final WeaponAPI weapon;
         private final Random random = new Random();
         private final int[] launchOrder = new int[CELL_COUNT];
         private int nextLaunchIndex;
         private boolean reloading;
 
-        private VlsState(WeaponAPI weapon) {
-            this.weapon = weapon;
+        private VlsState() {
             resetForNextVolley();
         }
 
@@ -146,60 +127,6 @@ public final class MetalStormVolleyEffect
                 launchOrder[swap] = cell;
             }
             nextLaunchIndex = 0;
-        }
-    }
-
-    /** Draws only the loaded caps that have not yet fired in the current sequence. */
-    private static final class LoadedCapRenderer extends BaseCombatLayeredRenderingPlugin {
-        private final VlsState state;
-        private final SpriteAPI cap;
-
-        private LoadedCapRenderer(VlsState state) {
-            this.state = state;
-            cap = Global.getSettings().getSprite(
-                    "graphics/weapons/chief_navigator_metalstorm_cap_single_v4.png");
-            cap.setSize(44f, 44f);
-        }
-
-        @Override
-        public void init(CombatEntityAPI entity) {
-            super.init(entity);
-            entity.getLocation().set(state.weapon.getLocation());
-        }
-
-        @Override
-        public void advance(float amount) {
-            if (entity != null) {
-                entity.getLocation().set(state.weapon.getLocation());
-            }
-        }
-
-        @Override
-        public boolean isExpired() {
-            return state.weapon.getShip() == null || !state.weapon.getShip().isAlive();
-        }
-
-        @Override
-        public float getRenderRadius() {
-            return 360f;
-        }
-
-        @Override
-        public EnumSet<CombatEngineLayers> getActiveLayers() {
-            return EnumSet.of(CombatEngineLayers.ABOVE_SHIPS_LAYER);
-        }
-
-        @Override
-        public void render(CombatEngineLayers layer, ViewportAPI viewport) {
-            if (layer != CombatEngineLayers.ABOVE_SHIPS_LAYER) return;
-            float facing = state.weapon.getCurrAngle();
-            Vector2f gridCenter = getGridCenter(state.weapon, facing);
-            cap.setAlphaMult(viewport.getAlphaMult());
-            for (int i = state.nextLaunchIndex; i < CELL_COUNT; i++) {
-                int cell = state.launchOrder[i];
-                Vector2f location = getCellLocation(gridCenter, facing, cell);
-                cap.renderAtCenter(location.x, location.y);
-            }
         }
     }
 

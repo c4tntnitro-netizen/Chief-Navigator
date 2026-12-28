@@ -1,3 +1,3 @@
 Command an Eagle, a Falcon and two Hammerheads against a lightly crewed supply convoy of two Atlas freighters and two Colossus haulers.
 
-The convoy belongs to Task Force Peregrinus. When one of your ships closes on a freighter, or a freighter takes hull damage, it blows its decoy shell apart and the warship inside comes out shooting. Each Atlas hides an Eagle (Peregrini) or a Falcon (Peregrini). Each Colossus hides an Enforcer (Peregrini). TODO
+The convoy belongs to Task Force Peregrinus. When one of your ships closes on a freighter, or a freighter takes hull damage, it blows its decoy shell apart and the warship inside comes out shooting. Each Atlas hides an Eagle (Peregrini) or a Falcon (Peregrini). Each Colossus hides an Enforcer (Peregrini).

@@ -3,7 +3,7 @@
   "skinHullId": "chief_navigator_charybdis",
   "hullName": "Budai",
   "descriptionId": "chief_navigator_charybdis",
-  "tags": ["no_dealer", "no_autofit", "hide_in_codex"],
+  "tags": ["no_dealer", "no_autofit", "hide_in_codex", "restricted", "no_sell", "no_bp_drop", "no_derelict"],
   "tech": "Shrouded Dweller",
   "systemId": "chief_navigator_budai_convulsive_lunge",
   "spriteName": "graphics/ships/shroud/maw_flat.png",

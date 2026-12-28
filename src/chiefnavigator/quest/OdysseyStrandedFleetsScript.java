@@ -2,6 +2,7 @@ package chiefnavigator.quest;
 
 import com.fs.starfarer.api.EveryFrameScript;
 import com.fs.starfarer.api.Global;
+import com.fs.starfarer.api.campaign.CampaignEventListener.FleetDespawnReason;
 import com.fs.starfarer.api.campaign.CampaignFleetAPI;
 import com.fs.starfarer.api.campaign.FleetAssignment;
 import com.fs.starfarer.api.campaign.LocationAPI;
@@ -713,6 +714,14 @@ public final class OdysseyStrandedFleetsScript implements EveryFrameScript {
                     && memory.getBoolean(HefArmadaYard.FINAL_ASSEMBLED) && HegemonyExpeditionQuest.isActive()
                     ? DriftingWallEncounter.find() : ensureHegemonyCampAnchor(alpha);
             if (TroyArrivalScript.isFleetBusyForMutation(fleet)) return;
+            // Retire surrendered tankers only after the encounter releases the fleet.
+            // Daud's intact armada still transfers to Ithaca.
+            if (memory.getBoolean(HegemonyExpeditionQuest.DEFEATED)
+                    && memory.getBoolean(HegemonyExpeditionQuest.VOSS_ARRESTED)
+                    && memory.getBoolean(HefArmadaYard.FINAL_ASSEMBLED) && Misc.isFleetCivOnly(fleet)) {
+                fleet.despawn(FleetDespawnReason.OTHER, null);
+                return;
+            }
             if (!fleet.isEmpty() && (camp != null || memory.getBoolean(HegemonyExpeditionQuest.VOSS_ARRESTED))) {
                 configureHegemonyCamp(fleet, camp);
             } else if (camp == null && memory.getBoolean(HefStations.PALATINE_LOST)) {
@@ -1127,8 +1136,7 @@ public final class OdysseyStrandedFleetsScript implements EveryFrameScript {
         local.set(MemFlags.MEMORY_KEY_NO_JUMP, true);
         ensureHegemonyAssignment(fleet, FleetAssignment.ORBIT_PASSIVE, station, action);
         fleet.setDoNotAdvanceAI(true);
-        float gap = DriftingWallEncounter.occupied(station) ? 20f : 150f;
-        float radius = station.getRadius() + fleet.getRadius() + gap;
+        float radius = station.getRadius() + fleet.getRadius() + 20f;
         if (local.getBoolean(ON_STATION) && fleet.getOrbit() != null && fleet.getOrbitFocus() == station
                 && Math.abs(fleet.getCircularOrbitRadius() - radius) < 1f) return;
         float angle = Misc.getAngleInDegreesStrict(station.getLocation(), fleet.getLocation());

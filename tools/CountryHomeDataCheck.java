@@ -71,7 +71,7 @@ public final class CountryHomeDataCheck {
         check(ship.getString("designation").equals("Drone Battlecarrier"), "designation");
         check(ship.getString("fighter bays").equals("0"), "no fighter bays");
         String tags = ship.getString("tags");
-        for (String t : new String[] {"restricted", "no_sell", "no_dealer", "no_bp_drop"}) {
+        for (String t : new String[] {"restricted", "no_sell", "no_dealer", "no_bp_drop", "no_derelict"}) {
             check(tags.contains(t), "tag " + t);
         }
         check(!ship.getString("hints").contains("CARRIER"), "not a carrier");

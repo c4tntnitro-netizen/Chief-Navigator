@@ -9,6 +9,7 @@ import com.fs.starfarer.api.combat.ShipAPI.HullSize;
 public final class VossSkills {
     public static final String SALVO = "chief_navigator_voss_rolling_barrage";
     public static final String LINE = "chief_navigator_voss_hold_the_line";
+    public static final String POSEIDON = "chief_navigator_voss_star_of_poseidon";
     public static final String SCREEN = "chief_navigator_voss_screening_orders";
 
     private VossSkills() {}
@@ -17,6 +18,7 @@ public final class VossSkills {
         if (stats == null) return;
         if (stats.getSkillLevel(SALVO) < 1) stats.setSkillLevel(SALVO, 1);
         if (stats.getSkillLevel(LINE) < 1) stats.setSkillLevel(LINE, 1);
+        if (stats.getSkillLevel(POSEIDON) < 1) stats.setSkillLevel(POSEIDON, 1);
         if (stats.getSkillLevel(SCREEN) < 1) stats.setSkillLevel(SCREEN, 1);
     }
 
@@ -56,6 +58,24 @@ public final class VossSkills {
         public String getEffectDescription(float level) {
             return "25% less armor damage and 20% less hull damage taken, 15% more ballistic damage dealt. "
                     + "Disabled engines and weapons take 40% less time to repair";
+        }
+        public String getEffectPerLevelDescription() { return null; }
+        public ScopeDescription getScopeDescription() { return ScopeDescription.PILOTED_SHIP; }
+    }
+
+    public static final class StarOfPoseidon implements ShipSkillEffect {
+        public void apply(MutableShipStatsAPI s, HullSize size, String id, float level) {
+            s.getShieldDamageTakenMult().modifyMult(id, 0.5f);
+            s.getArmorDamageTakenMult().modifyMult(id, 0.5f);
+            s.getHullDamageTakenMult().modifyMult(id, 0.5f);
+        }
+        public void unapply(MutableShipStatsAPI s, HullSize size, String id) {
+            s.getShieldDamageTakenMult().unmodifyMult(id);
+            s.getArmorDamageTakenMult().unmodifyMult(id);
+            s.getHullDamageTakenMult().unmodifyMult(id);
+        }
+        public String getEffectDescription(float level) {
+            return "50% less damage to shields, armor and hull";
         }
         public String getEffectPerLevelDescription() { return null; }
         public ScopeDescription getScopeDescription() { return ScopeDescription.PILOTED_SHIP; }

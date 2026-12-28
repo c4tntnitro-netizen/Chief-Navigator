@@ -264,7 +264,7 @@ public final class IthacaMissileBalanceRegression {
         number(rows.get("chief_navigator_damocles"), "burst size", 8);
         number(rows.get("chief_navigator_damocles"), "chargedown", 8);
         untouched("data/weapons/chief_navigator_damocles.wpn",
-                "DDC8A00BDB91999D7CE83D6FEFB75E3E8A84B8079A94266A8446243816DF732B");
+                "5096BC1738669EFF1F9273B9037DCF80182F3F4575A58F4764D5164FC16C1679");
         untouched("data/weapons/proj/chief_navigator_damocles_bomb.proj",
                 "AC568D49E450A9D4C4113E062681C45E5ADD982585D49D8064825E4D5AAD8663");
         untouched("src/chiefnavigator/weapons/DamoclesBombEffect.java",

@@ -220,8 +220,7 @@ public final class HegemonyExpeditionInteraction
             }
         };
 
-        FleetInteractionDialogPluginImpl plugin =
-                new FleetInteractionDialogPluginImpl(config);
+        FleetInteractionDialogPluginImpl plugin = new HefStationSupportInteraction(config);
         dialog.setPlugin(plugin);
         plugin.init(dialog);
     }

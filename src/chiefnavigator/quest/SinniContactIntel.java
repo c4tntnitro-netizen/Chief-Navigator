@@ -64,8 +64,7 @@ public final class SinniContactIntel extends ContactIntel {
                 && Global.getSector().getMemoryWithoutUpdate().getBoolean(
                         OdysseyExpanseSystem.ENTERED);
         if (arrivedInOrionKnot) {
-            info.addButton("Open Sinni's Orion Knot map",
-                    BUTTON_ORION_KNOT_MAP, width, 20f, 10f);
+            OrionKnotMapDialog.addIntelButton(info, BUTTON_ORION_KNOT_MAP, width);
         }
     }
 

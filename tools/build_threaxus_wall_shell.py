@@ -38,6 +38,8 @@ def build(root,write_json,upsert_row):
     with (core/'data/weapons/weapon_data.csv').open(encoding='utf-8-sig',newline='') as stream:
         native=next(row for row in csv.DictReader(stream) if row.get('id')=='swarm_launcher')
     native['id']=LAUNCHER_ID
+    # Keep the wall's two authored mounts out of faction weapon pools.
+    native['tags']=', '.join(tag.strip() for tag in native['tags'].split(',') if tag.strip() != 'threat')
     native['tags']+=', no_bp_drop, no_sell, no_dealer, no_drop, no_drop_salvage'
     weapon_csv=root/'data/weapons/weapon_data.csv'
     weapon_header=next(csv.reader(io.StringIO(weapon_csv.read_text(encoding='utf-8-sig'))))
@@ -85,7 +87,7 @@ def build(root,write_json,upsert_row):
         'deceleration':0,'max turn rate':0,'turn acceleration':0,'mass':1200,'shield type':'NONE',
         'min crew':0,'max crew':0,'cargo':0,'fuel':0,'fuel/ly':1,'max burn':0,'base value':0,
         'CR to deploy':0,'peak CR sec':720,'CR loss/sec':.25,'supplies/rec':0,'supplies/mo':0,
-        'hints':'MODULE, UNBOARDABLE, HIDE_IN_CODEX','tags':'threat, hide_in_codex, no_autofit, no_dealer',
+        'hints':'MODULE, UNBOARDABLE, HIDE_IN_CODEX','tags':'threat, hide_in_codex, no_autofit, no_dealer, restricted, no_sell, no_bp_drop',
         'rarity':0,'breakProb':.5,'minPieces':2,'maxPieces':4}
     assert set(values)<=set(header)
     upsert_row(csvpath,ID,[values.get(k,'') for k in header])

@@ -110,7 +110,7 @@ public final class BudaiAdjudicatorSalvageRegression {
         expect(row, "groupTag", "");
         String tags = row.get("tags");
         for (String tag : new String[]{
-                "restricted", "no_bp", "no_dealer", "no_drop",
+                "restricted", "no_bp", "no_bp_drop", "no_dealer", "no_drop",
                 "no_drop_salvage"}) {
             check(tags.contains(tag), "Missing acquisition tag " + tag);
         }

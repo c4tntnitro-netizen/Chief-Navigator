@@ -20,7 +20,9 @@ public final class AddHEFPoints implements BaseCommand {
         if (amount <= 0) return CommandResult.BAD_SYNTAX;
         int added = HefWarIntel.addConsolePoints(amount);
         if (added == 0) {
-            Console.showMessage("HEF points require an active crisis below 100 points.");
+            Console.showMessage(HefWarIntel.waitingAtPagasae()
+                    ? "Progress stops at 50 until you destroy Cambra Peregrini and defeat Avi's fleet."
+                    : "HEF points require an active crisis below 100 points.");
             return CommandResult.ERROR;
         }
         Console.showMessage("Added " + added + " HEF crisis points.");

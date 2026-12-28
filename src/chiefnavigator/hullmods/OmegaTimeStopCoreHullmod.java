@@ -1,5 +1,6 @@
 package chiefnavigator.hullmods;
 
+import chiefnavigator.weapons.LonginiusTime;
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.combat.BaseEveryFrameCombatPlugin;
 import com.fs.starfarer.api.combat.BaseHullMod;
@@ -156,8 +157,8 @@ public final class OmegaTimeStopCoreHullmod extends BaseHullMod {
 
         private void synchronizeShip(ShipAPI ship) {
             ship.getMutableStats().getTimeMult().unmodify(TIME_KEY);
-            float localMult = ship.getMutableStats().getTimeMult().getModifiedValue();
-            float globalMult = engine.getTimeMult().getModifiedValue();
+            float localMult = LonginiusTime.withoutSword(ship.getMutableStats().getTimeMult());
+            float globalMult = LonginiusTime.withoutSword(engine.getTimeMult());
             float net = localMult * globalMult;
             if (net > 0.000001f) {
                 ship.getMutableStats().getTimeMult().modifyMult(TIME_KEY, 1f / net);
@@ -166,7 +167,7 @@ public final class OmegaTimeStopCoreHullmod extends BaseHullMod {
 
         private void cancelGlobalSlowdown(ShipAPI ship) {
             ship.getMutableStats().getTimeMult().unmodify(TIME_KEY);
-            float globalMult = engine.getTimeMult().getModifiedValue();
+            float globalMult = LonginiusTime.withoutSword(engine.getTimeMult());
             if (globalMult > 0.000001f) {
                 ship.getMutableStats().getTimeMult().modifyMult(TIME_KEY, 1f / globalMult);
             }

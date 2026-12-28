@@ -28,9 +28,8 @@ import java.util.Random;
  * Station defenders at the HEF's supply depots and at Cambra Peregrini, the Task Force
  * Peregrini battlestation beside the Pagasae shipyard: the targets of Captain Aias Kleon's quest.
  *
- * Built like HegemonyBaseInteraction (vanilla SalvageDefenderInteraction): the defender
- * fleet lives in the site's memory under vanilla $defenderFleet and is never added to the
- * system. Each depot is a low-tech orbital station; Cambra Peregrini is a battlestation
+ * The depots keep a vanilla $defenderFleet in memory. Cambra uses that same fleet
+ * for station assaults and nearby campaign battles. It is a battlestation
  * with a Peregrini garrison. A beaten depot is removed and leaves a debris field; Cambra
  * Peregrini repairs early losses. Avi's codes control the separate shipyard.
  */
@@ -41,7 +40,7 @@ public final class HefSiteDefense {
     static final String DEPOT_VARIANT = "station1_Standard";
     static final String CAMBRA_VARIANT = "station2_Standard";
     static final float CAMBRA_GARRISON_DP = 120f;
-    /** Sector memory: the player lured Avi out of Cambra Peregrini (HEF war screen, halfway). */
+    /** Historical award only. This flag no longer affects combat or orbit. */
     static final String AVI_LURED = "$chief_navigator_avi_lured_v1";
 
     /** Commodore Muratani Avi's personal Eagle (Silent). */
@@ -65,10 +64,10 @@ public final class HefSiteDefense {
                 && site.getMemoryWithoutUpdate().getBoolean(HegemonyExpeditionSites.MANNED_KEY);
     }
 
-    /** A depot, or manned Cambra Peregrini, that has not been beaten. */
+    /** Depots can be attacked immediately. Cambra opens at the halfway milestone. */
     public static boolean canEngage(SectorEntityToken site) {
         if (site == null || site.getMemoryWithoutUpdate().getBoolean(DEFEATED)) return false;
-        return isDepot(site) || isCambra(site);
+        return isDepot(site) || (isCambra(site) && HefStations.unlocked(true));
     }
 
     static SectorEntityToken findCambra() {
@@ -100,6 +99,8 @@ public final class HefSiteDefense {
         MemoryAPI memory = site.getMemoryWithoutUpdate();
         if (memory.getBoolean(DEFEATED)) return null;
         CampaignFleetAPI defenders = memory.getFleet(DEFENDERS);
+        if (defenders != null && (defenders.getBattle() != null || defenders.isPlayerFleet()
+                || defenders == Global.getSector().getPlayerFleet())) return null;
         if (defenders != null && !defenders.isEmpty()) {
             if (isCambra(site)) {
                 if (isAviGone()) withdrawAvi();
@@ -136,8 +137,7 @@ public final class HefSiteDefense {
      */
     private static void addGarrison(CampaignFleetAPI defenders, SectorEntityToken site) {
         Random random = new Random();
-        // Reserve Nightraptor's berth even after Avi leaves. Luring her before the first
-        // visit must remove as much strength as luring her out of a saved garrison.
+        // Reserve Nightraptor's berth even after she joins the mobile fleet.
         FleetMemberAPI raptor = Global.getFactory().createFleetMember(FleetMemberType.SHIP,
                 SILENT_RAPTOR_VARIANT);
         raptor.setShipName(SILENT_RAPTOR_NAME);
@@ -146,8 +146,10 @@ public final class HefSiteDefense {
                 ? site.getStarSystem().getHyperspaceAnchor() : null;
         CampaignFleetAPI garrison = PeregriniFleets.createAmbushFleet(
                 anchor != null ? anchor.getLocation() : site.getLocationInHyperspace(),
-                CAMBRA_GARRISON_DP - raptor.getDeploymentPointsCost(), random);
-        if (garrison != null) {
+                CAMBRA_GARRISON_DP - raptor.getDeploymentPointsCost(), random, PeregriniFleets.LEGION);
+        if (garrison == null) {
+            defenders.getFleetData().addFleetMember(PeregriniFleets.LEGION);
+        } else {
             for (FleetMemberAPI member : garrison.getFleetData().getMembersListCopy()) {
                 garrison.getFleetData().removeFleetMember(member);
                 defenders.getFleetData().addFleetMember(member);
@@ -166,25 +168,12 @@ public final class HefSiteDefense {
 
     static boolean isAviGone() {
         return Global.getSector().getMemoryWithoutUpdate().getBoolean(HefWarIntel.LURE_READY)
-                || Global.getSector().getMemoryWithoutUpdate().getBoolean(AVI_LURED)
                 || Global.getSector().getMemoryWithoutUpdate().getBoolean(HefArmadaYard.FINAL_ASSEMBLED)
                 || Global.getSector().getMemoryWithoutUpdate().getBoolean(HegemonyExpeditionQuest.DONE);
     }
 
-    /** Halfway through the war, with Avi still at a standing Cambra Peregrini. */
-    public static boolean canLureAvi(SectorEntityToken site) {
-        return isCambra(site) && !isBeaten(site) && HefAviFleet.due()
-                && !Global.getSector().getMemoryWithoutUpdate().getBoolean(AVI_LURED)
-                && HefAviFleet.find() != null;
-    }
-
-    /** A false signal draws Avi to the far side of the station. */
-    public static boolean lureAvi(SectorEntityToken site) {
-        if (!canLureAvi(site) || !HefAviFleet.drawToFarSide(site)) return false;
-        Global.getSector().getMemoryWithoutUpdate().set(AVI_LURED, true);
-        withdrawAvi();
-        HefWarIntel.credit(HefWarIntel.Action.LURE);
-        return true;
+    public static boolean aviAtCambra(SectorEntityToken site) {
+        return isCambra(site) && HefStationGarrison.nearbyGuard(site) != null;
     }
 
     /** Takes Nightraptor and Avi out of a garrison Cambra Peregrini is holding. */
@@ -244,12 +233,13 @@ public final class HefSiteDefense {
         config.dismissOnLeave = false;
         config.printXPToDialog = true;
 
-        final FleetInteractionDialogPluginImpl plugin = new FleetInteractionDialogPluginImpl(config);
+        final FleetInteractionDialogPluginImpl plugin = cambra
+                ? new HefStationSupportInteraction(config, site) : new FleetInteractionDialogPluginImpl(config);
         final InteractionDialogPlugin originalPlugin = dialog.getPlugin();
         config.delegate = new BaseFIDDelegate() {
             @Override
             public void notifyLeave(InteractionDialogAPI dialog) {
-                defenders.getMemoryWithoutUpdate().clear();
+                if (!HefStationGarrison.owns(defenders)) defenders.getMemoryWithoutUpdate().clear();
                 defenders.clearAssignments();
                 defenders.deflate();
                 dialog.setPlugin(originalPlugin);
@@ -257,7 +247,9 @@ public final class HefSiteDefense {
 
                 FleetEncounterContext context = plugin.getContext() instanceof FleetEncounterContext
                         ? (FleetEncounterContext) plugin.getContext() : null;
-                if (context != null && context.didPlayerWinEncounterOutright()) {
+                if (context != null && (cambra
+                        ? context.isEngagedInHostilities() && !HefStationGarrison.hasStation(defenders)
+                        : context.didPlayerWinEncounterOutright())) {
                     memory.unset(DEFENDERS);
                     if (cambra) {
                         HefStations.victory(site);
@@ -293,17 +285,17 @@ public final class HefSiteDefense {
         return true;
     }
 
-    /** Resolve the station separately from Avi. Her escorts can escape or lose without it falling. */
-    static void finishCambraSupport(SectorEntityToken site, CampaignFleetAPI defenders, boolean fought) {
-        defenders.setStationMode(false);
+    /** A command fleet can escape or lose without its supporting station falling. */
+    static void finishStationSupport(SectorEntityToken site, CampaignFleetAPI defenders, boolean fought) {
+        if (!HefStationGarrison.owns(defenders)) defenders.setStationMode(false);
         MemoryAPI memory = site.getMemoryWithoutUpdate();
         if (!fought || memory.getFleet(DEFENDERS) != defenders) return;
-        for (FleetMemberAPI member : defenders.getFleetData().getMembersListCopy()) {
-            if (!member.isStation()) continue;
-            if (wasDamaged(defenders)) memory.expire(DEFENDERS, DAMAGED_DEFENDER_DAYS);
-            return;
+        if (!HefStationGarrison.hasStation(defenders)) {
+            HefStations.victory(site);
+        } else if (wasDamaged(defenders)) {
+            memory.expire(DEFENDERS, isCambra(site) ? DAMAGED_DEFENDER_DAYS
+                    : HegemonyBaseInteraction.DAMAGED_FORTRESS_DAYS);
         }
-        HefStations.victory(site);
     }
 
     /** Legacy saves only. The old combined station and yard had already fallen. */

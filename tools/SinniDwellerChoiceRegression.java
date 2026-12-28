@@ -3,7 +3,6 @@ import com.fs.starfarer.api.campaign.*;
 import com.fs.starfarer.api.campaign.rules.*;
 import com.fs.starfarer.api.impl.campaign.rulecmd.FireAll;
 import com.fs.starfarer.api.impl.campaign.rulecmd.FireBest;
-import com.fs.starfarer.campaign.rules.A;
 import com.fs.starfarer.campaign.rules.ooOO;
 import java.awt.Color;
 import java.lang.reflect.*;
@@ -28,6 +27,28 @@ public final class SinniDwellerChoiceRegression {
         }));
     }
     static void check(boolean value, String message) { if (!value) throw new AssertionError(message); }
+    // The native expression class has a Java keyword for a name in RC10.
+    @SuppressWarnings("unchecked")
+    static void addExpressions(ooOO rule, String getter, String source) throws ReflectiveOperationException {
+        Method method = ooOO.class.getMethod(getter);
+        var type = (ParameterizedType) method.getGenericReturnType();
+        var constructor = ((Class<?>) type.getActualTypeArguments()[0]).getConstructor(String.class);
+        var expressions = (List<ExpressionAPI>) method.invoke(rule);
+        for (String line : source.split("\\R")) {
+            if (!line.isBlank()) expressions.add((ExpressionAPI) constructor.newInstance(line));
+        }
+    }
+    static boolean matches(ooOO rule, InteractionDialogAPI dialog, Map<String, MemoryAPI> scope) {
+        try {
+            for (Object condition : (List<?>) ooOO.class.getMethod("getConditions").invoke(rule)) {
+                Method test = condition.getClass().getMethod("isTrueFor", String.class, InteractionDialogAPI.class, Map.class);
+                if (!(boolean) test.invoke(condition, rule.getId(), dialog, scope)) return false;
+            }
+            return true;
+        } catch (ReflectiveOperationException ex) {
+            throw new AssertionError(rule.getId(), ex);
+        }
+    }
     static MemoryAPI memory(Map<String, Object> values) {
         return mock(MemoryAPI.class, (n, a) -> {
             if (n.equals("getBoolean")) return Boolean.TRUE.equals(values.get(a[0]));
@@ -57,10 +78,12 @@ public final class SinniDwellerChoiceRegression {
         Map<String, Object> local = new HashMap<>(), player = new HashMap<>(), global = new HashMap<>();
         Map<String, MemoryAPI> scope = new HashMap<>(Map.of(MemKeys.LOCAL, memory(local),
                 MemKeys.PLAYER, memory(player), MemKeys.GLOBAL, memory(global)));
-        Set<String> options = new LinkedHashSet<>();
+        Map<String, String> options = new LinkedHashMap<>();
         OptionPanelAPI panel = mock(OptionPanelAPI.class, (n, a) -> {
             if (n.equals("clearOptions")) options.clear();
-            if (n.equals("addOption")) options.add((String) a[1]);
+            if (n.equals("addOption")) {
+                check(options.put((String) a[1], (String) a[0]) == null, "Duplicate option " + a[1]);
+            }
             return null;
         });
         TextPanelAPI text = mock(TextPanelAPI.class, (n, a) -> null);
@@ -69,15 +92,17 @@ public final class SinniDwellerChoiceRegression {
             if (n.equals("getTextPanel")) return text;
             return null;
         });
-        JSONArray rows = (JSONArray) Class.forName("com.fs.starfarer.loading.G").getMethod("o00000", String.class)
-                .invoke(null, Files.readString(Path.of(args[0])));
+        Path csv = Path.of(args.length == 0 ? "data/campaign/rules.csv" : args[0]);
+        JSONArray rows = (JSONArray) RulesCsvValidation.nativeCsvParser().invoke(null, Files.readString(csv));
+        Set<String> triggers = Set.of("ChiefNavigatorSinniIntro_monsters",
+                "ChiefNavigatorSinniIntro_monsterOptions", "ChiefNavigatorSinniIntro_endgame");
         List<ooOO> authored = new ArrayList<>();
         for (int i = 0; i < rows.length(); i++) {
             JSONObject row = rows.getJSONObject(i);
-            if (!row.optString("id").startsWith("chiefNavigatorSinniMonsters")) continue;
+            if (!triggers.contains(row.optString("trigger"))) continue;
             ooOO rule = new ooOO(row.getString("id"), row.getString("trigger"), row.optString("conditions"));
-            for (String line : row.optString("conditions").split("\\R")) if (!line.isBlank()) rule.getConditions().add(new A(line));
-            for (String line : row.optString("script").split("\\R")) if (!line.isBlank()) rule.getScript().add(new A(line));
+            addExpressions(rule, "getConditions", row.optString("conditions"));
+            addExpressions(rule, "getScript", row.optString("script"));
             rule.getText().add(row.optString("text"));
             for (String line : row.optString("options").split("\\R")) {
                 if (line.isBlank()) continue;
@@ -91,22 +116,37 @@ public final class SinniDwellerChoiceRegression {
             if (n.equals("performTokenReplacement")) return a[1];
             if (n.equals("getBestMatching") || n.equals("getAllMatching")) {
                 List<RuleAPI> matches = new ArrayList<>();
-                for (ooOO rule : authored) if (rule.getTrigger().equals(a[1]) && rule.getConditions().stream()
-                        .allMatch(e -> e.isTrueFor(rule.getId(), dialog, scope))) matches.add(rule);
+                for (ooOO rule : authored) if (rule.getTrigger().equals(a[1]) && matches(rule, dialog, scope)) matches.add(rule);
                 return n.equals("getAllMatching") ? matches : matches.isEmpty() ? null : matches.get(0);
             }
             return null;
         });
         Global.setSector(mock(SectorAPI.class, (n, a) -> n.equals("getRules") ? rules : null));
-        for (Boolean seen : new Boolean[]{null, false, true, false, true}) {
-            player.clear(); if (seen != null) player.put("$encounteredDweller", seen);
-            local.put("$encounteredDweller", true); global.put("$encounteredDweller", true);
-            check(FireBest.fire(null, dialog, scope, "ChiefNavigatorSinniIntro_monsters"), "Native root dispatch succeeds");
-            Set<String> expected = Boolean.TRUE.equals(seen)
-                    ? Set.of("chief_navigator_sinni_dwellers", "chief_navigator_sinni_threat")
-                    : Set.of("chief_navigator_sinni_threat");
-            check(options.equals(expected), "Actual native options for player encounter flag " + seen + ": " + options);
+        Boolean[] states = {null, false, true};
+        String wisdom = "chief_navigator_sinni_endgame";
+        for (Boolean dweller : states) for (Boolean mk1 : states) {
+            player.clear();
+            global.clear();
+            local.clear();
+            if (dweller != null) player.put("$encounteredDweller", dweller);
+            if (mk1 != null) global.put("$foundOneslaught", mk1);
+            local.put("$encounteredDweller", true);
+            global.put("$encounteredDweller", true);
+            local.put("$foundOneslaught", true);
+            player.put("$foundOneslaught", true);
+            player.put("$encounteredThreat", true);
+            options.clear();
+            check(FireBest.fire(null, dialog, scope, "ChiefNavigatorSinniIntro_monsters"), "Show Sinni's question");
+            List<String> expected = new ArrayList<>();
+            if (Boolean.TRUE.equals(dweller)) expected.add("chief_navigator_sinni_dwellers");
+            if (Boolean.TRUE.equals(mk1)) expected.add("chief_navigator_sinni_threat");
+            expected.add(wisdom);
+            check(expected.equals(new ArrayList<>(options.keySet())),
+                    "Dweller=" + dweller + ", Mk.I=" + mk1 + ": " + options);
+            check("\"Spacer's Wisdom. Everyone knows that.\"".equals(options.get(wisdom)), "Spacer reply wording");
         }
-        System.out.println("PASS: native Sinni intro dispatch hides Dweller answer before encounter, shows it afterward, ignores local/global lookalikes and always preserves the Threat answer.");
+        check(FireBest.fire(null, dialog, scope, "ChiefNavigatorSinniIntro_endgame")
+                && options.keySet().equals(Set.of("chief_navigator_sinni_still_going")), "Spacer reply continues the scene");
+        System.out.println("PASS: independent Dweller and Mk.I replies in all nine flag states, with the spacer reply always available.");
     }
 }

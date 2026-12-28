@@ -8,6 +8,7 @@ VAR player_name = "Ang"
 VAR player_title = "Captain"
 VAR troy_dp_limit = 50 // Runtime value comes from Chief Navigator's LunaLib fleet-limit setting.
 VAR encountered_dwellers = false // Runtime: $player.encounteredDweller, matching Zunya's dialogue.
+VAR found_onslaught_mk1 = false // Runtime: $global.foundOneslaught (mk1_exploreFirstTime).
 
 -> start
 
@@ -82,7 +83,8 @@ Her eyes light up.
 
 "What things?"
 + {encountered_dwellers} ["These creatures. Made of pure energy. Hostile."] -> dwellers
-+ ["These machines. Called 'Threat'. It's some kind of artificial, self-replicating swarm."] -> threat
++ {found_onslaught_mk1} ["These machines. Called 'Threat'. It's some kind of artificial, self-replicating swarm."] -> threat
++ ["Spacer's Wisdom. Everyone knows that."] -> endgame
 
 === dwellers ===
 She looks at you.

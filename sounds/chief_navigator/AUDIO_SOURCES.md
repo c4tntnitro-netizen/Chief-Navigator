@@ -11,6 +11,13 @@ and describes the sound effect as royalty-free with unrestricted use. The full
 recording was decoded from stereo Opus to 48 kHz, 16-bit stereo PCM for the game.
 It contains 1,339,142 frames at the original speed. The game sets playback volume.
 
+`longinius_shard_a.wav` and `longinius_shard_b.wav` are the two shots from
+qubodup's supplied recording `162260__qubodup__railgun-extremely-loud-cannon.flac`.
+The clips cover 0–2.600 and 2.956–5.650 seconds in source order. Both use
+44.1 kHz, 16-bit mono PCM with 1 dB of headroom for positional playback.
+The first clip plays at 0.65 volume to balance the two shots. Each Left Hand Sword
+alternates between them at its original pitch.
+
 `omega_time_freeze.wav` and `omega_time_freeze_charge.wav` are original,
 procedurally synthesized effects. They contain no recordings, samples, or other
 third-party audio. The reproducible source is

@@ -11,7 +11,8 @@ VAR site = "depot"          // depot, shipyard, cambra, cryosleeper
 VAR manned = false          // $chiefNavigatorHefManned
 VAR defender_defeated = false // $defenderFleetDefeated
 
-VAR can_lure = false
+VAR war_points = 0
+VAR avi_at_cambra = false
 VAR repairing = false
 VAR can_finish = false
 VAR has_codes = false
@@ -26,8 +27,6 @@ VAR arrived = false
         -> cambra_repairs
     - site == "cambra" && defender_defeated:
         -> cambra_beaten
-    - site == "cambra" && can_lure:
-        -> cambra_lure_offer
     - site == "cambra":
         -> cambra_manned
     - site == "shipyard" && defender_defeated:
@@ -72,7 +71,10 @@ The megashipyard’s floodlights are out. Half-built hulls hang motionless under
 
 === cambra_manned ===
 A Task Force Peregrinus battlestation dominates the orbit and prevents any hostile action unless it is dealt with.
-* [Engage the battlestation and its defenders.] -> engage
+{ war_points >= 50 && avi_at_cambra:
+    Nightraptor and her escorts are in close orbit.
+}
+* {war_points >= 50} [Engage the battlestation and its defenders.] -> engage
 * [Leave.] -> END
 
 === cambra_beaten ===
@@ -193,19 +195,4 @@ The largest cradle is empty. Its clamps are set for a battlecarrier the size of 
 A shuttle lifts off with a full passenger compartment. Your sensors follow it all the way to the shipyard above Pelias.
 
 On the return leg the shuttle carries six stretchers. The pilot requests another load of engineers.
-* [Leave.] -> END
-
-=== cambra_lure_offer ===
-A Task Force Peregrinus battlestation dominates the orbit and prevents any hostile action unless it is dealt with.
-
-Nightraptor and her escorts are in close orbit.
-* [Engage the battlestation and its defenders.] -> engage
-* [Fake a distress call on the far side of the station.] -> lure
-* [Leave.] -> END
-
-=== lure ===
-Your comm officer transmits the call. Nightraptor and her escorts slip behind the station.
-
-The station commander orders the garrison to hold position.
-* [Engage the battlestation and its defenders.] -> engage
 * [Leave.] -> END

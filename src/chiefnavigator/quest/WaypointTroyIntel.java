@@ -79,16 +79,14 @@ public final class WaypointTroyIntel extends BaseIntelPlugin {
     public void createSmallDescription(TooltipMakerAPI info, float width, float height) {
         info.addImage(SinniContact.getPortraitSprite(),
                 width, 128f, 10f);
+        boolean entered = Global.getSector().getMemoryWithoutUpdate().getBoolean(OdysseyExpanseSystem.ENTERED);
         if (!SinniEventideIntel.isBriefed()) {
             info.addPara("Sinni has joined your fleet and invited you to take "
                     + "tea at her private office on Eventide. She will explain "
                     + "the expedition there.", 10f);
-        } else if (Global.getSector().getMemoryWithoutUpdate().getBoolean(
-                OdysseyExpanseSystem.ENTERED)
-                && !MenelausTrial.isAccepted()) {
+        } else if (entered && !MenelausTrial.isAccepted()) {
             info.addPara("Sinni has guided the expedition through the Troy Terminus and marked FOB Ithaca in Lacedaemon. Reach the installation and establish contact with whoever still commands it.", 10f);
-        } else if (!Global.getSector().getMemoryWithoutUpdate().getBoolean(
-                OdysseyExpanseSystem.ENTERED)) {
+        } else if (!entered) {
             info.addPara("Sinni has joined your expedition under a cooperative charter. "
                     + "Travel to the expedition anchorage in Waypoint Troy.", 10f);
         } else {
@@ -96,8 +94,10 @@ public final class WaypointTroyIntel extends BaseIntelPlugin {
                     + "entry tracks Sinni's journey and the struggle for FOB "
                     + "Ithaca through every stage of the story.", 10f);
         }
-        if (Global.getSector().getMemoryWithoutUpdate().getBoolean(
-                OdysseyExpanseSystem.ENTERED)) {
+        if (entered && OrionKnotMapDialog.isSuperiorUnlocked()) {
+            info.addPara("%s includes the charts Menelaus gave you for Superior.", 10f,
+                    OrionKnotMapDialog.MAXIMA_TEXT, OrionKnotMapDialog.MAXIMA_NAME);
+        } else if (entered) {
             info.addPara("Sinni's Orion Knot map reviews the expedition's "
                     + "current position and the six systems of the Orion "
                     + "Knot.", 10f);
@@ -110,11 +110,7 @@ public final class WaypointTroyIntel extends BaseIntelPlugin {
         }
         info.addButton("Ask Sinni where to go next",
                 BUTTON_SINNI_RECOMMENDATION, width, 20f, 10f);
-        if (Global.getSector().getMemoryWithoutUpdate().getBoolean(
-                OdysseyExpanseSystem.ENTERED)) {
-            info.addButton("Open Sinni's Orion Knot map",
-                    BUTTON_ORION_KNOT_MAP, width, 20f, 10f);
-        }
+        if (entered) OrionKnotMapDialog.addIntelButton(info, BUTTON_ORION_KNOT_MAP, width);
     }
 
     @Override
@@ -170,23 +166,11 @@ public final class WaypointTroyIntel extends BaseIntelPlugin {
         if (MenelausTrial.isLaborReportPending(stage)) {
             return "Return to Menelaus at FOB Ithaca";
         }
-        if (stage == MenelausTrial.LABOR_MOTHERSHIPS) {
-            return "Complete Labor I: Guard Motherships";
+        if (stage == MenelausTrial.LABOR_GAUTAMA && MenelausTrial.isFinalDebriefPending()) {
+            return "Return to Menelaus";
         }
-        if (stage == MenelausTrial.LABOR_RESEARCH) {
-            return "Complete Labor II: Salvaged Knowledge";
-        }
-        if (stage == MenelausTrial.LABOR_WALL) {
-            return "Complete Labor III: The Drifting Wall";
-        }
-        if (stage == MenelausTrial.LABOR_SENSOR) {
-            return "Complete Labor IV: The Listening Post";
-        }
-        if (stage == MenelausTrial.LABOR_GAUTAMA) {
-            return MenelausTrial.isFinalDebriefPending()
-                    ? "Return to Menelaus"
-                    : "Complete Labor V: Heavenly Strike";
-        }
+        String title = LaborEventIntel.getLaborTitle(stage);
+        if (title != null) return "Complete " + title;
         if (stage == MenelausTrial.LABOR_COMPLETE) {
             return "Scan Ithaca's Janus Gate";
         }

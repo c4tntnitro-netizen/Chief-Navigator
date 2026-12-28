@@ -248,37 +248,16 @@ public final class MenelausTrialIntel extends BaseIntelPlugin {
 
     @Override
     protected String getName() {
-        String name;
-        if (!completed && MenelausTrial.isLaborReportPending(laborStage)) {
-            name = "Labor " + getLaborNumber(laborStage)
-                    + ": Return to Menelaus";
-        } else if (laborStage == MenelausTrial.LABOR_WALL) {
-            name = "Labor III: The Drifting Wall";
-        } else if (laborStage == MenelausTrial.LABOR_RESEARCH) {
-            name = "Labor II: Salvaged Knowledge";
-        } else if (laborStage == MenelausTrial.LABOR_MOTHERSHIPS) {
-            name = "Labor I: The Guard Motherships";
-        } else if (laborStage == MenelausTrial.LABOR_SENSOR) {
-            name = "Labor IV: The Listening Post";
-        } else if (laborStage == MenelausTrial.LABOR_GAUTAMA) {
-            name = MenelausTrial.isFinalLaborFailed()
-                    ? "Labor V: Ithaca Breached"
-                    : MenelausTrial.isFinalDebriefPending()
-                    ? "Labor V: Return to Menelaus"
-                    : "Labor V: Heavenly Strike";
-        } else {
+        String name = LaborEventIntel.getLaborTitle(laborStage);
+        if (name == null) {
             name = "The Labors of Menelaus";
+        } else if (!completed && MenelausTrial.isLaborReportPending(laborStage)) {
+            name += " - Return to Menelaus";
+        } else if (laborStage == MenelausTrial.LABOR_GAUTAMA) {
+            if (MenelausTrial.isFinalLaborFailed()) name += " - Ithaca Breached";
+            else if (MenelausTrial.isFinalDebriefPending()) name += " - Return to Menelaus";
         }
         return completed ? name + " - Complete" : name;
-    }
-
-    private static String getLaborNumber(int stage) {
-        if (stage == MenelausTrial.LABOR_MOTHERSHIPS) return "I";
-        if (stage == MenelausTrial.LABOR_RESEARCH) return "II";
-        if (stage == MenelausTrial.LABOR_WALL) return "III";
-        if (stage == MenelausTrial.LABOR_SENSOR) return "IV";
-        if (stage == MenelausTrial.LABOR_GAUTAMA) return "V";
-        return "";
     }
 
     @Override

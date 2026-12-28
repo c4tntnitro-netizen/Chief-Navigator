@@ -334,6 +334,9 @@ public final class VossCountryHomeRegression {
         armada().where = alpha;
         check(!HefArmadaYard.unlocked() && !HefArmadaYard.canRebuild(), "Voss waits for the full bar");
         sector.set(HefWarIntel.PALATINE_READY, true);
+        check(!HefArmadaYard.unlocked(), "An old ready flag alone cannot bypass Pagasae");
+        sector.set(HegemonyExpeditionQuest.TFP_DEFEATED, true);
+        sector.set(HefAviFleet.CODES, true);
         HefArmadaYard.sync();
         check(countryHome() == null, "Country Home never joins the ordinary armada, even before the war");
         // An older save can already have the ship when the player meets Voss.

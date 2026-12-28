@@ -9,7 +9,7 @@ import com.fs.starfarer.api.loading.BeamWeaponSpecAPI;
 import java.util.Random;
 import org.lwjgl.util.vector.Vector2f;
 
-/** Small native laser bolts sputter out before the committed naval beam. */
+/** The Odyssey retains the original naval charge bolts. The Onslaught's windup is visual only. */
 public final class OnslaughtChargePulseEffect {
     private static final String PULSE_ID = "chief_navigator_onslaught_charge_pulse";
     private static final float DAMAGE_FRACTION = 0.1f;
@@ -30,7 +30,8 @@ public final class OnslaughtChargePulseEffect {
     public void advance(float amount, CombatEngineAPI engine, WeaponAPI weapon,
             boolean mainBeamVisible) {
         if (engine.isPaused() || amount <= 0f) return;
-        if (!OnslaughtIthDischargeVfx.handles(weapon)) return;
+        if (!OnslaughtIthDischargeVfx.handles(weapon)
+                || !IthacaResearchUpgrades.ITHACA_ODYSSEY_LASER_ID.equals(weapon.getId())) return;
         ShipAPI source = weapon.getShip();
         float charge = weapon.getChargeLevel();
         if (mainBeamVisible || weapon.getCooldownRemaining() > 0f

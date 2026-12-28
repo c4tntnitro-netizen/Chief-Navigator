@@ -7,6 +7,7 @@ import com.fs.starfarer.api.campaign.BaseCampaignPlugin;
 import com.fs.starfarer.api.campaign.BattleAPI;
 import com.fs.starfarer.api.campaign.CampaignFleetAPI;
 import com.fs.starfarer.api.campaign.InteractionDialogPlugin;
+import com.fs.starfarer.api.campaign.JumpPointAPI;
 import com.fs.starfarer.api.campaign.LocationAPI;
 import com.fs.starfarer.api.campaign.ReputationActionResponsePlugin;
 import com.fs.starfarer.api.campaign.SectorEntityToken;
@@ -55,7 +56,7 @@ public final class TreadmillCampaignPlugin extends BaseCampaignPlugin {
         }
         // Retry a narrowly scoped duplicate-exit correction if a transition
         // or open jump dialog deferred it during load. Vanilla owns the UI.
-        if (target instanceof com.fs.starfarer.api.campaign.JumpPointAPI
+        if (target instanceof JumpPointAPI
                 && target.getContainingLocation()
                         instanceof StarSystemAPI
                 && OdysseyExpanseSystem.SYSTEM_ID.equals(
@@ -200,7 +201,7 @@ public final class TreadmillCampaignPlugin extends BaseCampaignPlugin {
                     config.alwaysPursue = true;
                     config.firstTimeEngageOptionText = "Spring the ambush";
                 }
-                return new PluginPick<InteractionDialogPlugin>(avi ? new HefAviInteraction(config)
+                return new PluginPick<InteractionDialogPlugin>(avi ? new HefStationSupportInteraction(config)
                         : new FleetInteractionDialogPluginImpl(config), PickPriority.HIGHEST);
             }
         }
@@ -287,6 +288,11 @@ public final class TreadmillCampaignPlugin extends BaseCampaignPlugin {
                     new RuleBasedInteractionDialogPluginImpl(
                             "ChiefNavigatorDriftingWall"),
                     PickPriority.HIGHEST);
+        }
+        if (target instanceof JumpPointAPI point && !point.isWormhole()
+                && point.getContainingLocation() instanceof StarSystemAPI
+                && CalvaryChildren.effectsActive()) {
+            return new PluginPick<>(new CalvaryJumpDialog(), PickPriority.MOD_GENERAL);
         }
         return null;
     }

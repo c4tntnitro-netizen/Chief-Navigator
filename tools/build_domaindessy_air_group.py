@@ -21,7 +21,7 @@ MOD = 'chief_navigator_domaindessy_air_group'
 LIGHTNING = 'chief_navigator_lightning'
 POSEIDON = 'chief_navigator_poseidon'
 PD = LIGHTNING + '_cloudswarm'
-RESTRICTED = 'no_bp, no_sell, no_dealer, no_drop, no_drop_salvage'
+RESTRICTED = 'no_bp, restricted, no_bp_drop, no_sell, no_dealer, no_drop, no_drop_salvage'
 
 spec = importlib.util.spec_from_file_location('records', ROOT / 'tools/paginate_rules_dialogue.py')
 records = importlib.util.module_from_spec(spec)
@@ -113,7 +113,7 @@ for base, custom in [('thunder', LIGHTNING), ('trident', POSEIDON)]:
            'hullName': 'Lightning Superiority Fighter' if base=='thunder' else 'Poseidon',
            'descriptionId': custom, 'tech': 'Ithaca', 'incompatibleWithBaseHull': True,
            'spriteName': path.relative_to(ROOT).as_posix(),
-           'tags': ['no_dealer', 'no_autofit', 'no_bp_drop']})
+           'tags': ['no_dealer', 'no_autofit', 'no_bp_drop', 'restricted', 'no_sell']})
 
 lightning = read(CORE / 'data/variants/fighters/thunder_Fighter.variant')
 lightning.update(hullId=LIGHTNING, variantId=LIGHTNING+'_Fighter', displayName='Superiority Fighter')

@@ -507,20 +507,23 @@ public final class SeededPatrolsRegression {
     }
 
     private static void peregriniPatrols() throws Exception {
-        // Who flies in one: cruisers at most, an Eagle or Falcon in command, an Enforcer along.
+        // Patrols draw from the three Peregrini flagships and keep an Enforcer escort.
         Set<String> leads = new HashSet<>();
         for (int seed = 0; seed < 40; seed++) {
             com.fs.starfarer.api.impl.campaign.fleets.FleetParamsV3 params =
                     PeregriniPatrols.params(new Vector2f(), new Random(seed));
             leads.add(params.flagshipVariantId);
+            check(params.flagshipVariantId.equals(PeregriniPatrols.params(new Vector2f(), new Random(seed)).flagshipVariantId),
+                    "A patrol keeps its flagship when its seed is reloaded");
             check(PeregriniFleets.TEMPLATE_FACTION.equals(params.factionId) && params.maxShipSize == 3
                             && params.combatPts >= 40f && params.combatPts <= 60f
                             && params.addShips.contains(PeregriniPatrols.ESCORT),
-                    "A Peregrinus patrol is a medium fleet without capital ships");
+                    "Support ships are cruiser-sized or smaller");
         }
-        check(leads.equals(new HashSet<>(Arrays.asList(PeregriniPatrols.LEADS))),
-                "Both the Eagle and the Falcon lead patrols: " + leads);
-        for (String variant : new String[] {PeregriniPatrols.LEADS[0], PeregriniPatrols.LEADS[1], PeregriniPatrols.ESCORT}) {
+        check(leads.equals(Set.of(PeregriniFleets.EAGLE, PeregriniFleets.FALCON, PeregriniFleets.LEGION)),
+                "Eagles, Falcons and Legions all lead patrols: " + leads);
+        leads.add(PeregriniPatrols.ESCORT);
+        for (String variant : leads) {
             check(new java.io.File("data/variants/" + variant + ".variant").isFile(), variant + " exists");
         }
 

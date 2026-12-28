@@ -1,0 +1,12 @@
+{
+  "id": "chief_navigator_longinius_shard_shot",
+  "specClass": "projectile",
+  "spawnType": "PLASMA",
+  "collisionClass": "NONE",
+  "collisionClassByFighter": "NONE",
+  "width": 1,
+  "fadeTime": 0.01,
+  "fringeColor": [0, 0, 0, 0],
+  "coreColor": [0, 0, 0, 0],
+  "hitGlowRadius": 0
+}

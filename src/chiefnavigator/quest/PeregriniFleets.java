@@ -52,6 +52,9 @@ import org.lwjgl.util.vector.Vector2f;
 public final class PeregriniFleets {
     public static final String TEMPLATE_FACTION = "chief_navigator_task_force_peregrini";
     public static final String FLEET_NAME = "Task Force Peregrinus";
+    static final String LEGION = "chief_navigator_legion_peregrini_Elite";
+    static final String EAGLE = "chief_navigator_eagle_peregrini_Elite";
+    static final String FALCON = "chief_navigator_falcon_peregrini_Elite";
     static final String FLAG_REASON = "chief_navigator_peregrini";
     static final String MARKER = "$chief_navigator_peregrini_fleet";
     /** Combat music for every Task Force Peregrinus fight. */
@@ -161,6 +164,12 @@ public final class PeregriniFleets {
         HegemonyExpeditionQuest.sync(null);
     }
 
+    /** Use the task force skins even when vanilla fills the rest of the fleet with regular hulls. */
+    static String flagshipVariant(boolean cambra, Random random) {
+        if (cambra || random.nextInt(100) < 33) return LEGION;
+        return random.nextBoolean() ? EAGLE : FALCON;
+    }
+
     /** Total deployment points of a fleet's combat-ready ships. */
     static float getDeploymentPoints(CampaignFleetAPI fleet) {
         float total = 0f;
@@ -177,12 +186,28 @@ public final class PeregriniFleets {
      * (flagship always) while they still fit.
      */
     static CampaignFleetAPI createAmbushFleet(Vector2f locInHyper, float targetDP, Random random) {
+        return createAmbushFleet(locInHyper, targetDP, random, null);
+    }
+
+    /** Vanilla installs the requested flagship after pruning. Keep it first in the DP budget. */
+    static CampaignFleetAPI createAmbushFleet(Vector2f locInHyper, float targetDP, Random random,
+            String flagshipVariant) {
         FleetParamsV3 params = new FleetParamsV3(locInHyper, TEMPLATE_FACTION, null,
                 FleetTypes.PATROL_LARGE, targetDP * 1.4f, 0f, 0f, 0f, 0f, 0f, 0f);
         params.random = random;
+        params.flagshipVariantId = flagshipVariant;
         CampaignFleetAPI fleet = FleetFactoryV3.createFleet(params);
         if (fleet == null || fleet.isEmpty()) return null;
 
+        trimToDP(fleet, targetDP);
+        if (fleet.isEmpty()) return null;
+        fleet.getFleetData().sort();
+        fleet.forceSync();
+        configure(fleet, true);
+        return fleet;
+    }
+
+    static void trimToDP(CampaignFleetAPI fleet, float targetDP) {
         FleetMemberAPI flagship = fleet.getFlagship();
         List<FleetMemberAPI> members = new ArrayList<FleetMemberAPI>(
                 fleet.getFleetData().getMembersListCopy());
@@ -202,11 +227,6 @@ public final class PeregriniFleets {
                 fleet.getFleetData().removeFleetMember(member);
             }
         }
-        if (fleet.isEmpty()) return null;
-        fleet.getFleetData().sort();
-        fleet.forceSync();
-        configure(fleet, true);
-        return fleet;
     }
 
     static boolean guardDeployed() {

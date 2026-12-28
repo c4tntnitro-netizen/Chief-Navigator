@@ -4,14 +4,16 @@ import com.fs.starfarer.api.combat.BaseEveryFrameCombatPlugin;
 import com.fs.starfarer.api.combat.BeamAPI;
 import com.fs.starfarer.api.combat.CombatEngineAPI;
 import com.fs.starfarer.api.combat.ShipAPI;
+import com.fs.starfarer.api.combat.ViewportAPI;
 import com.fs.starfarer.api.combat.WeaponAPI;
 import com.fs.starfarer.api.input.InputEventAPI;
+import com.fs.starfarer.api.loading.BeamWeaponSpecAPI;
 import com.fs.starfarer.api.util.Misc;
 import java.awt.Color;
 import java.util.List;
 import org.lwjgl.util.vector.Vector2f;
 
-/** Shared cosmetic hull lightning for the Ithaca Onslaught and Odyssey. */
+/** Shared hull lightning for both Ithaca capitals and the Onslaught's forward laser sweeps. */
 public final class OnslaughtIthDischargeVfx extends BaseEveryFrameCombatPlugin {
     private static final String KEY = "chief_navigator_onslaught_ith_discharge_vfx";
     private static final Color FRINGE = new Color(92, 224, 232, 210);
@@ -93,6 +95,33 @@ public final class OnslaughtIthDischargeVfx extends BaseEveryFrameCombatPlugin {
         }
         // TODO: Rework the post-fire steam; the whole-hull plume looked wrong in-game.
         // Keep the heat purge disabled until its visuals are revised.
+    }
+
+    @Override
+    public void renderInWorldCoords(ViewportAPI view) {
+        if (expired || !ship.isAlive() || ship.isPhased() || ship.isHulk()) return;
+        for (WeaponAPI weapon : ship.getAllWeapons()) {
+            if (!IthacaResearchUpgrades.ITHACA_ONSLAUGHT_LASER_ID.equals(weapon.getId())
+                    || !handles(weapon)) continue;
+            float elapsed = sweepElapsed(weapon);
+            if (elapsed <= 0f) continue;
+            // The native ray measures range from this muzzle, including live range modifiers.
+            float reach = LonginiusCharge.sweepLength(weapon.getRange(), elapsed);
+            Vector2f muzzle = weapon.getFirePoint(0);
+            if (muzzle != null && reach > 0f) {
+                LonginiusImpulse.renderSweep(view, muzzle, weapon.getCurrAngle(), 0f, reach, elapsed);
+            }
+        }
+    }
+
+    // Burst beams report charge during cooldown too. Stop as soon as the native ray takes over.
+    private static float sweepElapsed(WeaponAPI weapon) {
+        float charge = weapon.getChargeLevel();
+        if (charge <= 0f || charge >= 1f || weapon.getCooldownRemaining() > 0f
+                || weapon.isDisabled() || weapon.isForceDisabled()
+                || !(weapon.getSpec() instanceof BeamWeaponSpecAPI spec)) return 0f;
+        float elapsed = 1f - (1f - charge) * spec.getChargeupTime();
+        return elapsed > 0f && weapon.getBeams().isEmpty() ? elapsed : 0f;
     }
 
     private void arcAcrossHull(float charge) {

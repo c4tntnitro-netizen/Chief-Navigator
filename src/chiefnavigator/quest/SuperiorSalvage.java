@@ -1,5 +1,7 @@
 package chiefnavigator.quest;
 
+import com.fs.starfarer.api.campaign.CampaignFleetAPI;
+import com.fs.starfarer.api.campaign.CargoAPI;
 import com.fs.starfarer.api.campaign.PlanetAPI;
 import com.fs.starfarer.api.campaign.SectorEntityToken;
 import com.fs.starfarer.api.campaign.SpecialItemData;
@@ -9,6 +11,7 @@ import com.fs.starfarer.api.impl.campaign.ids.Conditions;
 import com.fs.starfarer.api.impl.campaign.ids.Entities;
 import com.fs.starfarer.api.impl.campaign.ids.Factions;
 import com.fs.starfarer.api.impl.campaign.ids.MemFlags;
+import com.fs.starfarer.api.impl.campaign.ids.Tags;
 import com.fs.starfarer.api.impl.campaign.procgen.themes.BaseThemeGenerator;
 import com.fs.starfarer.api.impl.campaign.procgen.themes.SalvageEntityGeneratorOld;
 import com.fs.starfarer.api.impl.campaign.rulecmd.salvage.special.BaseSalvageSpecial;
@@ -25,6 +28,45 @@ final class SuperiorSalvage {
     // The similarly named constants in Entities point to the Remnant versions.
     private static final String LAB = "station_research", MINE = "station_mining", HAB = "orbital_habitat";
     record Site(String type, String title, String branch, LocationType wreckOrbit, List<String> variants) {}
+
+    static void upgradeLoot(SectorEntityToken target, CargoAPI loot) {
+        // The same UI opens for cargo pods and storage. Only touch newly rolled loot.
+        if (target == null || Entities.CARGO_PODS.equals(target.getCustomEntityType())) return;
+        if (Entities.DEBRIS_FIELD_SHARED.equals(target.getCustomEntityType())) {
+            // ScavengeAbility detaches the temporary dialog target before opening it.
+            upgradeDrops(Global.getSector().getPlayerFleet(), loot);
+        } else if (target instanceof PlanetAPI || target instanceof CampaignFleetAPI
+                || target.hasTag(Tags.SALVAGEABLE)) {
+            upgradeDrops(target, loot);
+        }
+    }
+
+    static void prepareWreck(SectorEntityToken target) {
+        // ShipRecoverySpecial transfers stowed cargo directly before notifying cargo listeners.
+        if (target == null || !(Entities.WRECK.equals(target.getCustomEntityType()) || target.hasTag(Tags.WRECK))
+                || !inSuperior(target)) return;
+        var extra = BaseSalvageSpecial.getExtraSalvage(target);
+        var temp = BaseSalvageSpecial.getTempExtraSalvage(target);
+        if (extra != null) upgradeDrops(target, extra.cargo);
+        if (temp != null) upgradeDrops(target, temp.cargo);
+    }
+
+    private static boolean inSuperior(SectorEntityToken source) {
+        return source != null && source.getContainingLocation() instanceof StarSystemAPI system
+                && OrionFrontier.isGeneratedSystem(system);
+    }
+
+    static void upgradeDrops(SectorEntityToken source, CargoAPI loot) {
+        if (loot == null || !inSuperior(source)) return;
+        for (var stack : loot.getStacksCopy()) {
+            var data = stack.getSpecialDataIfSpecial();
+            if (data == null) continue;
+            var model = SuperiorColonyItem.upgradeFor(data.getId());
+            if (model == null) continue;
+            loot.addSpecial(new SpecialItemData(model.id, data.getData()), stack.getSize());
+            loot.removeStack(stack);
+        }
+    }
 
     static int stationWidth(SuperiorHistory h) {
         return switch (h.past()) {

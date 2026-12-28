@@ -1,10 +1,12 @@
 import chiefnavigator.weapons.DriftingWallBeamEffect;
 import chiefnavigator.weapons.IthacaResearchUpgrades;
+import chiefnavigator.weapons.LonginiusCharge;
 import chiefnavigator.weapons.OnslaughtIthDischargeVfx;
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.SettingsAPI;
 import com.fs.starfarer.api.campaign.SectorAPI;
 import com.fs.starfarer.api.combat.*;
+import com.fs.starfarer.api.loading.BeamWeaponSpecAPI;
 import java.awt.Color;
 import java.util.*;
 import org.lwjgl.util.vector.Vector2f;
@@ -148,11 +150,50 @@ public final class OnslaughtHullVfxRegression extends WallResearchRegression {
                 "Removed ship releases its visual plugin and combat-only cache");
     }
 
-    public static void main(String[] args) {
+    private static void verifySweep() throws Exception {
+        var elapsed = OnslaughtIthDischargeVfx.class.getDeclaredMethod("sweepElapsed", WeaponAPI.class);
+        var length = LonginiusCharge.class.getDeclaredMethod("sweepLength", float.class, float.class);
+        elapsed.setAccessible(true);
+        length.setAccessible(true);
+        float[] state = {0f, 0f};
+        boolean[] disabled = {false};
+        var beams = new ArrayList<BeamAPI>();
+        var spec = mock(BeamWeaponSpecAPI.class, (n,a) -> n.equals("getChargeupTime") ? 3f : null);
+        var gun = mock(WeaponAPI.class, (n,a) -> switch (n) {
+            case "getSpec" -> spec;
+            case "getChargeLevel" -> state[0];
+            case "getCooldownRemaining" -> state[1];
+            case "isDisabled" -> disabled[0];
+            case "getBeams" -> beams;
+            default -> null;
+        });
+        for (float range : new float[]{850, 1200, 1920}) {
+            for (int tick = 0; tick <= 300; tick++) {
+                state[0] = tick / 300f;
+                float age = (float)elapsed.invoke(null, gun);
+                float reach = (float)length.invoke(null, range, age);
+                float expected = tick <= 200 || tick == 300 ? 0 : range * Math.min(1f, (tick - 200) / 16f);
+                check(Math.abs(reach - expected) < .01f && reach <= range,
+                        "Forward sweep follows live range during the last second and ends at release");
+            }
+        }
+        state[0] = .9f;
+        state[1] = 27f;
+        check((float)elapsed.invoke(null, gun) == 0f, "Cooldown charge cannot start another sweep");
+        state[1] = 0f;
+        disabled[0] = true;
+        check((float)elapsed.invoke(null, gun) == 0f, "Disabled laser stops drawing");
+        disabled[0] = false;
+        beams.add(mock(BeamAPI.class, (n,a) -> null));
+        check((float)elapsed.invoke(null, gun) == 0f, "Active native ray replaces the sweep");
+    }
+
+    public static void main(String[] args) throws Exception {
         SettingsAPI oldSettings = Global.getSettings(); SectorAPI oldSector = Global.getSector();
         try {
             Global.setSettings(mock(SettingsAPI.class, (n, a) -> n.equals("getColor") ? Color.WHITE : null));
             Global.setSector(null);
+            verifySweep();
             for (float facing : new float[]{0, 90, 180, 270}) verifyCycle(facing);
             Fixture damaged = new Fixture(HULL + "_d", HULL, 37);
             damaged.installThroughWeapons();

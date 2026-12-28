@@ -23,17 +23,17 @@ public final class LaborEventIntel extends BaseEventIntel {
     static final int STATION = 15, FLEET = 20;
 
     enum Step {
-        I(LABOR_MOTHERSHIPS, "The Guard Motherships", 5, 4),
-        II(LABOR_RESEARCH, "Salvaged Knowledge", 10, 4),
-        III(LABOR_WALL, "The Drifting Wall", 60, 1),
-        IV(LABOR_SENSOR, "The Listening Post", 60, 1),
-        V(LABOR_GAUTAMA, "Heavenly Strike", 0, 0);
+        I(LABOR_MOTHERSHIPS, "Kratos", 5, 4),
+        II(LABOR_RESEARCH, "Gnosis", 10, 4),
+        III(LABOR_WALL, "Nostos", 60, 1),
+        IV(LABOR_SENSOR, "Akroasis", 60, 1),
+        V(LABOR_GAUTAMA, "Soteria", 0, 0);
 
         final int id, award, count;
         final String title;
         Step(int id, String title, int award, int count) {
             this.id = id;
-            this.title = "Labor " + name() + " - " + title;
+            this.title = "Labor " + name() + ": " + title;
             this.award = award;
             this.count = count;
         }
@@ -55,6 +55,12 @@ public final class LaborEventIntel extends BaseEventIntel {
                 default -> V;
             };
         }
+    }
+
+    /** The event's scoring fallback for non-Labor stages has no display title. */
+    public static String getLaborTitle(int stage) {
+        Step step = Step.of(stage);
+        return step.id == stage ? step.title : null;
     }
 
     private static MemoryAPI memory() { return Global.getSector().getMemoryWithoutUpdate(); }
@@ -226,7 +232,15 @@ public final class LaborEventIntel extends BaseEventIntel {
     public static final class Gain extends BaseOneTimeFactor {
         private final String label;
         Gain(String label, int points) { super(points); this.label = label; }
-        @Override public String getDesc(BaseEventIntel intel) { return label; }
+        @Override public String getDesc(BaseEventIntel intel) {
+            // Old saves store the full English title in each recent point award.
+            if (label != null && label.startsWith("Labor ")) {
+                for (Step step : Step.values()) {
+                    if (label.startsWith("Labor " + step.name() + " - ")) return step.title;
+                }
+            }
+            return label;
+        }
         @Override public boolean isExpired() { return false; }
     }
 

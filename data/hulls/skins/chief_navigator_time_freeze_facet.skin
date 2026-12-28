@@ -3,14 +3,19 @@
   "skinHullId": "chief_navigator_time_freeze_facet",
   "hullName": "Facet",
   "descriptionId": "facet",
-  "tags": ["no_dealer", "no_autofit", "hide_in_codex"],
+  "tags": ["no_dealer", "no_autofit", "hide_in_codex", "restricted", "no_sell", "no_bp_drop", "no_derelict"],
   "tech": "Omega",
   "systemId": "chief_navigator_omega_time_freeze",
+  "spriteName": "graphics/ships/odyssey_bosses/chief_navigator_ish.png",
+  "ordnancePoints": 164,
   "baseValueMult": 1,
+  "weaponSlotChanges": {
+    "WS 000": {"size": "LARGE"}
+  },
   "removeWeaponSlots": [],
   "removeEngineSlots": [],
   "removeBuiltInMods": [],
   "removeBuiltInWeapons": [],
-  "builtInMods": [],
+  "builtInMods": ["chief_navigator_longinius_core"],
   "builtInWeapons": {}
 }

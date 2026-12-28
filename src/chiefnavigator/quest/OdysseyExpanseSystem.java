@@ -1041,6 +1041,7 @@ public final class OdysseyExpanseSystem {
             entry.setAutoCreateEntranceFromHyperspace(false);
             system.addEntity(entry);
         }
+        TroyArrivalScript.markTerminus(entry);
         entry.setName(FOXTROT_TERMINUS_NAME);
         entry.setLocation(ENTRY_X, 0f);
         entry.setRadius(175f);
@@ -3748,7 +3749,7 @@ public final class OdysseyExpanseSystem {
         }
     }
 
-    private static JumpPointAPI ensureClusterHyperEndpoint(
+    static JumpPointAPI ensureClusterHyperEndpoint(
             LocationAPI hyperspace,
             StarSystemAPI system,
             JumpPointAPI local,
@@ -4491,7 +4492,7 @@ public final class OdysseyExpanseSystem {
         }
     }
 
-    private static JumpPointAPI ensureLocalPassage(
+    static JumpPointAPI ensureLocalPassage(
             StarSystemAPI system,
             String id,
             String name,
@@ -4849,7 +4850,19 @@ public final class OdysseyExpanseSystem {
     public static boolean isInOdysseyHyperspace(Vector2f location) {
         if (location == null) return false;
         Vector2f center = getHoleCenter();
-        return OrionArm.clearance(location.x - center.x, location.y - center.y)
+        return withinKnot(location, center.x, center.y);
+    }
+
+    /** Encounter rolls must follow an existing, owned Knot, even on a resized map. */
+    static boolean isInSavedKnot(Vector2f location) {
+        StarSystemAPI alpha = findSystemById(SYSTEM_ID);
+        if (alpha == null || location == null) return false;
+        Vector2f entry = alpha.getLocation();
+        return withinKnot(location, entry.x - ENTRY_OFFSET_X, entry.y - ENTRY_OFFSET_Y);
+    }
+
+    private static boolean withinKnot(Vector2f location, float centerX, float centerY) {
+        return OrionArm.clearance(location.x - centerX, location.y - centerY)
                 >= -OrionArm.OUTER - 2500f;
     }
 

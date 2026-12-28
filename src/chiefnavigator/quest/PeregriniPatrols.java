@@ -23,9 +23,8 @@ import org.lwjgl.util.vector.Vector2f;
  * Pagasae and one roaming Alpha Odyssey. They run on OrionSeededPatrols (Kind.PEREGRINI),
  * installed from HegemonyExpeditionSites.maintain once the HEF has arrived.
  *
- * Each is led by an Eagle or Falcon (Peregrini) with at least one Enforcer (Peregrini) and
- * has no capital ships: a Legion would make it a launch point for long-range strikes
- * (HefBattleReinforcements.planStrike).
+ * An Eagle, Falcon or Legion leads each patrol. Legion-led patrols can launch long-range
+ * strikes (HefBattleReinforcements.planStrike).
  *
  * The faction keeps its relationships in lockstep with the HEF: until the HEF is Hostile a
  * patrol stops the player for a damaging inspection (PeregriniInspections), and once it is
@@ -40,10 +39,6 @@ final class PeregriniPatrols {
     private static final float TOP_UP_MIN_DAYS = 10f;
     private static final float TOP_UP_MAX_DAYS = 20f;
 
-    static final String[] LEADS = {
-        "chief_navigator_eagle_peregrini_Elite",
-        "chief_navigator_falcon_peregrini_Elite"
-    };
     static final String ESCORT = "chief_navigator_enforcer_peregrini_Elite";
     static final String REASON = "chief_navigator_peregrini_patrol";
     static final String CAMBRA_TEXT = "patrolling around Cambra Peregrini";
@@ -73,7 +68,7 @@ final class PeregriniPatrols {
                 PAGASAE_COUNT, CAMBRA_TEXT, TOP_UP_MIN_DAYS, TOP_UP_MAX_DAYS);
     }
 
-    /** 40 to 60 combat points, cruisers at most, led by an Eagle or Falcon (Peregrini). */
+    /** Generate cruiser-sized escorts, then let vanilla fit the chosen flagship. */
     static FleetParamsV3 params(Vector2f locInHyper, Random random) {
         FleetParamsV3 params = new FleetParamsV3(locInHyper, PeregriniFleets.TEMPLATE_FACTION,
                 null, FleetTypes.PATROL_MEDIUM, 40f + 10f * random.nextInt(3),
@@ -81,16 +76,18 @@ final class PeregriniPatrols {
         params.random = random;
         params.maxShipSize = 3;
         params.addShips = Arrays.asList(ESCORT);
-        params.flagshipVariantId = LEADS[random.nextInt(LEADS.length)];
+        params.flagshipVariantId = PeregriniFleets.flagshipVariant(false, random);
         return params;
     }
 
     /** A patrol from a seed: the same seed builds the same fleet. */
     static CampaignFleetAPI create(StarSystemAPI system, Random random, String id) {
-        CampaignFleetAPI fleet = FleetFactoryV3.createFleet(params(system.getLocation(), random));
+        FleetParamsV3 params = params(system.getLocation(), random);
+        CampaignFleetAPI fleet = FleetFactoryV3.createFleet(params);
         if (fleet == null || fleet.isEmpty()) return null;
         for (FleetMemberAPI member : fleet.getFleetData().getMembersListCopy()) {
-            if (member.getHullSpec().getHullSize() == HullSize.CAPITAL_SHIP) {
+            if (member.getHullSpec().getHullSize() == HullSize.CAPITAL_SHIP
+                    && !(member == fleet.getFlagship() && PeregriniFleets.LEGION.equals(params.flagshipVariantId))) {
                 fleet.getFleetData().removeFleetMember(member);
             }
         }

@@ -147,6 +147,11 @@ public final class HegemonyExpeditionFaction extends BaseCampaignEventListener {
     @Override
     public void reportFleetDespawned(CampaignFleetAPI fleet,
             com.fs.starfarer.api.campaign.CampaignEventListener.FleetDespawnReason reason, Object param) {
+        // Pursuit and autoresolve can despawn the enemy without a normal battle report.
+        if (fleet != null && OdysseyStrandedFleetsScript.HEGEMONY_FLEET_ID.equals(fleet.getId())
+                && HefWarIntel.playerDestroyed(fleet, reason, param)) {
+            HegemonyExpeditionQuest.surrenderFinalArmada(fleet);
+        }
         HefWarIntel.onFleetDespawned(fleet, reason, param);
         HefAztlanAmbush.onFleetDespawned(fleet, reason, param);
     }

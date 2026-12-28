@@ -24,12 +24,8 @@ import java.util.Map;
 /**
  * Battle for the Hegemony Expeditionary Forward Base above Old Milix.
  *
- * Mirrors vanilla SalvageDefenderInteraction: the low-tech Star Fortress (vanilla
- * station3 hull) is a defender fleet held in the base's own memory under vanilla's
- * $defenderFleet key. It is never added to the system, so it costs nothing while the
- * player is away, and the key expires with the dialog. A fortress left damaged by a
- * fight is kept for ten days, as vanilla keeps damaged defenders; unlike vanilla, no
- * FleetAdvanceScript is attached to repair it, so nothing keeps running afterwards.
+ * Palatine shares one station fleet between direct assaults and nearby campaign battles.
+ * The base keeps its damaged defenders for ten days.
  *
  * The fight carries the normal reputation loss with the Hegemony Expeditionary Fleet.
  */
@@ -55,11 +51,21 @@ public final class HegemonyBaseInteraction {
                 && OdysseyStrandedFleetsScript.hasEnteredOrionKnot();
     }
 
+    public static boolean canEngage(SectorEntityToken base) {
+        if (!isActiveBase(base) || base.getMemoryWithoutUpdate().getBoolean(DEFEATED)
+                || HefStations.repairing(base) || !HefStations.unlocked(false)) return false;
+        MemoryAPI state = Global.getSector().getMemoryWithoutUpdate();
+        return !state.getBoolean(HefStations.PALATINE_LOST) && !state.getBoolean(HefWarIntel.FINAL_READY)
+                && !state.getBoolean(HefArmadaYard.FINAL_ASSEMBLED);
+    }
+
     /** The fortress held in the base's memory, built on first use. Null once destroyed. */
     static CampaignFleetAPI getOrCreateFortress(SectorEntityToken base) {
         MemoryAPI memory = base.getMemoryWithoutUpdate();
         if (memory.getBoolean(DEFEATED)) return null;
         CampaignFleetAPI fortress = memory.getFleet(DEFENDERS);
+        if (fortress != null && (fortress.getBattle() != null || fortress.isPlayerFleet()
+                || fortress == Global.getSector().getPlayerFleet())) return null;
         if (fortress != null && !fortress.isEmpty()) return fortress;
 
         fortress = Global.getFactory().createEmptyFleet(
@@ -71,7 +77,7 @@ public final class HegemonyBaseInteraction {
         core.getRepairTracker().setCR(core.getRepairTracker().getMaxCR());
         fortress.getFleetData().sort();
         fortress.setLocation(base.getLocation().x, base.getLocation().y);
-        // Expires with this dialog, exactly like vanilla's defender fleets.
+        // Campaign upkeep makes this persistent when it registers the station.
         memory.set(DEFENDERS, fortress, 0f);
         return fortress;
     }
@@ -102,7 +108,7 @@ public final class HegemonyBaseInteraction {
             final Map<String, MemoryAPI> memoryMap) {
         if (dialog == null) return false;
         final SectorEntityToken base = dialog.getInteractionTarget();
-        if (!isActiveBase(base)) return false;
+        if (!canEngage(base)) return false;
         final MemoryAPI memory = base.getMemoryWithoutUpdate();
         final CampaignFleetAPI fortress = getOrCreateFortress(base);
         if (fortress == null) return false;
@@ -133,13 +139,12 @@ public final class HegemonyBaseInteraction {
         config.printXPToDialog = true;
 
         final FleetInteractionDialogPluginImpl plugin =
-                new FleetInteractionDialogPluginImpl(config);
+                new HefStationSupportInteraction(config, base);
         final InteractionDialogPlugin originalPlugin = dialog.getPlugin();
         config.delegate = new BaseFIDDelegate() {
             @Override
             public void notifyLeave(InteractionDialogAPI dialog) {
-                // As vanilla: nothing in the fortress's own memory needs keeping.
-                fortress.getMemoryWithoutUpdate().clear();
+                if (!HefStationGarrison.owns(fortress)) fortress.getMemoryWithoutUpdate().clear();
                 fortress.clearAssignments();
                 fortress.deflate();
                 dialog.setPlugin(originalPlugin);
@@ -147,7 +152,8 @@ public final class HegemonyBaseInteraction {
 
                 FleetEncounterContext context = plugin.getContext() instanceof FleetEncounterContext
                         ? (FleetEncounterContext) plugin.getContext() : null;
-                if (context != null && context.didPlayerWinEncounterOutright()) {
+                if (context != null && context.isEngagedInHostilities()
+                        && !HefStationGarrison.hasStation(fortress)) {
                     memory.unset(DEFENDERS);
                     HefStations.victory(base);
                     FireBest.fire(null, dialog, memoryMap, DESTROYED_TRIGGER);

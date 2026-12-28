@@ -1,5 +1,6 @@
 package chiefnavigator.console;
 
+import chiefnavigator.quest.LaborEventIntel;
 import chiefnavigator.quest.MenelausTrial;
 import chiefnavigator.quest.OdysseyExpanseSystem;
 import chiefnavigator.quest.OdysseyPredatorScript;
@@ -62,7 +63,8 @@ public final class ForceFinalLabor implements BaseCommand {
             return CommandResult.ERROR;
         }
 
-        Console.showMessage("Labor V: Heavenly Strike is now active. Spawned "
+        Console.showMessage(LaborEventIntel.getLaborTitle(MenelausTrial.LABOR_GAUTAMA)
+                + " is now active. Spawned "
                 + spawned + " themed perimeter Strike fleets, refreshed the "
                 + "three bastions and TFS rosters, started their 60-day "
                 + "siege clocks, refreshed the final-Labor Intel, and "

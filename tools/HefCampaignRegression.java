@@ -120,7 +120,12 @@ public final class HefCampaignRegression {
             case "addFleetMember" -> roster.add((FleetMemberAPI) a[0]);
             default -> null;
         });
+        var playerFaction = mock(FactionAPI.class, (n, a) -> n.equals("isPlayerFaction") ? true : null);
+        var playerMemory = new Memory();
         CampaignFleetAPI player = mock(CampaignFleetAPI.class, (n, a) -> switch (n) {
+            case "getAbilities" -> Map.of();
+            case "getFaction" -> playerFaction;
+            case "getMemoryWithoutUpdate" -> playerMemory;
             case "getFleetData" -> playerShips;
             case "getBattle" -> playerBattle;
             case "getContainingLocation" -> here;
@@ -211,7 +216,7 @@ public final class HefCampaignRegression {
             if (n.equals("addPara")) briefing.add(String.format((String) a[0], (Object[]) a[3]));
             return null;
         }), 350f, 500f);
-        check(briefing.equals(List.of("Admiral Voss commands the expedition from Old Milix in Alpha Odyssey. "
+        check(briefing.equals(List.of("Admiral Voss commands the expedition from Palatine in Alpha Odyssey. "
                 + "Commodore Muratani Avi established a base at Pagasae.")), "HEF arrival names both bases");
         expect(CONTACT, base, 0);
     }
@@ -399,6 +404,7 @@ public final class HefCampaignRegression {
                 ? "Report Palatine's destruction to " + FobIthacaContacts.commanderName() + " at FOB Ithaca"
                 : step.title;
         check(text.equals(List.of(order)), "exactly one current order " + step + text);
+        if (step == PALATINE) check(text.equals(List.of("Palatine")), "Palatine objective uses the station name alone");
         intel.afterStageDescriptions(view);
         var totals = new LinkedHashMap<String, Integer>();
         var gains = intel.getFactors();
@@ -491,20 +497,25 @@ public final class HefCampaignRegression {
         for (int i=0; i<3; i++) kill(HefWarRegression.seeded(PeregriniPatrols.ALPHA_KEY));
         check(!HefAviFleet.due() && intel.getProgress() == 49, "Avi waits for 50");
         kill(HefWarRegression.seeded(PeregriniPatrols.ALPHA_KEY));
-        expect(LURE, cambra, 50);
+        expect(PAGASAE, cambra, 50);
         check(HefAviFleet.due() && HefSiteDefense.isAviGone(), "Avi leaves the garrison at 50");
         Guard aviGuard = new Guard();
         aviGuard.local.set(HefAviFleet.MARKER, true);
         CampaignFleetAPI avi = aviGuard.fleet(HefAviFleet.ID);
         entities.put(HefAviFleet.ID,avi);
-        expect(LURE, avi, 50);
+        expect(PAGASAE, avi, 50);
+        HefAviFleet.sync();
+        HefAviFleet.sync();
+        check(aviGuard.locked && aviGuard.focus == cambra && aviGuard.radius == 80f && aviGuard.orbits == 1
+                && Misc.getDistance(aviGuard.position, cambra.getLocation()) == aviGuard.radius,
+                "Avi hugs Cambra and keeps the same orbit across upkeep");
         var sleeper = entity(OdysseyExpanseSystem.PAGASAE_CRYOSLEEPER_ID, "sleeper");
         HegemonyExpeditionSites.setCryosleeperActive(true);
         check(HefWarIntel.scout(sleeper) && intel.getProgress() == 50, "one clue");
         HefWarIntel.scout(yard);
         HefWarIntel.scout(yard);
-        check(HefSiteDefense.lureAvi(cambra) && !HefSiteDefense.lureAvi(cambra), "one lure");
-        check(aviGuard.focus == cambra && aviGuard.locked && aviGuard.angle == 180f, "lure stays in Peregrini orbit");
+        check(intel.getProgress() == 50 && aviGuard.focus == cambra && aviGuard.locked,
+                "Recon waits for both victories and Avi stays with Cambra");
         check(!HefStations.shutdown(yard), "codes required");
         HefWarIntel.onFleetDespawned(avi, FleetDespawnReason.OTHER, HefWarRegression.battle(true));
         check(!state.getBoolean(HefAviFleet.CODES), "non-combat despawn gives no codes");
@@ -522,15 +533,15 @@ public final class HefCampaignRegression {
         check(state.getBoolean(HefAviFleet.CODES), "Avi defeated with surviving ships gives codes");
         kill(avi);
         kill(avi);
-        expect(YARD, yard, 70);
+        expect(CAMBRA, cambra, 50);
         check(!HefStations.shutdown(cambra) && HefStations.shutdown(yard) && !HefStations.shutdown(yard)
                 && !HefArmadaYard.canRebuild() && !HefSiteDefense.isCambraDestroyed(), "yard offline independently of station");
         check(!PagasaeShipyard.canUse(yard), "Avi's shutdown keeps player construction locked");
         check(sleeper.getMemoryWithoutUpdate().getBoolean(HegemonyExpeditionSites.MANNED_KEY),
                 "Shutting down the yard leaves the cryosleeper active");
-        expect(CAMBRA, cambra, 80);
+        expect(CAMBRA, cambra, 50);
         HefStations.victory(cambra);
-        expect(SUPPLY, depot, 95);
+        expect(SUPPLY, depot, 90);
         check(HefSiteDefense.isCambraDestroyed() && !HefStations.repairing(cambra), "Cambra falls permanently after 50");
         check(!sleeper.getMemoryWithoutUpdate().getBoolean(HegemonyExpeditionSites.MANNED_KEY)
                 && !HefWarIntel.scout(sleeper) && state.getBoolean(HefWarIntel.SLEEPER),
@@ -538,7 +549,7 @@ public final class HefCampaignRegression {
         int savedCount = intel.getFactors().size();
         intel.readResolve();
         intel.syncCampaign(false, null);
-        check(intel.getProgress() == 95 && intel.getFactors().size() == savedCount, "restoring preserves credits and history");
+        check(intel.getProgress() == 90 && intel.getFactors().size() == savedCount, "restoring preserves credits and history");
         depot.getMemoryWithoutUpdate().set(HefSiteDefense.DEFEATED, true);
         HefWarIntel.onDepotDestroyed(null);
         expect(PALATINE, base, 100);
@@ -547,7 +558,7 @@ public final class HefCampaignRegression {
         here = alpha;
         int count = intel.getFactors().size();
         kill(HefWarRegression.flagged(HefRequisitionCrews.MARKER));
-        check(intel.getFactors().size() == count && intel.getFactors().get(count - 1).getProgress(intel) == 5,
+        check(intel.getFactors().size() == count && intel.getFactors().get(count - 1).getProgress(intel) == 10,
                 "final credit clipped, no more factors");
         var wall = wall();
         state.set(MenelausTrial.WALL_FRIENDLY, true);
@@ -717,7 +728,8 @@ public final class HefCampaignRegression {
                 "60-day repair clock");
         day = 60;
         HefStations.sync(cambra);
-        check(HefSiteDefense.canEngage(cambra) && !HefSiteDefense.cambraOffline(), "Cambra is repaired");
+        check(!HefSiteDefense.canEngage(cambra) && !HefSiteDefense.cambraOffline(),
+                "An old save's repaired Cambra still requires 50 points");
         HefStations.victory(cambra);
         intel.readResolve();
         intel.syncCampaign(false,null);
@@ -738,6 +750,8 @@ public final class HefCampaignRegression {
         HefStations.sync(base);
         HefStations.victory(base);
         check(intel.getProgress()==50 && HefStations.repairing(base), "Palatine award also once per campaign");
+        HefAviFleet.recoverCodes();
+        check(intel.getProgress() == 60, "Boarding and defeating Avi pay only the outstanding fleet credit");
         intel.setProgress(99);
         check(!HefArmadaYard.unlocked() && !HefArmadaYard.canRebuild(), "no Voss at 99");
         intel.setProgress(100);
@@ -760,6 +774,8 @@ public final class HefCampaignRegression {
         intel.setProgress(25);
         HefStations.victory(cambra);
         check(intel.getProgress()==50 && HefStations.canFinish(cambra), "25 to 50 preserves choice");
+        check(HefStations.finish(cambra), "Board the disabled station before advancing");
+        HefAviFleet.recoverCodes();
         intel.setProgress(75);
         HefStations.victory(base);
         check(intel.getProgress()==100 && HefStations.canFinish(base) && !state.getBoolean(HefWarIntel.FINAL_READY),
@@ -792,8 +808,8 @@ public final class HefCampaignRegression {
         expect(SUPPLY, depot, 25);
         HefWarIntel.onDepotDestroyed(null);
         kill(HefWarRegression.flagged(PeregriniFleets.MARKER));
-        expect(SUPPLY, depot, 50);
-        check(!HefSiteDefense.canLureAvi(cambra), "no invitation to an empty station");
+        expect(LURE, cambra, 50);
+        check(!HefSiteDefense.aviAtCambra(cambra), "empty station has no Avi report");
         MemoryAPI fleet = new Memory();
         fleet.set(OdysseyStrandedFleetsScript.HEGEMONY_MARKER, true);
         CampaignFleetAPI old = mock(CampaignFleetAPI.class, (n, a) -> switch (n) {
@@ -803,7 +819,9 @@ public final class HefCampaignRegression {
         });
         kill(old);
         HefWarIntel.credit(HefWarIntel.Action.ARMADA);
-        expect(SUPPLY, depot, 65);
+        expect(LURE, cambra, 50);
+        HefAviFleet.recoverCodes();
+        expect(SUPPLY, depot, 60);
         intel.setProgress(100);
         state.set(HefArmadaYard.FINAL_ASSEMBLED, true);
         state.set(HefAztlanAmbush.BEATEN, true);
@@ -833,9 +851,94 @@ public final class HefCampaignRegression {
                 && !DriftingWallEncounter.occupied(wall), "early victory gets the normal Wall credit");
     }
 
-    void cambraSupport() {
+    void pagasaeWon() {
+        state.set(HegemonyExpeditionQuest.TFP_DEFEATED, true);
+        state.set(HefAviFleet.CODES, true);
+    }
+
+    void pagasaeGate(boolean aviFirst) {
         war();
-        state.set(HefWarIntel.LURE_READY, true);
+        SectorEntityToken yard = entity(OdysseyExpanseSystem.PAGASAE_SHIPYARD_ID, "yard");
+        yard.getMemoryWithoutUpdate().set(HegemonyExpeditionSites.MANNED_KEY, true);
+        check(HefWarIntel.addConsolePoints(49) == 49, "Approach the midpoint");
+        HefWarIntel.onDepotDestroyed(null);
+        expect(PAGASAE, cambra, 50);
+        check(HefWarIntel.waitingAtPagasae() && intel.getFactors().get(1).getProgress(intel) == 1,
+                "The first crossing stops at 50 and logs only the applied points");
+        if (aviFirst) HefAviFleet.recoverCodes();
+        else HefStations.victory(cambra);
+        int count = intel.getFactors().size();
+        intel.readResolve();
+        intel.syncCampaign(false, null);
+        kill(HefWarRegression.flagged(HefQShipRouteManager.MARKER));
+        HefWarIntel.onDepotDestroyed(null);
+        intel.setProgress(100);
+        check(HefWarIntel.addConsolePoints(100) == 0 && intel.getFactors().size() == count
+                && !HefArmadaYard.unlocked() && TransverseDetector.level() == 1, "One victory holds progress at 50");
+        expect(aviFirst ? CAMBRA : LURE, cambra, 50);
+        if (aviFirst) HefStations.victory(cambra);
+        else HefAviFleet.recoverCodes();
+        expect(YARD, yard, 75);
+        check(!HefWarIntel.waitingAtPagasae() && TransverseDetector.level() == 2
+                && HefWarIntel.Action.CAMBRA.credited() && HefWarIntel.Action.AVI.credited()
+                && intel.getFactors().size() == count + 2, "Both victory awards unlock the second sensor tier");
+        HefStations.victory(cambra);
+        HefAviFleet.recoverCodes();
+        intel.readResolve();
+        intel.syncCampaign(false, null);
+        expect(YARD, yard, 75);
+        check(HefWarIntel.addConsolePoints(100) == 25 && HefArmadaYard.unlocked(), "Resume toward Palatine");
+    }
+
+    void savedProgress() {
+        war();
+        state.set(HefWarIntel.PALATINE_READY, true);
+        intel.readResolve();
+        intel.syncCampaign(false, null);
+        expect(PAGASAE, cambra, 50);
+        check(!HefArmadaYard.unlocked() && !state.getBoolean(HefWarIntel.PALATINE_READY),
+                "Old 100-point saves still need both victories before Voss deploys");
+        HefStations.victory(cambra);
+        intel.readResolve();
+        intel.syncCampaign(false, null);
+        expect(LURE, cambra, 50);
+        HefAviFleet.recoverCodes();
+        expect(PALATINE, base, 100);
+        check(HefArmadaYard.unlocked(), "Restore the saved score after the second victory");
+    }
+
+    void savedAviVictory() {
+        war();
+        // Reproduce an earlier build that had already paid for Avi, with Cambra still standing.
+        intel.setProgress(50);
+        pagasaeWon();
+        HefWarIntel.credit(HefWarIntel.Action.AVI);
+        state.unset(HegemonyExpeditionQuest.TFP_DEFEATED);
+        intel.readResolve();
+        intel.syncCampaign(false, null);
+        expect(CAMBRA, cambra, 50);
+        HefStations.victory(cambra);
+        expect(SUPPLY, depot, 75);
+        check(intel.getFactors().size() == 2, "Old Avi credit is preserved without paying her twice");
+    }
+
+    void savedFinale() {
+        war();
+        state.set(HefWarIntel.FINAL_READY, true);
+        intel.readResolve();
+        intel.syncCampaign(false, null);
+        expect(REPORT_PALATINE, ithaca, 100);
+        check(!HefWarIntel.waitingAtPagasae() && !HefAviFleet.due(), "A legacy finale stays open");
+    }
+
+    void stationSupport(boolean avi) {
+        war();
+        state.set(OdysseyExpanseSystem.ENTERED, true);
+        base.getMemoryWithoutUpdate().set("$chief_navigator_hegemony_fob_restored", true);
+        SectorEntityToken site = avi ? cambra : base;
+        int threshold = avi ? 50 : 100;
+        if (!avi) pagasaeWon();
+        intel.setProgress(threshold - 1);
         Global.setSettings(mock(com.fs.starfarer.api.SettingsAPI.class, (n,a) -> switch(n) {
             case "getFloat" -> "battleJoinRange".equals(a[0]) ? 500f : 0f;
             case "getColor" -> java.awt.Color.WHITE;
@@ -844,11 +947,28 @@ public final class HefCampaignRegression {
         var player = new VossCountryHomeRegression.Fleet("player", null, 1);
         player.isPlayer = true;
         player.where = alpha;
-        var avi = new VossCountryHomeRegression.Fleet(HefAviFleet.ID, null, 1);
-        avi.where = alpha;
-        avi.memory.set(HefAviFleet.MARKER, true);
-        entities.put(HefAviFleet.ID, avi.api);
-        var garrison = new VossCountryHomeRegression.Fleet("defenders", null, 1);
+        var commander = new VossCountryHomeRegression.Fleet(avi ? HefAviFleet.ID
+                : OdysseyStrandedFleetsScript.HEGEMONY_FLEET_ID, null, 1);
+        commander.where = alpha;
+        commander.memory.set(avi ? HefAviFleet.MARKER : OdysseyStrandedFleetsScript.HEGEMONY_MARKER, true);
+        entities.put(commander.id, commander.api);
+        check(HefStationSupportInteraction.stationFor(commander.api) == site, "Right station for " + commander.id);
+        var battle = new com.fs.starfarer.campaign.fleet.Battle(player.api, commander.api);
+        commander.location.set(300f, 100f);
+        var local = site.getMemoryWithoutUpdate();
+        var dialog = mock(InteractionDialogAPI.class, (n,a) -> n.equals("getInteractionTarget") ? site : null);
+        var cmd = new data.campaign.rulecmd.ChiefNavigatorHegemonyCMD();
+        var gate = List.of(new Misc.Token(avi ? "canEngageSite" : "canEngageBase", Misc.TokenType.LITERAL));
+        check(HefSiteDefense.canEngage(depot), "Supply depots remain available");
+        check(!cmd.execute("test", dialog, gate, Map.of())
+                && !(avi ? HefSiteDefense.engage(dialog, Map.of()) : HegemonyBaseInteraction.engage(dialog, Map.of()))
+                && HefStationSupportInteraction.joinStation(battle, commander.api, site) == null
+                && !local.contains(HefSiteDefense.DEFENDERS), "No menu, direct engagement or support below " + threshold);
+        check(!HefArmadaYard.unlocked() && !HefArmadaYard.canRebuild(), "Voss waits for 100");
+        intel.setProgress(threshold);
+        check(cmd.execute("test", dialog, gate, Map.of()) && HefArmadaYard.unlocked() == !avi,
+                "Station and fleet available at " + threshold);
+        var garrison = new VossCountryHomeRegression.Fleet("defenders", null, avi ? 1 : 0);
         var station = mock(FleetMemberAPI.class, (n,a) -> switch(n) {
             case "isStation" -> true;
             case "getStatus" -> mock(com.fs.starfarer.api.fleet.FleetMemberStatusAPI.class,
@@ -856,36 +976,198 @@ public final class HefCampaignRegression {
             default -> null;
         });
         garrison.ships.add(0, station);
-        var local = cambra.getMemoryWithoutUpdate();
         local.set(HefSiteDefense.DEFENDERS, garrison.api);
-        var battle = new com.fs.starfarer.campaign.fleet.Battle(player.api, avi.api);
-        avi.location.set(551f, 100f);
-        check(HefAviInteraction.joinCambra(battle, avi.api, cambra) == null, "Outside station range");
-        avi.location.set(300f, 100f);
+        commander.location.set(551f, 100f);
+        check(HefStationSupportInteraction.joinStation(battle, commander.api, site) == null, "Outside station range");
+        commander.location.set(300f, 100f);
         for (String key : List.of(HefSiteDefense.DEFEATED, HefStations.REPAIRS)) {
             local.set(key, true);
-            check(HefAviInteraction.joinCambra(battle, avi.api, cambra) == null, "Offline station " + key);
+            check(HefStationSupportInteraction.joinStation(battle, commander.api, site) == null, "Offline station " + key);
             local.unset(key);
         }
-        state.set(HefSiteDefense.AVI_LURED, true);
-        check(HefAviInteraction.joinCambra(battle, avi.api, cambra) == null, "Distress call separates Avi");
-        state.unset(HefSiteDefense.AVI_LURED);
-        check(HefAviInteraction.joinCambra(battle, avi.api, cambra) == garrison.api, "Saved garrison joins");
+        if (avi) {
+            state.set(HefSiteDefense.AVI_LURED, true);
+            check(HefSiteDefense.aviAtCambra(site), "Old diversion saves also show Avi in orbit");
+        }
+        check(HefStationSupportInteraction.joinStation(battle, commander.api, site) == garrison.api, "Saved garrison joins");
         battle.takeSnapshots();
-        check(battle.isStationInvolved() && battle.onSameSide(avi.api, garrison.api)
+        check(battle.isStationInvolved() && battle.onSameSide(commander.api, garrison.api)
                 && battle.getSnapshotSideTwo().contains(garrison.api)
-                && HefBattleReinforcements.isCambraBattle(battle), "Station reinforces Avi on the correct side");
-        check(HefAviInteraction.joinCambra(battle, avi.api, cambra) == null, "Only one station");
+                && HefBattleReinforcements.isCambraBattle(battle) == avi, "Station reinforces " + commander.id);
+        check(HefStationSupportInteraction.joinStation(battle, commander.api, site) == null, "Only one station");
         garrison.battle = null;
-        HefSiteDefense.finishCambraSupport(cambra, garrison.api, false);
-        check(!garrison.stationMode && HefSiteDefense.canEngage(cambra), "Leaving the preview preserves Cambra");
-        HefSiteDefense.finishCambraSupport(cambra, garrison.api, true);
-        check(local.getExpire(HefSiteDefense.DEFENDERS) == HefSiteDefense.DAMAGED_DEFENDER_DAYS,
-                "The damaged garrison persists for the normal repair interval");
+        HefSiteDefense.finishStationSupport(site, garrison.api, false);
+        check(!garrison.stationMode && cmd.execute("test", dialog, gate, Map.of()), "Leaving the preview preserves the station");
+        HefSiteDefense.finishStationSupport(site, garrison.api, true);
+        check(local.getExpire(HefSiteDefense.DEFENDERS) == (avi ? HefSiteDefense.DAMAGED_DEFENDER_DAYS
+                        : HegemonyBaseInteraction.DAMAGED_FORTRESS_DAYS), "Damage persists for the normal repair interval");
         garrison.ships.remove(station);
-        HefSiteDefense.finishCambraSupport(cambra, garrison.api, true);
-        check(HefSiteDefense.isCambraDestroyed() && !local.contains(HefSiteDefense.DEFENDERS)
-                && !state.getBoolean(HefAviFleet.CODES), "Losing Cambra alone does not award Avi's codes");
+        HefSiteDefense.finishStationSupport(site, garrison.api, true);
+        check(!local.contains(HefSiteDefense.DEFENDERS), "Destroyed station loses its garrison");
+        if (avi) {
+            check(HefSiteDefense.isCambraDestroyed() && !state.getBoolean(HefAviFleet.CODES),
+                    "Losing Cambra alone does not award Avi's codes");
+        } else {
+            checkPalatineGone();
+            check(HefStations.reportPending(), "Defeating Palatine alongside Voss still opens the debrief");
+        }
+    }
+
+    /** Exercise the game's actual station search, pull-in and visual panel call.
+     * The headless test supplies a combined roster in place of the graphics engine. */
+    void stationPreview(boolean palatine, boolean stationFirst, boolean legacy) throws Exception {
+        war();
+        Global.setSettings(mock(com.fs.starfarer.api.SettingsAPI.class, (n,a) -> switch (n) {
+            case "getFloat" -> "battleJoinRange".equals(a[0]) ? 500f : 0f;
+            case "getColor" -> java.awt.Color.WHITE;
+            default -> null;
+        }));
+        List<CampaignFleetAPI> fleets = new ArrayList<>();
+        here = mock(StarSystemAPI.class, (n,a) -> switch(n) {
+            case "getFleets" -> fleets;
+            case "getCustomEntitiesWithTag" -> List.of();
+            case "getEntityById" -> entities.get(a[0]);
+            case "addEntity" -> {
+                CampaignFleetAPI added = (CampaignFleetAPI) a[0];
+                entities.put(added.getId(), added);
+                fleets.add(added);
+                yield null;
+            }
+            case "removeEntity" -> {
+                entities.remove(((SectorEntityToken)a[0]).getId());
+                fleets.remove(a[0]);
+                yield null;
+            }
+            default -> null;
+        });
+        int threshold = palatine ? 100 : 50;
+        if (palatine) pagasaeWon();
+        state.set(OdysseyExpanseSystem.ENTERED, true);
+        var local = (palatine ? base : cambra).getMemoryWithoutUpdate();
+        if (palatine) local.set("$chief_navigator_hegemony_fob_restored", true);
+        var site = mock(CustomCampaignEntityAPI.class, (n,a) -> switch(n) {
+            case "getId" -> palatine ? OdysseyExpanseSystem.HEGEMONY_FOB_ID : HefSiteDefense.CAMBRA_ID;
+            case "getCustomEntityType" -> palatine ? VossCountryHomeRegression.fobType() : "station";
+            case "getContainingLocation" -> here;
+            case "getMemoryWithoutUpdate" -> local;
+            case "getLocation" -> new Vector2f(50, 100);
+            default -> null;
+        });
+        entities.put(site.getId(), site);
+        String factionId = palatine ? HegemonyExpeditionFaction.ID : PeregriniFleets.TEMPLATE_FACTION;
+        var faction = mock(FactionAPI.class, (n,a) -> n.equals("getId") ? factionId : null);
+        var guard = new VossCountryHomeRegression.Fleet(palatine
+                ? OdysseyStrandedFleetsScript.HEGEMONY_FLEET_ID : HefAviFleet.ID, faction, 1);
+        guard.memory.set(palatine ? OdysseyStrandedFleetsScript.HEGEMONY_MARKER : HefAviFleet.MARKER, true);
+        guard.location.set(175f, 100f);
+        guard.where = here;
+        entities.put(guard.id, guard.api);
+        var garrison = new VossCountryHomeRegression.Fleet("defenders", faction, palatine ? 0 : 1);
+        garrison.where = here;
+        FleetMemberAPI core = mock(FleetMemberAPI.class, (n,a) -> switch(n) {
+            case "isStation" -> true;
+            case "getRepairTracker" -> mock(com.fs.starfarer.api.fleet.RepairTrackerAPI.class,
+                    (m,b) -> m.equals("getMaxCR") ? 1f : null);
+            default -> null;
+        });
+        if (palatine && !legacy) {
+            Global.setFactory(mock(com.fs.starfarer.api.FactoryAPI.class, (n,a) -> switch(n) {
+                case "createEmptyFleet" -> {
+                    check(HegemonyExpeditionFaction.ID.equals(a[0]), "Palatine belongs to the HEF");
+                    yield garrison.api;
+                }
+                case "createFleetMember" -> {
+                    check("station3_Standard".equals(a[1]), "Palatine creates a star fortress");
+                    yield core;
+                }
+                default -> null;
+            }));
+        } else {
+            garrison.ships.add(0, core);
+            local.set(HefSiteDefense.DEFENDERS, garrison.api, palatine ? 4f : 0f);
+        }
+        intel.setProgress(threshold - 1);
+        HefStationGarrison.sync(site);
+        check(fleets.isEmpty() && HefStationGarrison.nearbyGuard(site) == null, "No station support below " + threshold);
+        intel.setProgress(threshold);
+        if (legacy && !palatine) state.set(HefSiteDefense.AVI_LURED, true);
+        if (palatine) HefArmadaYard.sync();
+        else HefStationGarrison.sync(site);
+        check(fleets.size() == 1, "Upkeep registers " + site.getId());
+        HefStationGarrison.sync(site);
+        Global.setFactory(null);
+        float expiry = local.getExpire(HefSiteDefense.DEFENDERS);
+        check(legacy && palatine ? expiry == 4f : expiry < 0f, "Upkeep preserves repair timers and healthy stations");
+        var support = Misc.getNearestStationInSupportRange(guard.api);
+        check(support != null && support.one == null && support.two == garrison.api
+                && local.getFleet(HefSiteDefense.DEFENDERS) == support.two && fleets.size() == 1,
+                "Vanilla finds one live non-market station supporting " + guard.id);
+        fleets.add(guard.api);
+        CampaignFleetAPI player = Global.getSector().getPlayerFleet();
+        CampaignFleetAPI target = stationFirst ? garrison.api : guard.api;
+        var combined = new VossCountryHomeRegression.Fleet("combined", faction, 0);
+        var battle = new com.fs.starfarer.campaign.fleet.Battle(player, target) {
+            @Override public void genCombined() {
+                combined.ships.clear();
+                for (var fleet : getNonPlayerSide()) combined.ships.addAll(fleet.getFleetData().getMembersListCopy());
+            }
+            @Override public CampaignFleetAPI getNonPlayerCombined() { return combined.api; }
+            @Override public CampaignFleetAPI getPlayerCombined() { return player; }
+        };
+        var config = new com.fs.starfarer.api.impl.campaign.FleetInteractionDialogPluginImpl.FIDConfig();
+        config.showPullInText = false;
+        config.pullInStations = config.pullInEnemies = !stationFirst;
+        Global.setFactory(mock(com.fs.starfarer.api.FactoryAPI.class, (n,a) -> null));
+        var plugin = new HefStationSupportInteraction(config, stationFirst ? site : null);
+        Global.setFactory(null);
+        List<List<FleetMemberAPI>> previews = new ArrayList<>();
+        var visual = mock(VisualPanelAPI.class, (n,a) -> {
+            if (n.equals("showFleetInfo")) previews.add(((CampaignFleetAPI)a[3]).getFleetData().getMembersListCopy());
+            return null;
+        });
+        var ui = mock(InteractionDialogAPI.class, (n,a) -> n.equals("getInteractionTarget") ? target : null);
+        for (var entry : Map.of("dialog", ui, "visual", visual, "otherFleet", target, "playerFleet", player).entrySet()) {
+            var field = com.fs.starfarer.api.impl.campaign.FleetInteractionDialogPluginImpl.class.getDeclaredField(entry.getKey());
+            field.setAccessible(true);
+            field.set(plugin, entry.getValue());
+        }
+        ((com.fs.starfarer.api.impl.campaign.FleetEncounterContext)plugin.getContext()).setBattle(battle);
+        plugin.pullInNearbyFleets();
+        check(previews.size() == 1 && previews.get(0).containsAll(guard.ships)
+                && Collections.frequency(previews.get(0), core) == 1
+                && battle.getNonPlayerSideSnapshot().containsAll(List.of(guard.api, garrison.api))
+                && HefBattleReinforcements.isAlwaysReinforced(battle) == !palatine,
+                "Preview and snapshot contain the station and " + guard.id);
+        garrison.battle = null;
+        guard.battle = null;
+        HefSiteDefense.finishStationSupport(site, garrison.api, false);
+        check(garrison.stationMode && local.getFleet(HefSiteDefense.DEFENDERS) == garrison.api,
+                "Backing out keeps the live station");
+        if (palatine) {
+            guard.ships.clear();
+            HefStationGarrison.sync(site);
+            check(fleets.contains(garrison.api) && HegemonyBaseInteraction.canEngage(site)
+                    && !HefStations.reportPending(), "Losing the armada alone leaves Palatine standing");
+            guard.ships.add(guard.flagship);
+        }
+        garrison.ships.remove(core);
+        if (palatine && stationFirst) {
+            garrison.battle = battle;
+            HefStations.victory(site);
+            check(fleets.contains(garrison.api), "Retirement waits for battle cleanup");
+            garrison.battle = null;
+            HefStationGarrison.retirePalatine(here);
+        } else {
+            HefStationGarrison.sync(site);
+        }
+        check(!fleets.contains(garrison.api) && !local.contains(HefSiteDefense.DEFENDERS),
+                "A defeated garrison leaves the campaign");
+        if (palatine) {
+            check(!entities.containsKey(site.getId()) && HefStations.reportPending()
+                    && !HefStationGarrison.canSupport(site, guard.api), "Palatine falls even if Voss survives");
+        } else {
+            check(HefSiteDefense.isCambraDestroyed(), "Surviving escorts cannot bring Cambra back");
+        }
     }
 
     void wallSupport() {
@@ -899,7 +1181,7 @@ public final class HefCampaignRegression {
         var guard = new Guard();
         var fleet = guard.fleet(OdysseyStrandedFleetsScript.HEGEMONY_FLEET_ID);
         OdysseyStrandedFleetsScript.guardStation(fleet, base, "Palatine");
-        check(guard.locked && guard.focus == base && guard.radius == 210f, "Voss guards Palatine");
+        check(guard.locked && guard.focus == base && guard.radius == 80f, "Voss hugs Palatine");
         DriftingWallEncounter.occupy();
         OdysseyStrandedFleetsScript.guardStation(fleet, wall, "Wall");
         OdysseyStrandedFleetsScript.guardStation(fleet, wall, "Wall");
@@ -1031,16 +1313,24 @@ public final class HefCampaignRegression {
                 "an old victory gains one wreck beside the Wall");
     }
 
-    void combatEnding(boolean oldPenalty) {
+    enum FinalResult { EMPTY, TANKERS, PURSUIT }
+
+    void combatEnding(boolean oldPenalty, FinalResult result) throws Exception {
         war();
         HegemonyExpeditionFaction listener = new HegemonyExpeditionFaction();
         CampaignFleetAPI player = Global.getSector().getPlayerFleet();
-        boolean[] empty = {true};
+        var remaining = new ArrayList<FleetMemberAPI>();
+        var ships = mock(FleetDataAPI.class, (n,a) -> n.equals("getMembersListCopy") ? new ArrayList<>(remaining) : null);
+        MemoryAPI armadaMemory = new Memory();
+        armadaMemory.set(OdysseyStrandedFleetsScript.HEGEMONY_MARKER, true);
+        boolean[] retired = {false};
         CampaignFleetAPI armada = mock(CampaignFleetAPI.class, (n, a) -> switch (n) {
             case "getId" -> OdysseyStrandedFleetsScript.HEGEMONY_FLEET_ID;
-            case "getMemoryWithoutUpdate" -> new Memory();
+            case "getMemoryWithoutUpdate" -> armadaMemory;
+            case "getFleetData" -> ships;
             case "isAlive" -> true;
-            case "isEmpty" -> empty[0];
+            case "isEmpty" -> remaining.isEmpty();
+            case "despawn" -> retired[0] = a[0] == FleetDespawnReason.OTHER;
             default -> null;
         });
         List<CampaignFleetAPI> enemies = new ArrayList<>(List.of(armada));
@@ -1086,13 +1376,29 @@ public final class HefCampaignRegression {
         enemies.clear();
         listener.reportBattleOccurred(player, battle);
         enemies.add(armada);
-        empty[0] = false;
+        var warship = mock(FleetMemberAPI.class, (n,a) -> n.equals("getHullId") ? "legion" : null);
+        remaining.add(warship);
+        for (int i = 0; i < 2; i++) remaining.add(mock(FleetMemberAPI.class, (n,a) -> switch(n) {
+            case "getHullId" -> "prometheus";
+            case "isCivilian" -> true;
+            default -> null;
+        }));
         listener.reportBattleOccurred(player, battle);
         check(packages == 0 && !state.getBoolean(HefVictoryScene.PENDING)
                 && HegemonyExpeditionQuest.isActive(), "require a player victory that finishes the final armada");
-        empty[0] = true;
+        remaining.remove(warship);
+        listener.reportBattleOccurred(armada, battle);
+        listener.reportFleetDespawned(armada, FleetDespawnReason.OTHER, battle);
+        check(packages == 0, "A lost battle or scripted fleet removal cannot trigger surrender");
+        if (result != FinalResult.TANKERS) remaining.clear();
+        if (result == FinalResult.PURSUIT) {
+            listener.reportFleetDespawned(armada, FleetDespawnReason.DESTROYED_BY_BATTLE, battle);
+        } else {
+            listener.reportBattleOccurred(player, battle);
+        }
+        check(packages == 1 && state.getBoolean(HefVictoryScene.PENDING), "Victory immediately after " + result);
         listener.reportBattleOccurred(player, battle);
-        listener.reportBattleOccurred(player, battle);
+        HegemonyExpeditionQuest.surrenderFinalArmada(armada);
         HegemonyExpeditionQuest.sync(null);
         check(!DriftingWallEncounter.occupied(wall) && MenelausTrial.isWallFriendly()
                 && !wall.getMemoryWithoutUpdate().getBoolean(com.fs.starfarer.api.impl.campaign.ids.MemFlags.MEMORY_KEY_MAKE_HOSTILE),
@@ -1127,6 +1433,13 @@ public final class HefCampaignRegression {
         scene.advance(0);
         scene.advance(0);
         check(sceneAttempts == 2 && scene.isDone(), "show once");
+        if (result == FinalResult.TANKERS) {
+            entities.put(armada.getId(), armada);
+            var upkeep = OdysseyStrandedFleetsScript.class.getDeclaredMethod("ensureHegemonyExpedition", MemoryAPI.class, float.class);
+            upkeep.setAccessible(true);
+            upkeep.invoke(new OdysseyStrandedFleetsScript(), state, 0f);
+            check(retired[0], "Surrendered Prometheus tankers leave after recovery");
+        }
         state.unset(HefVictoryScene.PENDING);
         scripts.clear();
         HefVictoryScene.install();
@@ -1142,11 +1455,28 @@ public final class HefCampaignRegression {
                 && rows.get("chiefNavigatorHefVictoryEnd").get(3).equals("unset " + pending + "\nDismissDialog"),
                 "only the final Continue clears the pending scene");
         check(!rows.containsKey("chiefNavigatorHegemonyBaseRuin"), "No wreck interaction after Palatine falls");
-        for (String page : List.of("HegemonyBaseHostile", "HefDepot", "HefCambraManned", "HefCambraMannedLure")) {
+        for (String page : List.of("HegemonyBaseHostile", "HefDepot", "HefCambraManned", "HefCambraMannedAvi")) {
             var row = rows.get("chiefNavigator" + page);
             check(row.get(4).contains("dominates the orbit") && !row.get(4).contains("TODO")
-                    && row.get(5).contains("Engage the "), "Station combat menu " + page);
+                    && (page.equals("HefDepot") ? row.get(5).contains("Engage the ") : row.get(3).contains("FireAll ")),
+                    "Station combat menu " + page);
         }
+        for (var row : rows.values()) {
+            if (row.get(5).contains(":chief_navigator_hegemony_base_engage:")) {
+                check(row.get(2).equals("ChiefNavigatorHegemonyCMD canEngageBase"), "Palatine gate " + row.get(0));
+            }
+            if (row.get(5).contains(":chief_navigator_hef_site_engage:") && !row.get(0).equals("chiefNavigatorHefDepot")) {
+                check(row.get(2).equals("ChiefNavigatorHegemonyCMD canEngageSite"), "Cambra gate " + row.get(0));
+            }
+        }
+        check(rows.values().stream().filter(r -> r.get(1).equals("ChiefNavigatorHefCambraBattleOptions"))
+                .map(r -> r.get(5)).sorted().toList().equals(List.of(
+                        "100:chief_navigator_hef_site_leave:Leave.",
+                        "10:chief_navigator_hef_site_engage:Engage the battlestation and its defenders.")),
+                "Cambra offers only the gated engagement and Leave");
+        check(rows.get("chiefNavigatorHegemonyBaseOptionLeave").get(2).equals("!ChiefNavigatorHegemonyCMD canEngageBase")
+                && rows.get("chiefNavigatorHegemonyBaseOptionLeave").get(5).contains(":defaultLeave:"),
+                "Players short of cargo can leave before the fortress unlocks");
         check(rows.get("chiefNavigatorHefQuestKleonReportPalatine").get(3).isBlank()
                 && rows.get("chiefNavigatorHefPalatineEnd").get(3).equals("ChiefNavigatorHefQuestCMD reportPalatine\nFireAll PopulateOptions")
                 && rows.get("chiefNavigatorHefReportPalatineOption").get(2).contains("objective REPORT_PALATINE")
@@ -1177,14 +1507,26 @@ public final class HefCampaignRegression {
         new HefCampaignRegression().recoveredCountryHome(true);
         new HefCampaignRegression().retireStores();
         new HefCampaignRegression().campaign();
+        new HefCampaignRegression().pagasaeGate(true);
+        new HefCampaignRegression().pagasaeGate(false);
+        new HefCampaignRegression().savedProgress();
+        new HefCampaignRegression().savedAviVictory();
+        new HefCampaignRegression().savedFinale();
         new HefCampaignRegression().earlyCambra();
         new HefCampaignRegression().earlyWall();
-        new HefCampaignRegression().cambraSupport();
+        new HefCampaignRegression().stationSupport(true);
+        new HefCampaignRegression().stationSupport(false);
+        for (boolean palatine : List.of(false, true)) {
+            new HefCampaignRegression().stationPreview(palatine, false, false);
+            new HefCampaignRegression().stationPreview(palatine, false, true);
+            new HefCampaignRegression().stationPreview(palatine, true, false);
+        }
         new HefCampaignRegression().wallSupport();
         carrierWreck();
         oldVictoryWreck();
-        new HefCampaignRegression().combatEnding(false);
-        new HefCampaignRegression().combatEnding(true);
+        new HefCampaignRegression().combatEnding(false, FinalResult.EMPTY);
+        new HefCampaignRegression().combatEnding(true, FinalResult.TANKERS);
+        new HefCampaignRegression().combatEnding(false, FinalResult.PURSUIT);
         new HefCampaignRegression().repairs();
         new HefCampaignRegression().crossing();
         rules();

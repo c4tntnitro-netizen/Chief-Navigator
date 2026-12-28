@@ -25,6 +25,17 @@ final class OrionFrontier {
     private static final String ORIGINAL = "$chief_navigator_orion_frontier_v1";
     private static final String GENERATED = "$chief_navigator_orion_frontier_v2";
     private static final String PREFIX = "chief_navigator_orion_frontier_";
+
+    static boolean isGeneratedSystem(StarSystemAPI system) {
+        String id = system.getOptionalUniqueId();
+        return id != null && id.startsWith(PREFIX)
+                && system.hasTag(OrionKnotChartPanelPlugin.WIDER_KNOT);
+    }
+
+    static boolean isReady(StarSystemAPI expanse) {
+        return expanse != null && expanse.getMemoryWithoutUpdate().getBoolean(GENERATED);
+    }
+
     private static final List<String> NAMES = List.of(
             "Oenopion", "Hyria", "Merope", "Cedalion", "Hyrieus", "Side",
             "Euryale", "Pteleon", "Tanagra", "Chios", "Delos", "Asteria",
@@ -312,11 +323,9 @@ final class OrionFrontier {
     static void ensureGenerated(StarSystemAPI expanse) {
         SectorAPI sector = Global.getSector();
         if (expanse == null || !sector.getMemoryWithoutUpdate().getBoolean(MenelausTrial.FINAL_DEBRIEF_COMPLETE)) return;
-        if (expanse.getMemoryWithoutUpdate().getBoolean(GENERATED)) {
+        if (isReady(expanse)) {
             for (var system : sector.getStarSystems()) {
-                String id = system.getOptionalUniqueId();
-                if (id != null && id.startsWith(PREFIX) && system.hasTag(OrionKnotChartPanelPlugin.WIDER_KNOT))
-                    ensureMapName(system.getConstellation());
+                if (isGeneratedSystem(system)) ensureMapName(system.getConstellation());
             }
             GateHaulerDepot.ensureInstalled(expanse);
             return;

@@ -71,10 +71,13 @@ final class HefAviFleet {
         if (changed) fleet.forceSync();
     }
 
+    static boolean defeated() {
+        return state().getBoolean(CODES) || HefStations.yardOff();
+    }
+
     static boolean due() {
-        return HegemonyExpeditionQuest.isActive() && state().getBoolean(HefWarIntel.LURE_READY)
-                && !state().getBoolean(HefWarIntel.FINAL_READY) && !state().getBoolean(CODES)
-                && !HefStations.yardOff();
+        return HegemonyExpeditionQuest.isActive() && HefStations.unlocked(true)
+                && !state().getBoolean(HefWarIntel.FINAL_READY) && !defeated();
     }
 
     /** Clone the individual ship's variant. Neither the stock fit nor player-owned ships change. */
@@ -115,8 +118,10 @@ final class HefAviFleet {
         }
         SectorEntityToken cambra = HefSiteDefense.findCambra();
         SectorEntityToken yard = yard();
-        if (cambra == null || yard == null || cambra.getStarSystem() == null
-                || !yard.getMemoryWithoutUpdate().getBoolean(HegemonyExpeditionSites.MANNED_KEY)) return;
+        if (cambra == null || cambra.getStarSystem() == null) return;
+        // Older saves could lose the combined station and yard before Avi deployed.
+        if (!state().getBoolean(HegemonyExpeditionQuest.TFP_DEFEATED)
+                && (yard == null || !yard.getMemoryWithoutUpdate().getBoolean(HegemonyExpeditionSites.MANNED_KEY))) return;
         if (Global.getSector().getCampaignUI().getCurrentInteractionDialog() != null) return;
         StarSystemAPI system = cambra.getStarSystem();
         if (system.getEntityById(ID) != null) return;
@@ -196,15 +201,6 @@ final class HefAviFleet {
         OdysseyStrandedFleetsScript.guardStation(fleet, cambra, "guarding Cambra Peregrini");
     }
 
-    static boolean drawToFarSide(SectorEntityToken cambra) {
-        CampaignFleetAPI fleet = find();
-        if (fleet == null || TroyArrivalScript.isFleetBusyForMutation(fleet)) return false;
-        guard(fleet, cambra);
-        if (fleet.getOrbitFocus() != cambra) return false;
-        fleet.setCircularOrbitAngle(Misc.normalizeAngle(fleet.getCircularOrbitAngle() + 180f));
-        return true;
-    }
-
     static void battle(CampaignFleetAPI winner, BattleAPI battle) {
         if (winner == null || !due() || battle == null || !battle.isPlayerInvolved()
                 || !battle.isOnPlayerSide(winner) || battle.getNonPlayerSideSnapshot() == null) return;
@@ -219,7 +215,7 @@ final class HefAviFleet {
     static void recoverCodes() {
         if (!due()) return;
         state().set(CODES, true);
-        HefWarIntel.credit(HefWarIntel.Action.AVI);
+        HefWarIntel.reconcileObjectives();
         Global.getSector().getCampaignUI().addMessage(
                 "Recovered Avi's shutdown codes for the Pagasae megashipyard.", Misc.getPositiveHighlightColor());
     }

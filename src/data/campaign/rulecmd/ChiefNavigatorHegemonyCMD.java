@@ -13,6 +13,7 @@ import java.util.Map;
 
 /**
  * Hegemony Expeditionary Fleet actions that vanilla rule commands do not cover.
+ *   ChiefNavigatorHegemonyCMD canEngageBase Palatine is open to attack at 100 war points
  *   ChiefNavigatorHegemonyCMD engageBase    fight the forward base's Star Fortress
  *   ChiefNavigatorHegemonyCMD canEngageSite a depot or Cambra Peregrini that still stands
  *   ChiefNavigatorHegemonyCMD engageSite    fight a depot's or Cambra Peregrini's defenders
@@ -35,6 +36,9 @@ public final class ChiefNavigatorHegemonyCMD extends BaseCommandPlugin {
             Map<String, MemoryAPI> memoryMap) {
         if (params == null || params.isEmpty()) return false;
         String command = params.get(0).getString(memoryMap);
+        if ("canEngageBase".equals(command)) {
+            return dialog != null && HegemonyBaseInteraction.canEngage(dialog.getInteractionTarget());
+        }
         if ("engageBase".equals(command)) {
             return HegemonyBaseInteraction.engage(dialog, memoryMap);
         }
@@ -44,11 +48,8 @@ public final class ChiefNavigatorHegemonyCMD extends BaseCommandPlugin {
         if ("engageSite".equals(command)) {
             return HefSiteDefense.engage(dialog, memoryMap);
         }
-        if ("canLureAvi".equals(command)) {
-            return dialog != null && HefSiteDefense.canLureAvi(dialog.getInteractionTarget());
-        }
-        if ("lureAvi".equals(command)) {
-            return dialog != null && HefSiteDefense.lureAvi(dialog.getInteractionTarget());
+        if ("aviAtCambra".equals(command)) {
+            return dialog != null && HefSiteDefense.aviAtCambra(dialog.getInteractionTarget());
         }
         if ("removeDepot".equals(command)) {
             return dialog != null && HefSiteDefense.removeBeatenDepot(dialog.getInteractionTarget());

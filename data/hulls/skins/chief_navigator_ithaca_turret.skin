@@ -4,7 +4,7 @@
   "hullName": "FOB Ithaca Turret Onslaught",
   "descriptionPrefix": "A capital-scale battleship hull permanently integrated into FOB Ithaca as a traversable fortress gun emplacement.",
   "incompatibleWithBaseHull": true,
-  "tags": ["no_dealer", "no_autofit"],
+  "tags": ["no_dealer", "no_autofit", "restricted", "no_sell", "no_bp_drop"],
   "addHints": ["UNBOARDABLE", "HIDE_IN_CODEX"],
   "systemId": "ammofeed",
   "fleetPoints": 0,

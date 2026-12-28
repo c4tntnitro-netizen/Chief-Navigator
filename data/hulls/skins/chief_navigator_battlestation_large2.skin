@@ -6,5 +6,5 @@
   "spriteName": "graphics/ships/final_battlestation/module_large2_lowtech_teal_v1.png",
   "fleetPoints": 0,
   "suppliesToRecover": 0,
-  "tags": ["no_dealer", "no_autofit", "restricted"]
+  "tags": ["no_dealer", "no_autofit", "restricted", "no_sell", "no_bp_drop"]
 }

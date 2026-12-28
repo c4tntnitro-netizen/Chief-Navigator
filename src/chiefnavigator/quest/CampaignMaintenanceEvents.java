@@ -6,14 +6,21 @@ import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.campaign.*;
 import com.fs.starfarer.api.campaign.listeners.CurrentLocationChangedListener;
 import com.fs.starfarer.api.campaign.listeners.FleetInflationListener;
+import com.fs.starfarer.api.campaign.listeners.GateTransitListener;
+import com.fs.starfarer.api.campaign.listeners.ShowLootListener;
 import com.fs.starfarer.api.campaign.rules.MemoryAPI;
+import com.fs.starfarer.api.characters.AbilityPlugin;
 import com.fs.starfarer.api.impl.campaign.RuleBasedInteractionDialogPluginImpl;
+import com.fs.starfarer.api.impl.campaign.abilities.FractureJumpAbility;
+import com.fs.starfarer.api.impl.campaign.ids.Abilities;
+import com.fs.starfarer.api.impl.campaign.rulecmd.missions.GateCMD;
+import com.fs.starfarer.api.util.Misc;
 import java.util.ArrayList;
 import java.util.List;
 
 /** Transient event bridge. Native campaign events and typed listeners use separate registries. */
 public final class CampaignMaintenanceEvents extends BaseCampaignEventListener
-        implements CurrentLocationChangedListener, FleetInflationListener {
+        implements CurrentLocationChangedListener, FleetInflationListener, GateTransitListener, ShowLootListener {
     /** Absent for Troy arrivals. A busy UI leaves the scene pending for another Knot jump. */
     private static final String INDEPENDENT_ARRIVAL =
             "$chief_navigator_orion_knot_independent_arrival_v1";
@@ -22,6 +29,34 @@ public final class CampaignMaintenanceEvents extends BaseCampaignEventListener
     /** Unique ID of the owned Orion Knot system the player is in, or null. Set on location change. */
     private static String playerOrionSystemId;
     private CampaignMaintenanceEvents() { super(false); }
+
+    @Override public void reportEconomyMonthEnd() {
+        CalvaryChildren.monthStarted(Misc.random);
+    }
+
+    @Override public void reportPlayerMarketTransaction(PlayerMarketTransaction transaction) {
+        if (transaction != null) CalvaryChildren.purchase(transaction.getCreditValue(), Misc.random);
+    }
+
+    @Override public void reportPlayerDeactivatedAbility(AbilityPlugin ability, Object param) {
+        // Transverse Jump finishes charging before the transition moves the fleet.
+        // An interrupted charge and the free inbound jump must both skip the roll.
+        if (!(ability instanceof FractureJumpAbility) || !Abilities.TRANSVERSE_JUMP.equals(ability.getId())
+                || !CalvaryChildren.effectsActive()) return;
+        var fleet = Global.getSector().getPlayerFleet();
+        if (fleet == null || !fleet.isInHyperspaceTransition()
+                || !(fleet.getContainingLocation() instanceof StarSystemAPI)) return;
+        float cost = fleet.getLogistics().getFuelCostPerLightYear() * FractureJumpAbility.FUEL_USE_MULT;
+        CalvaryChildren.fuel(fleet, CalvaryChildren.JUMP, cost, Misc.random);
+    }
+
+    @Override public void reportFleetTransitingGate(CampaignFleetAPI fleet,
+            SectorEntityToken from, SectorEntityToken to) {
+        // Both vanilla and the Ithaca shortcut report after payment, still at the source gate.
+        if (from == null || to == null || fleet == null || fleet != Global.getSector().getPlayerFleet()
+                || !CalvaryChildren.effectsActive()) return;
+        CalvaryChildren.fuel(fleet, CalvaryChildren.GATE, GateCMD.computeFuelCost(to), Misc.random);
+    }
 
     /** True while the player is inside the given owned Orion Knot system. No lookups. */
     public static boolean isPlayerInOrionSystem(String systemId) {
@@ -46,6 +81,7 @@ public final class CampaignMaintenanceEvents extends BaseCampaignEventListener
         PeregriniFleets.playerChangedLocation(previous, location);
         SinniStormRiderScript.requestRefresh();
         SinniNavigationGuidance.refreshTroyReturn(location, previous);
+        CalvaryDiscovery.locationChanged(location, previous == null);
         if (playerOrionSystemId == null || Global.getSector() == null) return;
         // The first world generation can run after the load listener was installed.
         LaborEventIntel.entered((StarSystemAPI) location);
@@ -91,10 +127,12 @@ public final class CampaignMaintenanceEvents extends BaseCampaignEventListener
         MenelausTrialScript.requestReconciliation();
         OdysseyStrandedFleetsScript.resetFirstEntryCache();
         OdysseyExpanseSystem.ensureOrionArm();
+        OrionAbyssEncounterFilter.install();
         SuperiorDescriptions.install();
         SanzuCloudDecks.ensureBackground(
                 OdysseyExpanseSystem.findSystemById(OdysseyExpanseSystem.SILENT_WAKE_ID));
         PagasaeCloudDecks.onLoad();
+        CalvaryChildren.ensureRainbowUpkeep();
         CampaignFleetAPI player = sector.getPlayerFleet();
         trackPlayerLocation(player == null ? null : player.getContainingLocation(), null);
         // The engine changes location (and records first entry above) before reporting
@@ -120,6 +158,15 @@ public final class CampaignMaintenanceEvents extends BaseCampaignEventListener
     }
 
     @Override public void reportFleetSpawned(CampaignFleetAPI fleet) { fleetChanged(fleet); }
+    @Override public void reportEncounterLootGenerated(FleetEncounterContextPlugin context, CargoAPI loot) {
+        CalvaryOmega.addLoot(context, loot);
+        if (context != null && context.getBattle() != null && context.getBattle().isPlayerInvolved()) {
+            SuperiorSalvage.upgradeDrops(Global.getSector().getPlayerFleet(), loot);
+        }
+    }
+    @Override public void reportAboutToShowLootToPlayer(CargoAPI loot, InteractionDialogAPI dialog) {
+        SuperiorSalvage.upgradeLoot(dialog == null ? null : dialog.getInteractionTarget(), loot);
+    }
     @Override public void reportFleetJumped(CampaignFleetAPI fleet, SectorEntityToken from,
             JumpPointAPI.JumpDestination to) {
         fleetChanged(fleet);
@@ -162,6 +209,7 @@ public final class CampaignMaintenanceEvents extends BaseCampaignEventListener
     }
     @Override public void reportShownInteractionDialog(InteractionDialogAPI dialog) {
         SectorEntityToken target = dialog == null ? null : dialog.getInteractionTarget();
+        SuperiorSalvage.prepareWreck(target);
         if (target != null && (target.getId() != null && target.getId().startsWith("chief_navigator_")
                 || target instanceof CampaignFleetAPI && relevant((CampaignFleetAPI) target))) {
             interactionPending = true;

@@ -18,11 +18,12 @@ final class NavigationAdvisory {
     private static final String TITLE = "DOMAIN NAVIGATION ADVISORY AUTHORIZATION";
     private static final String TRANSIT = "Domain Navigation Authorization - FOB Ithaca Transit";
     private static final String GRANTED = "NAVIGATION ACCESS GRANTED";
-    private static final float LOADING_SOUND_START = 2f;
-    private static final float TRANSIT_START = 2.25f;
-    private static final float FLASH = 30f;
-    private static final float STARS = FLASH + 1.75f;
-    private static final float STEP = 0.135f;
+    private static final float LOADING_RATE = 2f;
+    private static final float TRANSIT_START = 1f;
+    // The confirmation chime starts at 24.49s in superior_data_loading.wav.
+    private static final float FLASH = 24.49f / LOADING_RATE;
+    private static final float STARS = FLASH + 1.4f;
+    private static final float STEP = 0.135f / LOADING_RATE;
     private static final Color CYAN = new Color(141, 239, 255);
     private static final Color GOLD = new Color(255, 211, 116);
 
@@ -79,8 +80,8 @@ final class NavigationAdvisory {
         if (starAge(count - 1) >= 0.32f) return true;
 
         // Crossings, not render calls, trigger cues. Coalesce ticks on slow frames.
-        if (previous < LOADING_SOUND_START && time >= LOADING_SOUND_START && time < FLASH) {
-            loadingSound = play("chief_navigator_superior_data_loading", 1f, 0.6f);
+        if (previous == 0f && time > 0f && time < FLASH) {
+            loadingSound = play("chief_navigator_superior_data_loading", LOADING_RATE, 0.6f);
         }
         if (previous < FLASH && time >= FLASH) play("ui_discovered_entity", 1f, 0.6f);
         if (nextStar < count && starAge(nextStar) >= 0f) {

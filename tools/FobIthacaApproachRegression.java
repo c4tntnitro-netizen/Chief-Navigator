@@ -89,8 +89,13 @@ public final class FobIthacaApproachRegression {
         String rules = Files.readString(root.resolve("data/campaign/rules.csv"),
                 StandardCharsets.UTF_8);
         // Use the same installed CSV loader as the external build check.
-        JSONArray parsed = (JSONArray) Class.forName("com.fs.starfarer.loading.G")
-                .getMethod("o00000", String.class).invoke(null, rules);
+        java.lang.reflect.Method parser;
+        try {
+            parser = Class.forName("com.fs.starfarer.loading.void").getMethod("super", String.class);
+        } catch (ClassNotFoundException | NoSuchMethodException e) {
+            parser = Class.forName("com.fs.starfarer.loading.G").getMethod("o00000", String.class);
+        }
+        JSONArray parsed = (JSONArray) parser.invoke(null, rules);
         Map<String, JSONObject> runtime = new LinkedHashMap<>();
         for (int index = 0; index < parsed.length(); index++) {
             JSONObject row = parsed.getJSONObject(index);
@@ -224,7 +229,9 @@ public final class FobIthacaApproachRegression {
             List<String> events = new ArrayList<>();
             Map<Object, String> options = new HashMap<>();
             MemoryAPI memory = mock(MemoryAPI.class, (name, args) -> {
-                if (name.equals("getBoolean")) return true;
+                // First contact precedes the breach and any change of commander.
+                if (name.equals("getBoolean")) return FobIthacaContacts.SPARTAN_CAPTAIN_MARKER.equals(args[0])
+                        || "$chief_navigator_sinni_owned_v1".equals(args[0]);
                 if (name.equals("set") && FobIthacaApproachScript.COMPLETE.equals(args[0])) {
                     check(Boolean.TRUE.equals(args[1]), "Completion must remain additive");
                     events.add("complete");
@@ -262,6 +269,7 @@ public final class FobIthacaApproachRegression {
                         return null;
                     });
             VisualPanelAPI visual = mock(VisualPanelAPI.class, (name, args) -> {
+                check(!name.startsWith("showImage"), "The approach uses the bridge and officer portraits");
                 if (name.equals("showPersonInfo")) {
                     if (args[0] == player) {
                         check(args.length == 2 && Boolean.TRUE.equals(args[1]),

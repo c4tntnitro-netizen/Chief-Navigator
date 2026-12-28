@@ -83,23 +83,8 @@ public final class GautamaFinalDataRegression {
         }
 
         String weaponData = read("data/weapons/weapon_data.csv");
-        int starvingWeapons = 0;
-        for (String row : weaponData.split("\\R")) {
-            if (!row.contains("chief_navigator_bone_")) continue;
-            starvingWeapons++;
-            for (String exclusion : new String[] {
-                    "restricted", "no_bp", "no_sell", "no_dealer",
-                    "no_drop", "no_drop_salvage",
-                    "chief_navigator_starving_weapon"}) {
-                check(row.contains(exclusion),
-                        "Retired custom weapon row must carry exclusion/tag: "
-                                + exclusion);
-            }
-            check(!row.contains("\"threat,"),
-                    "Retired custom weapon must not enter the broad THREAT loadout pool");
-        }
-        check(starvingWeapons == 12,
-                "All twelve retired custom weapon definitions must stay restricted");
+        check(!weaponData.contains("chief_navigator_bone_"),
+                "Retired weapons must stay out of the catalog");
         for (String row : shipData.split("\\R")) {
             if (!row.contains(",chief_navigator_starving_")) continue;
             check(row.contains("no_autofit"),
@@ -119,16 +104,15 @@ public final class GautamaFinalDataRegression {
                         "chiefnavigator.hullmods.GautamaMirrorHullmod"),
                 "Mirror marker must bind its combat hullmod script");
         check(hullmods.contains(
-                        "Gautama reconstruction: 10% frigate, 20% destroyer, "
-                        + "30% cruiser, 50% Fabricator"),
+                        "10% for a frigate, 20% for a destroyer, "
+                        + "30% for a cruiser, and 50% for a Fabricator"),
                 "Starving Threat description must advertise every scaled roll");
 
         String rules = read("data/campaign/rules.csv");
-        check(rules.contains("Gautama was destroyed with it.")
-                        && rules.contains("nanometer-scale black filaments "
-                                + "spanning light-years")
-                        && rules.contains("designated it 'Ungaikyo.'")
-                        && rules.contains("Gautama was a coalescence"),
+        check(rules.contains("Telemetry revealed what Gautama actually is. It's a web.")
+                        && rules.contains("nanometers wide but they span light years")
+                        && rules.contains("Ungaikyo's black filament web")
+                        && rules.contains("central processing unit of this web here in Bouvo Olympus"),
                 "Menelaus's debrief must reveal Ungaikyo as Gautama's true form");
         check(!rules.contains("Gautama survived."),
                 "Runtime dialogue must not retain the retired survival claim");
@@ -239,7 +223,7 @@ public final class GautamaFinalDataRegression {
                         "GautamaReincarnation.suppressForBattle(engine)"),
                 "Ungaikyo combat must suppress ordinary Gautama reincarnation");
 
-        System.out.println("PASS: retired custom weapons remain restricted; "
+        System.out.println("PASS: retired custom weapons are absent; "
                 + "Gautama carries native THREAT weapons, two Neoferric guns "
                 + "and four Heavy Mass Drivers "
                 + "in every compatibility configuration; Ungaikyo uses a dark "

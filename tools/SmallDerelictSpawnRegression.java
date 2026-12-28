@@ -295,7 +295,7 @@ public final class SmallDerelictSpawnRegression {
 
     static void checkMotherships() throws Exception {
         Fixture f = new Fixture();
-        int[] counts = {4, 5, 6, 8};
+        int[] counts = {5, 6, 7, 9};
         int[] order = {3, 1, 0, 2};
         for (int fight = 0; fight < order.length; fight++) {
             int index = order[fight];
@@ -315,12 +315,18 @@ public final class SmallDerelictSpawnRegression {
             check(roster.get(0).equals("station_derelict_survey_mothership_Standard"),
                     "Mothership stays the flagship");
             var drones = roster.subList(1, roster.size());
+            check(java.util.Collections.frequency(drones, "rampart_Standard") == 1,
+                    "One Rampart for fight " + (fight + 1));
             check(drones.size() == counts[fight], "Escort count for fight " + (fight + 1));
             check(java.util.Collections.frequency(drones, "bastillon_Standard") == (fight < 2 ? 1 : 2),
                     "Bastillon cover for fight " + (fight + 1));
             for (String drone : drones) {
-                check(nativeSize(drone).equals(drone.equals("bastillon_Standard") ? "DESTROYER" : "FRIGATE"),
-                        "Stock drone hull " + drone);
+                String size = switch (drone) {
+                    case "rampart_Standard" -> "CRUISER";
+                    case "bastillon_Standard" -> "DESTROYER";
+                    default -> "FRIGATE";
+                };
+                check(nativeSize(drone).equals(size), "Stock drone hull " + drone);
             }
             f.entities.remove(proxy.getId());
             var retry = MenelausTrial.createMothershipCombatProxy(poi);
@@ -364,7 +370,7 @@ public final class SmallDerelictSpawnRegression {
         if (args.length == 1 && args[0].equals("--motherships")) {
             indexStockVariants();
             checkMotherships();
-            System.out.println("PASS: four mothership fights, out of order, with retries and Bastillons.");
+            System.out.println("PASS: one Rampart per mothership, escalating escorts, out-of-order attacks and retries.");
             return;
         }
         checkRostersAndAssets();

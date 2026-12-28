@@ -1,0 +1,22 @@
+{
+  "id": "chief_navigator_longinius_shard",
+  "specClass": "projectile",
+  "type": "UNIVERSAL",
+  "size": "LARGE",
+  "everyFrameEffect": "chiefnavigator.weapons.LonginiusShard",
+  "projectileSpecId": "chief_navigator_longinius_shard_shot",
+  "turretSprite": "graphics/weapons/chief_navigator_left_hand_sword_turret.png",
+  "turretGlowSprite": "graphics/weapons/rift_cascade_turret_glow.png",
+  "hardpointSprite": "graphics/weapons/chief_navigator_left_hand_sword_hardpoint.png",
+  "hardpointGlowSprite": "graphics/weapons/rift_cascade_hardpoint_glow.png",
+  "turretOffsets": [15, 0],
+  "turretAngleOffsets": [0],
+  "hardpointOffsets": [23, 0],
+  "hardpointAngleOffsets": [0],
+  "glowColor": [255, 255, 255, 255],
+  "animationType": "GLOW",
+  "barrelMode": "LINKED",
+  "autocharge": true,
+  "requiresFullCharge": true,
+  "interruptibleBurst": false
+}

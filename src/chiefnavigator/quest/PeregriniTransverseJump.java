@@ -38,10 +38,8 @@ import org.lwjgl.util.vector.Vector2f;
  * Cambra Peregrini and against the HEF's Communications Fleets near an anchor get a jump-in
  * (HefBattleReinforcements.isAlwaysReinforced), which is the debut if none has landed yet.
  * An armed jump starts its five-second warning early if the enemy is losing.
- * Otherwise, while Cambra Peregrini still stands, each battle rolls once. The chance falls as the player's fleet grows: once in
- * 3 fights at 50 DP, once in 10 at 240 DP (linear in fights between ambushes). The force
- * that jumps in is built to the player's fleet DP (the Troy figure). Both scale only between
- * 50 and 240 DP: a smaller fleet counts as 50, a larger one as 240.
+ * Other eligible fights roll once at 33%. Only reinforcement strength scales with the
+ * player's fleet, between 50 and 240 DP. Cambra always receives a Peregrini Legion.
  *
  * A transverse jump needs a mass to fix on: a jump-in (debut included) only comes when the
  * player's fleet is within ANCHOR_RADIUS of a planet, star or jump point, edge to edge. A
@@ -59,8 +57,7 @@ import org.lwjgl.util.vector.Vector2f;
 public final class PeregriniTransverseJump extends BaseEveryFrameCombatPlugin {
     private static final float MIN_DP = 50f;
     private static final float MAX_DP = 240f;
-    private static final float FIGHTS_AT_50 = 3f;
-    private static final float FIGHTS_AT_240 = 10f;
+    private static final float RANDOM_CHANCE = 0.33f;
     // Fallback deadlines in unpaused combat seconds. Losses can open the rifts sooner.
     private static final float JUMP_MIN_TIME = 60f;
     private static final float JUMP_MAX_TIME = 120f;
@@ -80,7 +77,7 @@ public final class PeregriniTransverseJump extends BaseEveryFrameCombatPlugin {
     private static final float STAGGER_TOTAL = 15f;
     // Each ship's jump (TransverseJumpFx): a 6 s rift, then a 1.2 s fade-in (7.2 s).
 
-    private static final String WARNING_TITLE = "\\\\ WARNING: TASK FORCE PEREGRINI \\\\";
+    private static final String WARNING_TITLE = "\\\\ WARNING: TASK FORCE PEREGRINUS \\\\";
     private static final String WARNING_SUBTITLE = "TRANSVERSE JUMP DETECTED";
     private static final String WARNING_SIGIL = "graphics/chatter/chief_navigator_peregrini_sigil.png";
     private static final float FLASH_TEXT_DELAY = 0.5f;
@@ -106,7 +103,7 @@ public final class PeregriniTransverseJump extends BaseEveryFrameCombatPlugin {
     private float targetDP = 0f;
     private boolean debut = false;
     /** Cambra already plays the Peregrini theme. Let it continue through the jump-in. */
-    private boolean keepMusic = false;
+    private boolean cambraBattle = false;
     private float flashElapsed = -1f;
     private boolean flashSoundPlayed = false;
     private Object font;
@@ -123,12 +120,6 @@ public final class PeregriniTransverseJump extends BaseEveryFrameCombatPlugin {
     /** The fleet DP that scaling uses: held between 50 and 240. */
     static float scaledDP(float fleetDP) {
         return Math.max(MIN_DP, Math.min(MAX_DP, fleetDP));
-    }
-
-    /** Fights between ambushes for a fleet of the given DP. */
-    static float fightsPerAmbush(float fleetDP) {
-        return FIGHTS_AT_50 + (FIGHTS_AT_240 - FIGHTS_AT_50)
-                * (scaledDP(fleetDP) - MIN_DP) / (MAX_DP - MIN_DP);
     }
 
     /** The chance of a jump-in for one HEF/TFP fight, and why. */
@@ -186,8 +177,7 @@ public final class PeregriniTransverseJump extends BaseEveryFrameCombatPlugin {
             if (fight < DEBUT_FIGHT) return new Odds(0f, false, fleetDP, "debut comes on fight " + DEBUT_FIGHT);
             return new Odds(1f, true, fleetDP, "debut");
         }
-        float fights = fightsPerAmbush(fleetDP);
-        return new Odds(1f / fights, false, fleetDP, "one in " + fights + " fights at " + fleetDP + " DP");
+        return new Odds(RANDOM_CHANCE, false, fleetDP, "random reinforcement");
     }
 
     /**
@@ -307,7 +297,7 @@ public final class PeregriniTransverseJump extends BaseEveryFrameCombatPlugin {
                 Global.getSector().getMemoryWithoutUpdate();
         int fight = memory.getInt(HOSTILE_FIGHTS) + 1;
         if (hostile) memory.set(HOSTILE_FIGHTS, fight);
-        keepMusic = HefBattleReinforcements.isCambraBattle(battle);
+        cambraBattle = HefBattleReinforcements.isCambraBattle(battle);
         Odds odds = oddsFor(battle, player, fight);
         if (!odds.isPossible() || odds.debut) {
             Global.getLogger(PeregriniTransverseJump.class).info("Task Force Peregrinus: HEF fight "
@@ -349,7 +339,7 @@ public final class PeregriniTransverseJump extends BaseEveryFrameCombatPlugin {
                 }
                 HefIntercepts.reportIncoming(engine, "Avi", "Peregrinus");
             }
-            if (elapsed >= jumpAt - MUSIC_LEAD && !keepMusic) PeregriniMusic.playJumpIn();
+            if (elapsed >= jumpAt - MUSIC_LEAD && !cambraBattle) PeregriniMusic.playJumpIn();
             // The enemy roster can still be empty during initial deployment.
             if (elapsed >= jumpAt) {
                 planned = true;
@@ -394,7 +384,8 @@ public final class PeregriniTransverseJump extends BaseEveryFrameCombatPlugin {
         CampaignFleetAPI player = Global.getSector().getPlayerFleet();
         Random random = new Random();
         CampaignFleetAPI source = PeregriniFleets.createAmbushFleet(
-                player.getLocationInHyperspace(), targetDP, random);
+                player.getLocationInHyperspace(), targetDP, random,
+                PeregriniFleets.flagshipVariant(cambraBattle, random));
         if (source == null || source.isEmpty()) return false;
         List<FleetMemberAPI> members = source.getFleetData().getMembersListCopy();
         // Smaller ships first, larger ships after.
@@ -445,7 +436,7 @@ public final class PeregriniTransverseJump extends BaseEveryFrameCombatPlugin {
         if (!jump.opened) {
             jump.opened = true;
             TransverseJumpFx.playJumpSound("jump_point_open", 0.8f);
-            if (!keepMusic) PeregriniMusic.playJumpIn();
+            if (!cambraBattle) PeregriniMusic.playJumpIn();
         }
         if (jump.t < TransverseJumpFx.RIFT_TIME) {
             jump.particleTimer -= amount;

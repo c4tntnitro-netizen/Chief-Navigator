@@ -26,6 +26,7 @@ import java.util.Set;
  * The original stage IDs, factor type and sector keys are part of existing saves.
  */
 public final class HefWarIntel extends BaseEventIntel {
+    static final String TITLE = "Hegemony Expeditionary Conflict";
     static final String KEY = "$chief_navigator_hef_war_ref";
     /** Milestones consumed by Cambra, the shipyard and Daud. */
     public static final String LURE_READY = "$chief_navigator_hef_war_lure_v1";
@@ -52,6 +53,8 @@ public final class HefWarIntel extends BaseEventIntel {
     private String outcome;
     private Boolean trackDaud;
     private transient boolean reconciled;
+    // Preserve points earned above 50 on older saves while Pagasae is still contested.
+    private int savedProgress;
 
     // One-time strategic gains. Keep these separate from the temporary factor history.
     enum Action {
@@ -147,6 +150,27 @@ public final class HefWarIntel extends BaseEventIntel {
         return this;
     }
 
+    static boolean pastPagasae() {
+        MemoryAPI state = memory();
+        return (state.getBoolean(HegemonyExpeditionQuest.TFP_DEFEATED) && HefAviFleet.defeated())
+                || state.getBoolean(FINAL_READY) || state.getBoolean(HefStations.PALATINE_LOST)
+                || state.getBoolean(HefArmadaYard.FINAL_ASSEMBLED);
+    }
+
+    private static int progressLimit() {
+        return pastPagasae() ? MAX : LURE;
+    }
+
+    public static boolean waitingAtPagasae() {
+        HefWarIntel intel = get();
+        return intel != null && intel.getProgress() >= LURE && HegemonyExpeditionQuest.isActive() && !pastPagasae();
+    }
+
+    @Override
+    public void setProgress(int value) {
+        super.setProgress(value > LURE ? Math.min(value, progressLimit()) : value);
+    }
+
     @Override
     protected void notifyStageReached(EventStageData stage) {
         MemoryAPI memory = Global.getSector().getMemoryWithoutUpdate();
@@ -183,17 +207,40 @@ public final class HefWarIntel extends BaseEventIntel {
         } else if (memory().getBoolean(LURE_READY)) {
             progress = Math.max(progress, LURE);
         }
+        if (!memory().getBoolean(HegemonyExpeditionQuest.TFP_DEFEATED) && HefSiteDefense.isCambraDestroyed()) {
+            HegemonyExpeditionQuest.onTaskForceDefeated();
+        }
+        if (progress > LURE && !pastPagasae()) {
+            savedProgress = progress;
+            progress = LURE;
+            memory().unset(PALATINE_READY);
+        }
         if (progress >= LURE) memory().set(LURE_READY, true);
         if (progress >= MAX) memory().set(PALATINE_READY, true);
         if (memory().getBoolean(HefArmadaYard.FINAL_ASSEMBLED) || memory().getBoolean(HefStations.PALATINE_LOST)) {
             memory().set(FINAL_READY, true);
         }
-        if (HefCommsRelays.isEncryptionBroken()) credit(Action.COMMS);
-        if (memory().getBoolean(HegemonyExpeditionQuest.TFP_DEFEATED)
-                && !Action.CAMBRA_EARLY.credited()) credit(Action.CAMBRA);
         if (memory().getBoolean(HefSiteDefense.AVI_LURED)) credit(Action.LURE);
         if (memory().contains(HefStations.CAMBRA_LOST_AT)) credit(Action.CAMBRA_EARLY);
         if (memory().contains(HefArmadaYard.PALATINE_LOST_AT)) credit(Action.BASE);
+        reconcileObjectives();
+    }
+
+    // Both battle callbacks and save reconciliation use the same permanent victory flags.
+    // At 50, the first victory waits for the second. Each one-time award is then paid once.
+    static void reconcileObjectives() {
+        HefWarIntel intel = get();
+        if (intel == null || !scoring()) return;
+        if (intel.savedProgress > 0 && pastPagasae()) {
+            int saved = intel.savedProgress;
+            intel.savedProgress = 0;
+            intel.setProgress(saved);
+        }
+        if (memory().getBoolean(HegemonyExpeditionQuest.TFP_DEFEATED)
+                && !Action.CAMBRA_EARLY.credited()) credit(Action.CAMBRA);
+        if (memory().getBoolean(HefAviFleet.CODES)) credit(Action.AVI);
+        if (HefStations.yardOff()) credit(Action.YARD);
+        if (HefCommsRelays.isEncryptionBroken()) credit(Action.COMMS);
         checkRecon();
     }
 
@@ -216,7 +263,7 @@ public final class HefWarIntel extends BaseEventIntel {
 
     private static boolean scoring() {
         HefWarIntel intel = get();
-        return intel != null && intel.getProgress() < MAX && !intel.isEnding() && !intel.isEnded()
+        return intel != null && intel.getProgress() < progressLimit() && !intel.isEnding() && !intel.isEnded()
                 && HegemonyExpeditionQuest.isActive() && !HegemonyExpeditionQuest.isStoodDown();
     }
 
@@ -233,7 +280,7 @@ public final class HefWarIntel extends BaseEventIntel {
     private static int add(String desc, int points) {
         if (points <= 0 || !scoring()) return 0;
         HefWarIntel intel = get();
-        int credit = Math.min(points, MAX - intel.getProgress());
+        int credit = Math.min(points, progressLimit() - intel.getProgress());
         intel.addFactor(new Kill(desc, credit));
         RecentPoints.trim(intel);
         return credit;
@@ -323,7 +370,7 @@ public final class HefWarIntel extends BaseEventIntel {
 
     @Override
     protected String getName() {
-        return "Hegemony Expeditionary Fleet" + (outcome == null ? "" : " - Complete");
+        return TITLE + (outcome == null ? "" : " - Complete");
     }
 
     @Override
@@ -380,8 +427,8 @@ public final class HefWarIntel extends BaseEventIntel {
             info.addPara("Peregrinus blueprint package received", Misc.getPositiveHighlightColor(), 3f);
         } else if (isUpdate && getListInfoParam() instanceof EventStageData stage
                 && (stage.id == Stage.SENSOR || stage.id == Stage.SENSOR_DETAIL)) {
-            info.addPara(stage.id == Stage.SENSOR ? "Jump and asteroid ambush warnings unlocked"
-                    : "Jump odds and asteroid launcher ranges unlocked", tc, initPad);
+            info.addPara(stage.id == Stage.SENSOR ? "Pre-battle sensor reports unlocked"
+                    : "Detailed sensor reports unlocked", tc, initPad);
         } else if (!addEventFactorBulletPoints(info, mode, isUpdate, tc, initPad)) {
             info.addPara(objective().step.title, tc, initPad);
         }
@@ -412,7 +459,7 @@ public final class HefWarIntel extends BaseEventIntel {
             return;
         }
         info.addPara("Admiral Voss commands the expedition from %s in Alpha Odyssey. "
-                + "Commodore Muratani Avi established a base at %s.", 10f, h, "Old Milix", "Pagasae");
+                + "Commodore Muratani Avi established a base at %s.", 10f, h, "Palatine", "Pagasae");
     }
 
     // BaseEventIntel normally stacks all reached stages. Show one current order instead.
@@ -467,19 +514,18 @@ public final class HefWarIntel extends BaseEventIntel {
             @Override
             public void createTooltip(TooltipMakerAPI tooltip, boolean expanded, Object tooltipParam) {
                 if (esd.id == Stage.SENSOR) {
-                    tooltip.addTitle("Transverse Wake Sensor");
-                    tooltip.addPara("Before you engage the HEF or Task Force Peregrinus, your sensors report "
-                            + "whether a transverse jump or an asteroid ambush is possible.", 10f);
+                    tooltip.addTitle("Sensor reports");
+                    tooltip.addPara("Your crew checks for threats before you engage the HEF or Task Force Peregrinus.", 10f);
                 } else if (esd.id == Stage.SENSOR_DETAIL) {
-                    tooltip.addTitle("Detailed sensor readings");
-                    tooltip.addPara("Your sensors show the chance of a transverse jump. If an asteroid ambush "
-                            + "is possible, they also show how many launchers can fire and at what range.", 10f);
+                    tooltip.addTitle("Detailed sensor reports");
+                    tooltip.addPara("Your crew adds a risk assessment to each sensor report.", 10f);
                 } else if (esd.id == Stage.LURE_AVI) {
                     tooltip.addTitle("Commodore Muratani Avi");
-                    tooltip.addPara("Avi takes command of the fleet at Cambra Peregrini.", 10f);
+                    tooltip.addPara("Progress stops at 50 until you destroy Cambra Peregrini and defeat Avi's fleet. "
+                            + "Together, these victories earn 25 points.", 10f);
                 } else {
                     tooltip.addTitle("Admiral Oren Voss");
-                    tooltip.addPara("Voss deploys his armada at Palatine.", 10f);
+                    tooltip.addPara("Voss deploys his armada at Palatine. You can attack the star fortress.", 10f);
                 }
                 esd.addProgressReq(tooltip, 10f);
             }

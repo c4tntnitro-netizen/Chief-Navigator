@@ -3,7 +3,7 @@
   "skinHullId": "chief_navigator_spartan_phantom",
   "hullName": "Phantom (Spartan)",
   "descriptionId": "chief_navigator_spartan_phantom",
-  "tags": ["no_dealer", "no_autofit", "hide_in_codex"],
+  "tags": ["no_dealer", "no_autofit", "hide_in_codex", "restricted", "no_sell", "no_bp_drop"],
   "tech": "Low Tech",
   "builtInWings": ["chief_navigator_boarding_pod_wing"],
   "fighterBays": 1,

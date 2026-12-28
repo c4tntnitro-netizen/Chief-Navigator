@@ -3,7 +3,7 @@
   "skinHullId": "chief_navigator_scylla_reincarnating",
   "hullName": "Gautama",
   "descriptionId": "chief_navigator_scylla",
-  "tags": ["no_dealer", "no_autofit", "hide_in_codex"],
+  "tags": ["no_dealer", "no_autofit", "hide_in_codex", "restricted", "no_sell", "no_bp_drop", "no_derelict"],
   "tech": "Threat",
   "fighterBays": 0,
   "spriteName": "graphics/ships/odyssey_bosses/chief_navigator_scylla_v2.png",

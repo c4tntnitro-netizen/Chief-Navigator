@@ -18,6 +18,7 @@ import com.fs.starfarer.api.impl.campaign.ids.MemFlags;
 import com.fs.starfarer.api.impl.campaign.ids.Personalities;
 import com.fs.starfarer.api.impl.campaign.ids.Submarkets;
 import com.fs.starfarer.api.impl.campaign.intel.deciv.DecivTracker;
+import com.fs.starfarer.api.impl.campaign.shared.WormholeManager;
 import com.fs.starfarer.api.impl.campaign.submarkets.StoragePlugin;
 import com.fs.starfarer.api.util.Misc;
 import org.lwjgl.util.vector.Vector2f;
@@ -160,6 +161,20 @@ public final class TroyArrivalScript {
     public static StarSystemAPI findWaypointTroy() {
         StarSystemAPI candidate = findWaypointTroyClaim();
         return isWaypointTroy(candidate) ? candidate : null;
+    }
+
+    /** Existing saves keep both portals, their destinations and the regular Troy access jumps. */
+    public static void restoreTerminusRouting() {
+        markTerminus(findOdysseyWormhole(findWaypointTroy()));
+        markTerminus(OdysseyExpanseSystem.findEntry(OdysseyExpanseSystem.findExisting()));
+    }
+
+    // Sinni's chart uses the native course planner. Wormhole visuals alone do not
+    // exclude a story portal from Misc.findNearestJumpPointTo when leaving a system.
+    static void markTerminus(SectorEntityToken portal) {
+        if (portal instanceof JumpPointAPI jump && !jump.isWormhole()) {
+            jump.getMemoryWithoutUpdate().set(WormholeManager.WORMHOLE, true);
+        }
     }
 
     /** Restores only the missing native map anchor of an existing owned Troy. */
@@ -309,6 +324,7 @@ public final class TroyArrivalScript {
                     WORMHOLE_CREATED_V1)) return null;
             wormhole = Global.getFactory().createJumpPoint(WORMHOLE_ID, "Troy Terminus");
             wormhole.getMemoryWithoutUpdate().set(WORMHOLE_MARKER, true);
+            markTerminus(wormhole);
             wormhole.setStandardWormholeToHyperspaceVisual();
             system.addEntity(wormhole);
         }
@@ -1342,12 +1358,13 @@ public final class TroyArrivalScript {
             system.getMemoryWithoutUpdate().set(TIME_FREEZE_SPAWNED, true);
             try {
                 fleet = Global.getFactory().createEmptyFleet(
-                        Factions.OMEGA, "Time Freeze Facet", true);
+                        Factions.OMEGA, CalvaryOmega.BOSS_NAME, true);
                 fleet.setId(TIME_FREEZE_FLEET_ID);
                 FleetMemberAPI facet = Global.getFactory().createFleetMember(
                         FleetMemberType.SHIP,
                         "chief_navigator_time_freeze_facet_Attack");
                 fleet.getFleetData().addFleetMember(facet);
+                facet.setShipName(CalvaryOmega.BOSS_NAME);
                 facet.getRepairTracker().setCR(
                         facet.getRepairTracker().getMaxCR());
                 fleet.getFleetData().setSyncNeeded();
@@ -1355,7 +1372,7 @@ public final class TroyArrivalScript {
                 fleet.getMemoryWithoutUpdate().set(TIME_FREEZE_MARKER, true);
             } catch (RuntimeException ex) {
                 Global.getLogger(TroyArrivalScript.class).error(
-                        "Unable to create the Time Freeze Facet; leaving the "
+                        "Unable to create " + CalvaryOmega.BOSS_NAME + "; leaving the "
                                 + "encounter absent", ex);
                 return null;
             }
@@ -1368,7 +1385,7 @@ public final class TroyArrivalScript {
         }
 
         system.addEntity(fleet);
-        fleet.setName("Time Freeze Facet");
+        fleet.setName(CalvaryOmega.BOSS_NAME);
         fleet.setNoFactionInName(true);
         fleet.setFaction(Factions.OMEGA, true);
         fleet.setNoAutoDespawn(true);
@@ -1443,7 +1460,7 @@ public final class TroyArrivalScript {
         Global.getSector().getMemoryWithoutUpdate().set(
                 TIME_FREEZE_CANONICAL_ID_BLOCKED_V1, true);
         Global.getLogger(TroyArrivalScript.class).error(
-                "Time Freeze Facet ID is owned by incompatible or duplicate "
+                CalvaryOmega.BOSS_NAME + " fleet ID is owned by incompatible or duplicate "
                         + "serialized state; suppressing reconstruction");
     }
 

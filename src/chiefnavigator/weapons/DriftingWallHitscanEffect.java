@@ -13,7 +13,6 @@ import com.fs.starfarer.api.combat.ShieldAPI;
 import com.fs.starfarer.api.combat.ShipAPI;
 import com.fs.starfarer.api.combat.ViewportAPI;
 import com.fs.starfarer.api.combat.WeaponAPI;
-import com.fs.starfarer.api.graphics.SpriteAPI;
 import com.fs.starfarer.api.util.Misc;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.util.vector.Vector2f;
@@ -23,16 +22,12 @@ import java.util.EnumSet;
 
 /**
  * Resolves a 7,500-unit naval shot immediately, then telegraphs that solution
- * for one second before the custom impulse slug reaches it and deals damage.
+ * for one second before applying damage at the tracked impact point.
  */
 public final class DriftingWallHitscanEffect implements OnFireEffectPlugin {
     private static final float RANGE = 7500f;
     private static final float DAMAGE = 10000f;
     private static final float IMPULSE_DURATION = 1f;
-    private static final float PROJECTILE_WIDTH = 360f;
-    private static final float PROJECTILE_LENGTH = 540f;
-    private static final String PROJECTILE_SPRITE =
-            "graphics/weapons/chief_navigator_drifting_wall_impulse_slug_v1.png";
     private static final float SOUND_FULL_VOLUME_DISTANCE = 1200f;
     private static final float SOUND_MAX_DISTANCE = 20000f;
     private static final String LOAD_SOUND_ID = "chief_navigator_naval_gun_load";
@@ -52,8 +47,7 @@ public final class DriftingWallHitscanEffect implements OnFireEffectPlugin {
         HitResult hit = source == null
                 ? null : findFirstHit(engine, source, start, direction);
 
-        // The engine projectile is only an AI/firing carrier.  The rendering
-        // plugin below owns the visible slug and the delayed impact.
+        // The legacy shot uses the targeting line and a delayed impact.
         projectile.setDamageAmount(0f);
         engine.removeEntity(projectile);
         engine.addLayeredRenderingPlugin(new DelayedLinearImpulse(
@@ -239,7 +233,6 @@ public final class DriftingWallHitscanEffect implements OnFireEffectPlugin {
         private final boolean shieldHit;
         private final Vector2f localImpactOffset;
         private final float targetFacingAtFire;
-        private final SpriteAPI projectileSprite;
         private float elapsed;
         private boolean impactApplied;
 
@@ -263,7 +256,6 @@ public final class DriftingWallHitscanEffect implements OnFireEffectPlugin {
                         hit.point, target.getLocation(), new Vector2f());
                 targetFacingAtFire = target.getFacing();
             }
-            projectileSprite = Global.getSettings().getSprite(PROJECTILE_SPRITE);
         }
 
         @Override
@@ -343,7 +335,7 @@ public final class DriftingWallHitscanEffect implements OnFireEffectPlugin {
 
         @Override
         public float getRenderRadius() {
-            return Misc.getDistance(start, fixedEnd) * 0.5f + PROJECTILE_LENGTH;
+            return Misc.getDistance(start, fixedEnd) * 0.5f + 75f; // Half the width of the outer ribbon.
         }
 
         @Override
@@ -361,10 +353,7 @@ public final class DriftingWallHitscanEffect implements OnFireEffectPlugin {
             float pulse = 0.88f + 0.12f
                     * (float) Math.sin(elapsed * Math.PI * 18f);
             float alpha = appear * endFade * pulse;
-            Vector2f end = getCurrentEnd();
-
-            renderLine(end, alpha);
-            renderProjectile(end, progress, alpha);
+            renderLine(getCurrentEnd(), alpha);
         }
 
         private void renderLine(Vector2f end, float alpha) {
@@ -380,26 +369,6 @@ public final class DriftingWallHitscanEffect implements OnFireEffectPlugin {
             GL11.glColor4f(1f, 1f, 0.90f, alpha);
             drawRibbon(end, 12f);
             GL11.glPopAttrib();
-        }
-
-        private void renderProjectile(Vector2f end, float progress, float alpha) {
-            float x = start.x + (end.x - start.x) * progress;
-            float y = start.y + (end.y - start.y) * progress;
-            float angle = Misc.getAngleInDegrees(start, end) - 90f;
-
-            projectileSprite.setSize(PROJECTILE_WIDTH, PROJECTILE_LENGTH);
-            projectileSprite.setAngle(angle);
-            projectileSprite.setColor(Color.WHITE);
-            projectileSprite.setAlphaMult(alpha);
-            projectileSprite.setNormalBlend();
-            projectileSprite.renderAtCenter(x, y);
-
-            projectileSprite.setSize(
-                    PROJECTILE_WIDTH * 1.12f,
-                    PROJECTILE_LENGTH * 1.12f);
-            projectileSprite.setAlphaMult(0.24f * alpha);
-            projectileSprite.setAdditiveBlend();
-            projectileSprite.renderAtCenter(x, y);
         }
 
         private void drawRibbon(Vector2f end, float width) {

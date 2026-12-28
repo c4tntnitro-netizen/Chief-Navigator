@@ -3,7 +3,7 @@
   "skinHullId": "chief_navigator_scylla",
   "hullName": "Gautama",
   "descriptionId": "chief_navigator_scylla",
-  "tags": ["no_dealer", "no_autofit", "hide_in_codex"],
+  "tags": ["no_dealer", "no_autofit", "hide_in_codex", "restricted", "no_sell", "no_bp_drop", "no_derelict"],
   "tech": "Threat",
   "builtInWings": [
     "chief_navigator_scylla_attack_swarm_wing",

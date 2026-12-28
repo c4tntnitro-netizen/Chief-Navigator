@@ -79,8 +79,7 @@ public final class MiningWeaponIsolationRegression {
 
     private static Map<String, JSONObject> nativeRows(Path csv) throws Exception {
         // Reuse the installed game's CSV parser, including its quoting rules.
-        JSONArray rows = (JSONArray) Class.forName("com.fs.starfarer.loading.G")
-                .getMethod("o00000", String.class).invoke(null, read(csv));
+        JSONArray rows = (JSONArray) RulesCsvValidation.nativeCsvParser().invoke(null, read(csv));
         Map<String, JSONObject> result = new LinkedHashMap<>();
         for (int i = 0; i < rows.length(); i++) {
             JSONObject row = rows.getJSONObject(i);
@@ -135,6 +134,9 @@ public final class MiningWeaponIsolationRegression {
                 case "getMergedSpreadsheetDataForMod": return new JSONArray();
                 case "getMergedJSONForMod": return new JSONObject();
                 case "getString": return "fixture";
+                case "getColor": return java.awt.Color.WHITE;
+                case "getInt": return 0;
+                case "getCurrentState": return com.fs.starfarer.api.GameState.CAMPAIGN;
                 case "getBoolean": case "isDevMode": return false;
                 case "getFloat": return 0f;
                 default: throw new AssertionError("Unexpected SettingsAPI call: " + method);
@@ -146,6 +148,7 @@ public final class MiningWeaponIsolationRegression {
         return proxy(SectorAPI.class, (proxy, method, arguments) -> {
             if (method.getDeclaringClass() == Object.class) return objectMethod(proxy, method, arguments);
             if (method.getName().equals("getAllWeaponIds")) return new ArrayList<>(weaponIds);
+            if (method.getName().equals("isExtMode")) return false;
             throw new AssertionError("Unexpected SectorAPI call: " + method);
         });
     }
@@ -214,7 +217,10 @@ public final class MiningWeaponIsolationRegression {
         check(gameRoot != null, "Cannot locate the installed Starsector core above the checkout");
         Path core = gameRoot.resolve("starsector-core");
         Map<String, JSONObject> rows = nativeRows(modRoot.resolve("data/weapons/weapon_data.csv"));
-        check(rows.size() == 27, "Expected all 27 Chief Navigator weapon rows, found " + rows.size());
+        try (var files = Files.list(modRoot.resolve("data/weapons"))) {
+            long count = files.filter(p -> p.toString().endsWith(".wpn")).count();
+            check(rows.size() == count, "Expected " + count + " weapon rows, found " + rows.size());
+        }
         for (Map.Entry<String, JSONObject> row : rows.entrySet()) {
             check(row.getKey().startsWith("chief_navigator_"), "Unexpected custom weapon ID: " + row.getKey());
             specs.put(row.getKey(), nativeSpec(modRoot.resolve("data/weapons"), row.getKey(), row.getValue()));

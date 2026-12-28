@@ -6,6 +6,7 @@
 // Battle: HegemonyBaseInteraction.java (vanilla defender-fleet pattern).
 // Passage: ChiefNavigatorHegemonyCMD grantPassage (fourteen days).
 
+VAR war_points = 0
 VAR repairing = false
 VAR can_finish = false
 VAR stood_down = false
@@ -33,24 +34,24 @@ VAR has_supplies_and_fuel = true
 
 === stood_down ===
 The batteries are trained away from the shipping lanes. The duty officer waves your fleet through.
-* [Engage the star fortress.] -> base_engage
+* {war_points >= 100} [Engage the star fortress.] -> base_engage
 * [Leave.] -> END
 
 === stood_down_dock ===
 The duty officer recognizes your transponder and lights a docking berth.
 * [Use the docks.] -> END
 * {can_repair} [Repair your ships with your own supplies.] -> END
-* [Engage the star fortress.] -> base_engage
+* {war_points >= 100} [Engage the star fortress.] -> base_engage
 * [Leave.] -> END
 
 === base_hostile ===
 A Hegemony star fortress dominates the orbit and prevents any hostile action unless it is dealt with.
-* [Engage the star fortress.] -> base_engage
+* {war_points >= 100} [Engage the star fortress.] -> base_engage
 * [Leave.] -> END
 
 === base_grace ===
 The duty officer checks the contribution certificate in your transponder and waves your fleet through the cordon.
-* [Engage the star fortress.] -> base_engage
+* {war_points >= 100} [Engage the star fortress.] -> base_engage
 * [Leave.] -> END
 
 === hef_palatine_approach ===
@@ -81,7 +82,8 @@ A remarkably detailed assessment of the contents of your cargo holds arrives on 
 
 // The transfer is disabled when short of cargo. Tooltip "Requires 60 supplies and 120 fuel."
 * {has_supplies_and_fuel} [Transfer 60 supplies and 120 fuel for 14 days of safe passage.] -> hef_palatine_paid
-* [Engage the star fortress.] -> base_engage
+* {war_points >= 100} [Engage the star fortress.] -> base_engage
+* {war_points < 100} [Leave.] -> END
 
 === hef_palatine_paid ===
 

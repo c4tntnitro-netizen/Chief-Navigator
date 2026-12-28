@@ -1,5 +1,7 @@
 package chiefnavigator.systems;
 
+import chiefnavigator.weapons.LonginiusCharge;
+import chiefnavigator.weapons.LonginiusTime;
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.combat.BaseCombatLayeredRenderingPlugin;
 import com.fs.starfarer.api.combat.CombatEngineAPI;
@@ -7,15 +9,12 @@ import com.fs.starfarer.api.combat.CombatEngineLayers;
 import com.fs.starfarer.api.combat.CombatEntityAPI;
 import com.fs.starfarer.api.combat.MutableShipStatsAPI;
 import com.fs.starfarer.api.combat.ShipAPI;
-import com.fs.starfarer.api.combat.ShipCommand;
 import com.fs.starfarer.api.combat.ShipSystemAPI;
 import com.fs.starfarer.api.combat.ViewportAPI;
 import com.fs.starfarer.api.impl.combat.BaseShipSystemScript;
 import com.fs.starfarer.api.plugins.ShipSystemStatsScript.State;
-import com.fs.starfarer.api.util.Misc;
 import java.util.EnumSet;
 import org.lwjgl.opengl.GL11;
-import org.lwjgl.util.vector.Vector2f;
 
 /** Stops local combat time while leaving the activating Facet synchronized. */
 public final class OmegaTimeFreezeSystem extends BaseShipSystemScript {
@@ -27,8 +26,8 @@ public final class OmegaTimeFreezeSystem extends BaseShipSystemScript {
             "chief_navigator_omega_time_freeze_immune";
     private static final String AMATERASU_HULL_ID = "zea_boss_amaterasu";
     private static final float MIN_TIME_MULT = 0.01f;
-    private static final float MANEUVER_MULT = 5f;
     private ShipAPI temporalShellImmune;
+    private boolean stopped;
 
     @Override
     public void apply(MutableShipStatsAPI stats, String id, State state, float effectLevel) {
@@ -37,30 +36,35 @@ public final class OmegaTimeFreezeSystem extends BaseShipSystemScript {
         if (engine == null) return;
 
         ShipAPI source = (ShipAPI) stats.getEntity();
+        if (!source.isAlive() || source.isHulk()) {
+            unapply(stats, id);
+            return;
+        }
         if (effectLevel > 0f && !source.getCustomData().containsKey(SOUND_KEY)) {
-            Global.getSoundPlayer().playUISound(
-                    "chief_navigator_omega_time_freeze", 1f, 1f);
+            LonginiusTime.playSlowdownSound();
             source.setCustomData(SOUND_KEY, Boolean.TRUE);
         }
-        float globalMult = 1f - (1f - MIN_TIME_MULT) * effectLevel;
-        engine.getTimeMult().modifyMult(TIME_KEY, globalMult);
-
-        // Compensate against the complete aggregate global time multiplier, not
-        // just this system's modifier. Temporal Shell also changes global time.
-        synchronizeShip(source, engine);
-
-        float maneuverMult = 1f + (MANEUVER_MULT - 1f) * effectLevel;
-        stats.getMaxSpeed().modifyMult(id, maneuverMult);
-        stats.getAcceleration().modifyMult(id, maneuverMult);
-        stats.getDeceleration().modifyMult(id, maneuverMult);
-        stats.getMaxTurnRate().modifyMult(id, maneuverMult);
-        stats.getTurnAcceleration().modifyMult(id, maneuverMult);
-
+        // Charge-up and recovery only fade the display. The five active seconds
+        // belong to the Facet's clock, which stays synchronized with real time.
         source.setCustomData(EFFECT_KEY, effectLevel);
         if (!source.getCustomData().containsKey(VISUAL_KEY)) {
             engine.addLayeredRenderingPlugin(new TimeFreezeDimming(source, engine));
             source.setCustomData(VISUAL_KEY, Boolean.TRUE);
         }
+        if (state != State.ACTIVE) {
+            if (state == State.OUT) releaseTime(stats, engine);
+            return;
+        }
+        if (!stopped) {
+            stopped = true;
+            // Clear each refire timer once, leaving live charges, bursts and ammo alone.
+            for (var weapon : source.getAllWeapons()) {
+                if (weapon.getCooldownRemaining() > 0f) weapon.setRemainingCooldownTo(0f);
+            }
+        }
+        engine.getTimeMult().modifyMult(TIME_KEY, MIN_TIME_MULT);
+        // Temporal Shell also changes global time. The Sword manages its own paired clocks.
+        synchronizeShip(source, engine);
 
         ShipAPI flagship = engine.getPlayerShip();
         if (temporalShellImmune == null && hasActiveTemporalShell(flagship)) {
@@ -72,18 +76,25 @@ public final class OmegaTimeFreezeSystem extends BaseShipSystemScript {
             // Cancel this freeze's multiplier directly. Temporal Shell's own
             // local/global pair then cancels itself without modifier-order risk.
             temporalShellImmune.getMutableStats().getTimeMult().modifyMult(
-                    TIME_KEY, 1f / globalMult);
+                    TIME_KEY, 1f / MIN_TIME_MULT);
         }
         for (ShipAPI candidate : engine.getShips()) {
             if (isAmaterasu(candidate)) cancelGlobalSlowdown(candidate, engine);
         }
-
-        if (effectLevel >= 0.8f) chargeTarget(source, engine);
     }
 
     @Override
     public void unapply(MutableShipStatsAPI stats, String id) {
-        CombatEngineAPI engine = Global.getCombatEngine();
+        releaseTime(stats, Global.getCombatEngine());
+        if (stats != null && stats.getEntity() instanceof ShipAPI source) {
+            source.setCustomData(EFFECT_KEY, 0f);
+            source.removeCustomData(SOUND_KEY);
+        }
+    }
+
+    private void releaseTime(MutableShipStatsAPI stats, CombatEngineAPI engine) {
+        if (!stopped) return;
+        stopped = false;
         if (engine != null) {
             engine.getTimeMult().unmodify(TIME_KEY);
             ShipAPI flagship = engine.getPlayerShip();
@@ -99,19 +110,7 @@ public final class OmegaTimeFreezeSystem extends BaseShipSystemScript {
                 }
             }
         }
-        if (stats != null) {
-            stats.getTimeMult().unmodify(TIME_KEY);
-            stats.getMaxSpeed().unmodify(id);
-            stats.getAcceleration().unmodify(id);
-            stats.getDeceleration().unmodify(id);
-            stats.getMaxTurnRate().unmodify(id);
-            stats.getTurnAcceleration().unmodify(id);
-            if (stats.getEntity() instanceof ShipAPI) {
-                ShipAPI source = (ShipAPI) stats.getEntity();
-                source.setCustomData(EFFECT_KEY, 0f);
-                source.removeCustomData(SOUND_KEY);
-            }
-        }
+        if (stats != null) stats.getTimeMult().unmodify(TIME_KEY);
     }
 
     @Override
@@ -140,8 +139,8 @@ public final class OmegaTimeFreezeSystem extends BaseShipSystemScript {
     private static void synchronizeShip(ShipAPI ship, CombatEngineAPI engine) {
         if (ship == null) return;
         ship.getMutableStats().getTimeMult().unmodify(TIME_KEY);
-        float otherLocalMult = ship.getMutableStats().getTimeMult().getModifiedValue();
-        float aggregateGlobalMult = engine.getTimeMult().getModifiedValue();
+        float otherLocalMult = LonginiusTime.withoutSword(ship.getMutableStats().getTimeMult());
+        float aggregateGlobalMult = LonginiusTime.withoutSword(engine.getTimeMult());
         float netWithoutCorrection = otherLocalMult * aggregateGlobalMult;
         if (netWithoutCorrection > 0.000001f) {
             ship.getMutableStats().getTimeMult().modifyMult(
@@ -151,42 +150,15 @@ public final class OmegaTimeFreezeSystem extends BaseShipSystemScript {
 
     private static void cancelGlobalSlowdown(ShipAPI ship, CombatEngineAPI engine) {
         ship.getMutableStats().getTimeMult().unmodify(TIME_KEY);
-        float aggregateGlobalMult = engine.getTimeMult().getModifiedValue();
+        float aggregateGlobalMult = LonginiusTime.withoutSword(engine.getTimeMult());
         if (aggregateGlobalMult > 0.000001f) {
             ship.getMutableStats().getTimeMult().modifyMult(
                     TIME_KEY, 1f / aggregateGlobalMult);
         }
     }
 
-    private static void chargeTarget(ShipAPI source, CombatEngineAPI engine) {
-        ShipAPI target = source.getShipTarget();
-        if (!isValidTarget(source, target)) target = engine.getPlayerShip();
-        if (!isValidTarget(source, target)) {
-            float closest = Float.MAX_VALUE;
-            for (ShipAPI candidate : engine.getShips()) {
-                if (!isValidTarget(source, candidate)) continue;
-                float distance = Misc.getDistance(source.getLocation(), candidate.getLocation());
-                if (distance < closest) {
-                    closest = distance;
-                    target = candidate;
-                }
-            }
-        }
-        if (!isValidTarget(source, target)) return;
-        source.setShipTarget(target);
-        float desired = Misc.getAngleInDegrees(source.getLocation(), target.getLocation());
-        float turn = (desired - source.getFacing() + 540f) % 360f - 180f;
-        source.giveCommand(turn >= 0f ? ShipCommand.TURN_LEFT : ShipCommand.TURN_RIGHT, null, 0);
-        source.giveCommand(ShipCommand.ACCELERATE, null, 0);
-    }
-
-    private static boolean isValidTarget(ShipAPI source, ShipAPI target) {
-        return target != null && target.isAlive() && !target.isHulk()
-                && target.getOwner() != source.getOwner() && target.getOwner() != 100;
-    }
-
     /** Darkens the combat world while leaving the HUD readable. */
-    private static final class TimeFreezeDimming extends BaseCombatLayeredRenderingPlugin {
+    private final class TimeFreezeDimming extends BaseCombatLayeredRenderingPlugin {
         private final ShipAPI source;
         private final CombatEngineAPI engine;
 
@@ -203,12 +175,21 @@ public final class OmegaTimeFreezeSystem extends BaseShipSystemScript {
 
         @Override
         public void advance(float amount) {
-            if (entity != null && source != null) entity.getLocation().set(source.getLocation());
+            if (isExpired()) {
+                releaseTime(source.getMutableStats(), engine);
+            } else if (entity != null) {
+                entity.getLocation().set(source.getLocation());
+            }
+        }
+
+        @Override
+        public void cleanup() {
+            releaseTime(source.getMutableStats(), engine);
         }
 
         @Override
         public boolean isExpired() {
-            return source == null || !engine.isEntityInPlay(source);
+            return !source.isAlive() || source.isHulk() || !engine.isEntityInPlay(source);
         }
 
         @Override
@@ -227,6 +208,8 @@ public final class OmegaTimeFreezeSystem extends BaseShipSystemScript {
             Object value = source.getCustomData().get(EFFECT_KEY);
             float effectLevel = value instanceof Number ? ((Number) value).floatValue() : 0f;
             if (effectLevel <= 0f) return;
+            float opacity = LonginiusCharge.freezeOpacity(engine, 0.80f * effectLevel);
+            if (opacity <= 0f) return;
 
             float left = viewport.getLLX();
             float bottom = viewport.getLLY();
@@ -236,7 +219,7 @@ public final class OmegaTimeFreezeSystem extends BaseShipSystemScript {
             GL11.glDisable(GL11.GL_TEXTURE_2D);
             GL11.glEnable(GL11.GL_BLEND);
             GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
-            GL11.glColor4f(0.015f, 0.025f, 0.06f, 0.80f * effectLevel);
+            GL11.glColor4f(0.015f, 0.025f, 0.06f, opacity);
             GL11.glBegin(GL11.GL_QUADS);
             GL11.glVertex2f(left, bottom);
             GL11.glVertex2f(right, bottom);

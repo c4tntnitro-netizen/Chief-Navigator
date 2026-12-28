@@ -16,9 +16,9 @@
       "rear": "graphics/campaign/ungaikyo/chief_navigator_bouvo_filaments_rear_v2.png"
     },
     "dweller": {
-      "chief_navigator_avici_brain": "graphics/ships/chief_navigator_avici_brain.png",
-      "chief_navigator_avici_banshee": "graphics/ships/chief_navigator_avici_banshee.png",
-      "chief_navigator_avici_hunter": "graphics/ships/chief_navigator_avici_hunter.png"
+      "chief_navigator_avici_brain": "graphics/ships/shroud/eye_flat.png",
+      "chief_navigator_avici_banshee": "graphics/ships/shroud/tendril_base.png",
+      "chief_navigator_avici_hunter": "graphics/ships/shroud/maelstrom_flat.png"
     },
     "characters": {
       "chief_navigator_sinni": "graphics/portraits/chief_navigator_sinni_v6.png",
@@ -39,7 +39,6 @@
       "chief_navigator_sinni_eventide_tea": "graphics/illustrations/chief_navigator_sinni_eventide_tea_wide_v4.png",
       "chief_navigator_alpha_odyssey_arrival": "graphics/illustrations/chief_navigator_alpha_odyssey_arrival_v2.png",
       "chief_navigator_sinni_ending": "graphics/illustrations/chief_navigator_sinni_ending_v4.png",
-      "chief_navigator_fob_ithaca_approach": "graphics/illustrations/chief_navigator_fob_ithaca_approach_v6.png",
       "chief_navigator_persean_survivors_aftermath": "graphics/illustrations/chief_navigator_persean_survivors_aftermath.jpg"
     },
     "terrain": {
@@ -53,7 +52,7 @@
       "sanzu_combat_nebula_map": "graphics/terrain/chief_navigator_sanzu_combat_nebula_map.png"
     },
     "misc": {
-      "chief_navigator_messina_gravity_inside": "graphics/fx/chief_navigator_messina_gravity_inside.png",
+      "chief_navigator_messina_gravity_inside": "graphics/fx/empty.png",
       "chief_navigator_fob_ithaca_station": "graphics/campaign/fob_ithaca/ithaca_station.png",
       "chief_navigator_fob_ithaca_station_glow": "graphics/campaign/fob_ithaca/ithaca_station_glow.png",
       "chief_navigator_fob_ithaca_orbital_ring": "graphics/campaign/fob_ithaca/ithaca_orbital_ring_v4.png",

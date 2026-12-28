@@ -2,7 +2,7 @@
   "hullName": "Shrouded Banshee",
   "hullId": "chief_navigator_avici_banshee",
   "hullSize": "DESTROYER",
-  "spriteName": "graphics/ships/chief_navigator_avici_banshee.png",
+  "spriteName": "graphics/ships/shroud/tendril_base.png",
   "style": "DWELLER",
   "height": 167,
   "width": 294,

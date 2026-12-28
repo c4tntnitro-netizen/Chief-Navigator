@@ -2,7 +2,7 @@
   "hullName": "Insatiable Hunter",
   "hullId": "chief_navigator_avici_hunter",
   "hullSize": "CAPITAL_SHIP",
-  "spriteName": "graphics/ships/chief_navigator_avici_hunter.png",
+  "spriteName": "graphics/ships/shroud/maelstrom_flat.png",
   "style": "DWELLER",
   "height": 260,
   "width": 260,

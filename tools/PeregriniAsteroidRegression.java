@@ -90,11 +90,14 @@ public final class PeregriniAsteroidRegression {
             });
         }
         CombatEntityAPI rock(float x, float y) {
+            return rock(x, y, 32f);
+        }
+        CombatEntityAPI rock(float x, float y, float radius) {
             Vector2f loc = new Vector2f(x, y);
             CombatEntityAPI rock = mock(CombatEntityAPI.class, (n,a) -> switch(n) {
                 case "getLocation" -> loc;
                 case "getVelocity" -> new Vector2f(35,0);
-                case "getCollisionRadius" -> 40f;
+                case "getCollisionRadius" -> radius;
                 case "getCollisionClass" -> CollisionClass.ASTEROID;
                 default -> null;
             });
@@ -151,14 +154,14 @@ public final class PeregriniAsteroidRegression {
                     Vector2f.sub(r.getLocation(),first.point(),null).length()<75f).findFirst().orElseThrow();
             check(used.add(origin), "new rock per salvo");
             check(f.alerts.size() == i*2+1 && f.alerts.get(i*2).rock() == origin
-                    && f.alerts.get(i*2).label().equals("MANPADs launch!"), "One Sabot label on the firing rock");
+                    && f.alerts.get(i*2).label().equals("HIMARS launch!"), "One Sabot label on the firing rock");
             float x = f.alerts.get(i*2).pos().x;
             origin.getLocation().x += 70f;
             f.advance(1.9f); check(f.shots.size()==start+2, "torpedoes delayed");
             f.advance(0.11f);
             Alert second = f.alerts.get(i*2+1);
             check(f.alerts.size() == i*2+2 && second.rock() == origin && second.pos().x == x+70f
-                    && second.label().equals("Launch detected!"), "One label at the moving Atropos launcher");
+                    && second.label().equals("HIMARS torpedoes!"), "One label at the moving Atropos launcher");
             for(int j=0;j<4;j++) {
                 Shot s=f.shots.get(start+j);
                 check(s.source()==f.enemy && s.weapon().equals(j<2 ? "sabot":"atropos"), "owner and weapon");
@@ -170,6 +173,48 @@ public final class PeregriniAsteroidRegression {
             }
         }
         check(f.removed && f.shots.size()==12, "ambush ends after three rocks");
+    }
+
+    static void singleWave(float radius, int count, String label) {
+        Fight f = new Fight();
+        f.campaign(PeregriniFleets.TEMPLATE_FACTION);
+        CombatEntityAPI origin = f.rock(950, 0, radius);
+        f.advance(5);
+        check(f.shots.size() == count, "initial shot count at radius " + radius);
+        check(f.alerts.size() == 1 && f.alerts.get(0).rock() == origin
+                && f.alerts.get(0).label().equals(label), "one label on the correct rock");
+        for (int i = 0; i < count; i++) {
+            Shot shot = f.shots.get(i);
+            check(shot.weapon().equals("atropos") && shot.source() == f.enemy, "Peregrinus torpedo");
+            check(f.locks.get(i) == f.player && shot.velocity().x == 35f, "torpedo guidance and drift");
+            check(shot.point().x < 950 - radius, "torpedo clears the rock");
+        }
+        if (count == 1) check(f.shots.get(0).point().y == 0, "single shot centered");
+        else {
+            float separation = Math.abs(f.shots.get(0).point().y - f.shots.get(1).point().y);
+            check(Math.abs(separation - 36f) < 0.001f, "separate rails, got " + separation);
+        }
+        f.advance(2);
+        f.advance(5);
+        check(f.shots.size() == count && f.alerts.size() == 1, "no follow-up or reuse at radius " + radius);
+    }
+
+    static void mixedField() {
+        Fight f = new Fight();
+        f.campaign(PeregriniFleets.TEMPLATE_FACTION);
+        f.rock(950, 0, 8f);
+        f.advance(5);
+        check(f.shots.size() == 1 && !f.removed, "MANPAD uses one rock");
+        f.rock(0, 950, 25f);
+        f.advance(5);
+        check(f.shots.size() == 3 && f.shots.get(1).weapon().equals("sabot")
+                && f.shots.get(2).weapon().equals("sabot"), "HIMARS starts at radius 25");
+        f.advance(2);
+        check(f.shots.size() == 5 && f.shots.get(3).weapon().equals("atropos")
+                && f.shots.get(4).weapon().equals("atropos"), "HIMARS second wave");
+        f.rock(-950, 0, 20f);
+        f.advance(5);
+        check(f.removed && f.shots.size() == 7 && f.alerts.size() == 4, "third launcher ends mixed ambush");
     }
 
     static void warnings() throws Exception {
@@ -224,6 +269,10 @@ public final class PeregriniAsteroidRegression {
 
     public static void main(String[] args) throws Exception {
         mission();
+        singleWave(9.99f, 1, "MANPADs launch!");
+        singleWave(10f, 2, "Twin torpedo launch!");
+        singleWave(24.99f, 2, "Twin torpedo launch!");
+        mixedField();
         Fight other=new Fight();
         other.campaign("hegemony");
         check(other.plugin==null, "ordinary fleet");

@@ -159,6 +159,7 @@ public final class ChiefNavigatorModPlugin extends BaseModPlugin {
         OdysseyExpanseSystem.repairAviciBlackHoleTerrain();
         OdysseyExpanseSystem.reconcileRandomMissionTags();
         TroyArrivalScript.repairWaypointTroyMapAnchor();
+        TroyArrivalScript.restoreTerminusRouting();
         AviciHabitatEncounter.reconcileSaraDeathFlag();
         OdysseyExpanseSystem.repairClusterJumpPointSpacing();
         chiefnavigator.quest.AlphaOdysseyJumpRepair.repairDuplicates();

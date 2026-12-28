@@ -8,15 +8,16 @@ third-party material, including modified copies of those materials.
 
 ## Enemy-only Shroud Expansion Pack adaptation
 
-The development Avici Dweller enemies adapt selected hull definitions, ship
-creators, combat AI, systems and body artwork from **Shroud Expansion Pack** by
+The legacy Avici Dweller definitions adapt hulls, ship creators, combat AI
+and systems from **Shroud Expansion Pack** by
 **TIDAL and RoaringWriter**. TIDAL gave the project author permission to include
 his custom Dwellers in Chief Navigator's endgame area on October 9, 2026.
 
 Upstream: <https://github.com/TIDAL88/sep>, source revision
 `e2bafc5a0bfceb86be46ab48a40463d284ca6f55` (version 0.9.6).
 Adapted source is under `src/chiefnavigator/dwellers/`; associated hulls,
-variants, systems and body artwork use the `chief_navigator_avici_` prefix.
+variants and systems use the `chief_navigator_avici_` prefix. These legacy
+hulls now reference Starsector's Tendril, Eye and Maelstrom sprites.
 Attribution and this permission notice must be retained. These upstream
 materials are used with permission and are excluded from this project's MIT
 grant; no repository-wide upstream license is asserted.
@@ -107,6 +108,13 @@ by [The Audio Horizon SFX](https://www.youtube.com/@TheAudioHorizonSFX).
 The creator describes this recording as royalty-free with unrestricted use.
 The recording is excluded from this project's MIT grant.
 
+## Left Hand Sword firing sounds
+
+The two Left Hand Sword shots come from qubodup's supplied recording
+`162260__qubodup__railgun-extremely-loud-cannon.flac`. The mod splits the
+recording into two mono WAV files and adjusts their levels. The recording
+remains outside the project's MIT grant.
+
 ## Music
 
 All music in `sounds/music/`, including runtime Ogg files, retained MP3s,
@@ -155,6 +163,10 @@ Ungaikyo's obsidian Overseer sprite is an ImageGen adaptation of the vanilla
 reference. Its underlying Starsector artwork
 remains outside the MIT grant. See `docs/UNGAIKYO_OBSIDIAN_OVERSEER.md` for the
 generated masters, final prompt and preparation workflow.
+
+Ish's gold hull adapts Fractal Softworks' Facet sprite, `graphics/ships/omega/omega_destroyer1.png`.
+The original artwork remains outside the MIT grant. The supplied sprite and crop
+are documented in `graphics/source/ish/README.md`.
 
 The game's license and applicable modding permissions continue to apply.
 GraphicsLib, Combat Chatter, Console Commands and any other external libraries

@@ -62,6 +62,8 @@ public final class MenelausTrial {
             "$chief_navigator_menelaus_labor_iii_reported_v1";
     private static final String LABOR_IV_REPORTED =
             "$chief_navigator_menelaus_labor_iv_reported_v1";
+    private static final String THIRD_LABOR_FORCED_FOR_TESTING =
+            "$chief_navigator_menelaus_third_labor_forced_v1";
     private static final String FINAL_LABOR_FORCED_FOR_TESTING =
             "$chief_navigator_menelaus_final_labor_forced_v1";
     public static final String WALL_FRIENDLY =
@@ -106,10 +108,10 @@ public final class MenelausTrial {
     private static final String MOTHERSHIP_COMBAT_PROXY_MARKER =
             "$chief_navigator_mothership_combat_proxy_v1";
     // The station leads each roster. Count only the drones, in order of victories.
-    private static final int[] MOTHERSHIP_ESCORT_COUNTS = {4, 5, 6, 8};
+    private static final int[] MOTHERSHIP_ESCORT_COUNTS = {5, 6, 7, 9};
     private static final String[] MOTHERSHIP_DEFENSE = {
         "station_derelict_survey_mothership_Standard",
-        "warden_Defense", "defender_PD", "sentry_FS", "bastillon_Standard",
+        "warden_Defense", "defender_PD", "sentry_FS", "bastillon_Standard", "rampart_Standard",
         "warden_Defense", "bastillon_Standard", "defender_PD", "sentry_FS"
     };
     private static final String ROAMER_PREFIX =
@@ -347,11 +349,8 @@ public final class MenelausTrial {
         return isAccepted()
                 && (memory().getBoolean(FINAL_LABOR_FORCED_FOR_TESTING)
                     || isWallFriendly()
-                    && isResearchLaborComplete()
-                    && areMothershipsCleared()
+                    && pendingFirstTwoLabors() == LABOR_NONE
                     && MenelausSensorLabor.isComplete()
-                    && isLaborReported(LABOR_MOTHERSHIPS)
-                    && isLaborReported(LABOR_RESEARCH)
                     && isLaborReported(LABOR_WALL)
                     && isLaborReported(LABOR_SENSOR));
     }
@@ -468,14 +467,8 @@ public final class MenelausTrial {
                     && memory().getBoolean(FINAL_DEBRIEF_COMPLETE)
                             ? LABOR_COMPLETE : LABOR_GAUTAMA;
         }
-        if (!areMothershipsCleared()
-                || !isLaborReported(LABOR_MOTHERSHIPS)) {
-            return LABOR_MOTHERSHIPS;
-        }
-        if (!isResearchLaborComplete()
-                || !isLaborReported(LABOR_RESEARCH)) {
-            return LABOR_RESEARCH;
-        }
+        int pending = pendingFirstTwoLabors();
+        if (pending != LABOR_NONE) return pending;
         if (!isWallFriendly() || !isLaborReported(LABOR_WALL)) {
             return LABOR_WALL;
         }
@@ -486,6 +479,37 @@ public final class MenelausTrial {
         if (!isGautamaDefeated()) return LABOR_GAUTAMA;
         return memory().getBoolean(FINAL_DEBRIEF_COMPLETE)
                 ? LABOR_COMPLETE : LABOR_GAUTAMA;
+    }
+
+    private static int pendingFirstTwoLabors() {
+        if (memory().getBoolean(THIRD_LABOR_FORCED_FOR_TESTING)) return LABOR_NONE;
+        if (!areMothershipsCleared()
+                || !isLaborReported(LABOR_MOTHERSHIPS)) {
+            return LABOR_MOTHERSHIPS;
+        }
+        if (!isResearchLaborComplete()
+                || !isLaborReported(LABOR_RESEARCH)) {
+            return LABOR_RESEARCH;
+        }
+        return LABOR_NONE;
+    }
+
+    /** Skip only the first two gates. The Wall, Mara and the final defense keep their normal reports. */
+    public static boolean forceThirdLaborForTesting() {
+        if (Global.getSector() == null) return false;
+        int stage = getCurrentLaborStage();
+        if (stage != LABOR_NONE && stage != LABOR_MOTHERSHIPS && stage != LABOR_RESEARCH) return false;
+        StarSystemAPI expanse = OdysseyExpanseSystem.findExisting();
+        if (expanse == null || (!isWallFriendly() && DriftingWallEncounter.find() == null)) return false;
+
+        if (!isAccepted()) recordAcceptance();
+        // Backfill exploration and salvage before supplying only the missing field credit.
+        MenelausTrialIntel.ensureExists(null);
+        LaborEventIntel.addConsolePoints(LaborEventIntel.remaining(LABOR_RESEARCH));
+        memory().set(THIRD_LABOR_FORCED_FOR_TESTING, true);
+        MenelausTrialScript.requestReconciliation();
+        refreshProgress(expanse);
+        return isWallLaborActive();
     }
 
     /** True while Labor V is revealed by a report but not yet briefed. */
@@ -720,7 +744,7 @@ public final class MenelausTrial {
                 : "Sealed Domain Mothership ") + MOTHERSHIP_NAMES[index];
     }
 
-    /** Creates a vanilla mothership battle with a small stock drone screen. */
+    /** Each mothership has one Rampart and a growing screen of lighter drones. */
     public static CampaignFleetAPI createMothershipCombatProxy(
             SectorEntityToken poi) {
         if (!canAssaultMothership(poi)

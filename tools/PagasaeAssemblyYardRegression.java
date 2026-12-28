@@ -433,9 +433,9 @@ public final class PagasaeAssemblyYardRegression {
                 && !cambra.calls.contains("setFacing"), "It stands north to south: " + cambra.calls);
         check(cambra.values.get(engaged) == damaged && cambra.expires.get(engaged) == 6.5f
                 && !yard.values.containsKey(engaged), "Damaged defenders move over with their repair time");
-        check(HefSiteDefense.isCambra(cambra.api) && HefSiteDefense.canEngage(cambra.api)
+        check(HefSiteDefense.isCambra(cambra.api) && !HefSiteDefense.canEngage(cambra.api)
                 && !HefSiteDefense.isCambra(yard.api) && !HefSiteDefense.canEngage(yard.api),
-                "The battlestation is fought, the shipyard is not");
+                "The battlestation and shipyard are protected before halfway");
         check(HefSiteDefense.findCambra() == cambra.api && !HefSiteDefense.isCambraDestroyed(), "Cambra stands");
         var pick = new TreadmillCampaignPlugin().pickBattleCreationPlugin(damaged);
         check(pick != null && pick.plugin instanceof HefArmadaBattleCreationPlugin rocks
@@ -491,8 +491,8 @@ public final class PagasaeAssemblyYardRegression {
                         else if (c.equals("!$chiefNavigatorHefManned")) match &= !isManned;
                         else if (c.equals("$defenderFleetDefeated")) match &= isBeaten;
                         else if (c.equals("!$defenderFleetDefeated")) match &= !isBeaten;
-                        // The halfway lure page (HEF war screen) is checked on its own below.
-                        else if (c.equals("ChiefNavigatorHegemonyCMD canLureAvi score:100")
+                        // The close-orbit description is checked separately below.
+                        else if (c.equals("ChiefNavigatorHegemonyCMD aviAtCambra score:100")
                                 || c.equals(HefStations.REPAIRS + " score:400")) match = false;
                         else throw new AssertionError("Unknown condition " + c);
                     }
@@ -500,6 +500,15 @@ public final class PagasaeAssemblyYardRegression {
                     check(page == null, site + " state " + state + " matches both " + page + " and " + row.get(0));
                     page = row.get(0);
                     options = row.get(5);
+                    if (row.get(3).contains("FireAll ChiefNavigatorHefCambraBattleOptions")) {
+                        for (List<String> option : rows(root)) {
+                            if (!option.get(1).equals("ChiefNavigatorHefCambraBattleOptions")) continue;
+                            if (option.get(5).contains("chief_navigator_hef_site_leave")) {
+                                check(!options.contains("chief_navigator_hef_site_leave"), "One Leave option for Cambra");
+                            }
+                            options += option.get(5);
+                        }
+                    }
                 }
                 check(page != null, site + " state " + state + " has a page");
                 if (site.equals("cryosleeper")) {
@@ -511,17 +520,19 @@ public final class PagasaeAssemblyYardRegression {
             }
         }
 
-        // From halfway through the HEF war, a manned Cambra with Avi aboard offers the lure.
-        boolean lure = false;
+        boolean aviInOrbit = false;
         for (List<String> row : rows(root)) {
-            if (!row.get(0).equals("chiefNavigatorHefCambraMannedLure")) continue;
-            lure = row.get(1).equals("ChiefNavigatorHefSite")
-                    && row.get(2).contains("ChiefNavigatorHegemonyCMD canLureAvi score:100")
-                    && row.get(5).contains("chief_navigator_hef_site_engage")
-                    && row.get(5).contains("chief_navigator_hef_cambra_lure")
-                    && row.get(5).contains("chief_navigator_hef_site_leave");
+            if (row.get(0).equals("chiefNavigatorHefCambraMannedAvi")) {
+                aviInOrbit = row.get(1).equals("ChiefNavigatorHefSite")
+                        && row.get(2).contains("ChiefNavigatorHegemonyCMD aviAtCambra score:100")
+                        && row.get(3).contains("FireAll ChiefNavigatorHefCambraBattleOptions")
+                        && row.get(4).contains("Nightraptor and her escorts are in close orbit.")
+                        && row.get(5).isBlank();
+            }
+            check(!row.contains("chiefNavigatorHefCambraLure")
+                    && !row.get(5).contains("chief_navigator_hef_cambra_lure"), "Retired distress call");
         }
-        check(lure, "Cambra Peregrini's lure page outranks its usual page and keeps the fight");
+        check(aviInOrbit, "Cambra reports its guard while keeping the normal battle options");
 
         // Data: the definition the game reads, and its sprite.
         String json = new String(Files.readAllBytes(new File(root,
